@@ -44,7 +44,11 @@ namespace Visionright
             "Visionright mirrors it to the Trofeo Vision"
         };
 
-        private readonly ModeNav nav = new ModeNav("Panel area", "Follow", "Fill", "Fit", "Standalone", "Telemetry", "Video");
+        private static readonly CaptureMode[] Modes = { CaptureMode.Zone, CaptureMode.FollowPointer, CaptureMode.Fill, CaptureMode.Fit,
+            CaptureMode.Standalone, CaptureMode.Telemetry, CaptureMode.Video, CaptureMode.Deck };
+        private readonly ModeNav nav = new ModeNav("Panel area", "Follow", "Fill", "Fit", "Standalone", "Telemetry", "Video", "Deck");
+        private readonly DeckEditor deckEditor = new DeckEditor();
+        private LinkDeck shownDeck;
         private readonly VideoEditor videoEditor = new VideoEditor();
         private readonly VideoPlayer video = new VideoPlayer();
         private VideoSource savedVideo, playingVideo;
@@ -132,7 +136,7 @@ namespace Visionright
         private DateTime noticeUntil;
         private Stopwatch smokeClock;
         private int smokeStep, statusTicks;
-        private volatile bool previewWanted = true;
+        private volatile bool previewWanted;
         private bool provisioning, ownsDisplay, startWhenReady, restartPending, resumeOnUnlock, closing, failed, resourcesDisposed,
             loading, syncing, settingsDirty, outlineReady, hotkeyRegistered, smokeFinished, ready, trayHinted;
         private CaptureMode lastMode;
@@ -173,7 +177,7 @@ namespace Visionright
             pane.BackColor = ConsoleStyle.Surface;
             pane.Controls.AddRange(new Control[] { sourceHeading, monitorCaption, monitor, areaCaption, area, signalHeading,
                 fpsCaption, fps, rotationCaption, rotation, qualityCaption, quality, overlayHeading, cursor, outline,
-                fitCaption, fitMode, sizeCaption, clipZoom, embedSize, resetFrame, frameHelp });
+                fitCaption, fitMode, sizeCaption, clipZoom, embedSize, resetFrame, frameHelp, deckEditor });
             Controls.AddRange(new Control[] { nav, outputHeading, stage, contextHeading, outlineButton, map, dashboardEditor, videoEditor, positionCaption, zoneX, zoneY, placeCaption });
             Controls.AddRange(places);
             Controls.AddRange(new Control[] { snap, hint, modeNote, checklist, setupNote, setupInfo, pane, status, hide, stop, start });
@@ -181,6 +185,17 @@ namespace Visionright
             checklist.SetSteps(SetupSteps, SetupDetails);
 
             nav.SelectedIndexChanged += delegate { ModeChanged(); };
+            deckEditor.Changed += delegate { OptionsChanged(); };
+            deckEditor.OpenRequested += delegate(Uri link) {
+                if (CurrentMode != CaptureMode.Deck) return;
+                try { using (Process.Start(new ProcessStartInfo(link.AbsoluteUri) { UseShellExecute = true, Verb = "open" })) { } }
+                catch (Win32Exception error) { Notify("Cannot open the default browser: " + error.Message); }
+                catch (InvalidOperationException error) { Notify("Cannot open the default browser: " + error.Message); }
+            };
+            stage.MouseClick += delegate(object sender, MouseEventArgs e) {
+                if (e.Button == MouseButtons.Left && CurrentMode == CaptureMode.Deck)
+                    deckEditor.Press(LinkDeck.Hit(stage.ScreenArea(), e.Location));
+            };
             dashboardEditor.Changed += delegate { OptionsChanged(); };
             videoEditor.ApplyRequested += delegate { OpenVideo(true); };
             videoEditor.SourceKindChanged += delegate { if (ready && !loading) LayoutPane(); };
@@ -235,15 +250,19 @@ namespace Visionright
             DarkMenuRenderer.Apply(trayMenu);
             snapMenu.ShowImageMargin = false;
             trayMenu.ShowImageMargin = false;
-            trayMenu.Items.Add("Open Visionright", null, delegate { ShowStudio(); });
+            trayMenu.ShowCheckMargin = true;
             trayStart = (ToolStripMenuItem)trayMenu.Items.Add("Start streaming", null, delegate { StartStreaming(); });
             trayStop = (ToolStripMenuItem)trayMenu.Items.Add("Stop", null, delegate { StopClicked(); });
             trayMenu.Items.Add(new ToolStripSeparator());
-            trayMenu.Items.Add("Exit", null, delegate { Close(); });
+            var startup = new ToolStripMenuItem("Start at Windows sign-in");
+            trayMenu.Items.Add(startup);
+            trayMenu.Opening += delegate { RefreshStartup(startup, false); };
+            startup.Click += delegate { RefreshStartup(startup, true); };
+            trayMenu.Items.Add("Exit Visionright", null, delegate { closing = true; resumeOnUnlock = restartPending = startWhenReady = false; Close(); });
             tray.Icon = brandIcon;
             tray.Text = "Visionright";
             tray.ContextMenuStrip = trayMenu;
-            tray.DoubleClick += delegate { ShowStudio(); };
+            tray.MouseDoubleClick += delegate(object sender, MouseEventArgs e) { if (e.Button == MouseButtons.Left) ShowStudio(); };
             tray.Visible = true;
 
             stage.Image = ConsoleStyle.IdleFrame();
@@ -257,7 +276,7 @@ namespace Visionright
 
         private static int Px(float value) { return ConsoleStyle.Px(value); }
 
-        private CaptureMode CurrentMode { get { return nav.SelectedIndex == 6 ? CaptureMode.Video : nav.SelectedIndex == 5 ? CaptureMode.Telemetry : (CaptureMode)Math.Max(0, nav.SelectedIndex); } }
+        private CaptureMode CurrentMode { get { return Modes[Math.Max(0, nav.SelectedIndex)]; } }
         private double AreaScale { get { return area.SelectedIndex < 0 ? customScale : SettingsStore.Scales[area.SelectedIndex]; } }
         private bool PictureForYouTube { get { return playingVideo == null ? videoEditor.IsYouTube : playingVideo.IsYouTube; } }
 
@@ -269,7 +288,8 @@ namespace Visionright
                 baseline = options.Clone();
                 standaloneKey = options.StandaloneKey ?? "";
                 LoadMonitors(options.Monitor, options.MonitorKey, true);
-                nav.SelectedIndex = options.Mode == CaptureMode.League ? 0 : options.Mode == CaptureMode.Video ? 6 : options.Mode == CaptureMode.Telemetry ? 5 : (int)options.Mode;
+                nav.SelectedIndex = Math.Max(0, Array.IndexOf(Modes, options.Mode));
+                deckEditor.SetDeck(options.Deck);
                 savedVideo = options.Video;
                 videoEditor.Restore(savedVideo);
                 picture = options.Picture;
@@ -337,6 +357,7 @@ namespace Visionright
             options.StandaloneKey = standaloneKey;
             options.Mode = CurrentMode;
             options.Video = savedVideo;
+            options.Deck = deckEditor.Deck;
             options.Picture = picture;
             options.ZoneScale = AreaScale;
             options.ZoneX = zoneX.Value;
@@ -353,12 +374,8 @@ namespace Visionright
         {
             base.OnShown(e);
             outlineReady = true;
-            if (CurrentMode == CaptureMode.Standalone && !smoke) EnsureStandalone(true);
-            else
-            {
-                OptionsChanged();
-                if (autoStart) StartStreaming();
-            }
+            OptionsChanged();
+            if (smoke && autoStart) StartStreaming();
         }
 
         protected override void OnHandleCreated(EventArgs e)
@@ -473,14 +490,29 @@ namespace Visionright
         protected override void OnResize(EventArgs e)
         {
             base.OnResize(e);
-            previewWanted = Visible && WindowState != FormWindowState.Minimized;
+            UpdatePreviewVisibility();
             if (ready) LayoutStudio();
         }
 
         protected override void OnVisibleChanged(EventArgs e)
         {
             base.OnVisibleChanged(e);
-            previewWanted = Visible && WindowState != FormWindowState.Minimized;
+            UpdatePreviewVisibility();
+        }
+
+        private void UpdatePreviewVisibility()
+        {
+            bool wanted = Visible && WindowState != FormWindowState.Minimized;
+            if (wanted == previewWanted) return;
+            previewWanted = wanted;
+            if (ready && !resourcesDisposed) ConfigureDashboard();
+        }
+
+        private void ConfigureDashboard()
+        {
+            bool needed = CurrentMode == CaptureMode.Telemetry && (previewWanted || worker.IsBusy);
+            dashboard.Configure(needed ? dashboardEditor.LayoutValue : null, SettingsStore.Rotations[Math.Max(0, rotation.SelectedIndex)],
+                dashboardEditor.Theme, dashboardEditor.Motion, dashboardEditor.TitleValue);
         }
 
         protected override void OnMove(EventArgs e)
@@ -491,13 +523,51 @@ namespace Visionright
 
         private void ShowStudio()
         {
+            if (closing) return;
             Show();
             if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
+            outlineReady = true;
+            OptionsChanged();
             Activate();
+        }
+
+        internal void RunInTray()
+        {
+            previewWanted = false;
+            // A hidden handle receives session/shutdown messages and lets Exit close the form
+            // even when it has never been shown. Application.Run(form) would show it on launch.
+            if (!IsHandleCreated) CreateHandle();
+            FormClosed += delegate { Application.ExitThread(); };
+            if (autoStart) BeginInvoke((Action)StartStreaming);
+            Application.Run();
+        }
+
+        private void RefreshStartup(ToolStripMenuItem item, bool toggle)
+        {
+            try
+            {
+                if (toggle) LoginStartup.SetEnabled(!LoginStartup.IsEnabled());
+                item.Checked = LoginStartup.IsEnabled();
+                item.Enabled = true;
+                item.Text = "Start at Windows sign-in";
+            }
+            catch (IOException error) { StartupError(item, error); }
+            catch (UnauthorizedAccessException error) { StartupError(item, error); }
+            catch (System.Security.SecurityException error) { StartupError(item, error); }
+        }
+
+        private void StartupError(ToolStripMenuItem item, Exception error)
+        {
+            item.Enabled = item.Checked = false;
+            item.Text = "Start at Windows sign-in (unavailable)";
+            string message = "Cannot access the sign-in setting: " + error.Message;
+            Notify(message);
+            tray.ShowBalloonTip(5000, "Visionright", message, ToolTipIcon.Warning);
         }
 
         private void HideToTray()
         {
+            if (!worker.IsBusy) { outlineReady = false; outlineWindow.Hide(); }
             Hide();
             if (trayHinted) return;
             trayHinted = true;
@@ -533,6 +603,7 @@ namespace Visionright
             // over stage height.
             int contextNeed = Math.Max(Px(194) + hint.Measure(Px(SideColumn)), Px(240));
             if (CurrentMode == CaptureMode.Telemetry) contextNeed = Math.Max(contextNeed, dashboardEditor.ContentHeight(column));
+            if (CurrentMode == CaptureMode.Deck) contextNeed = modeNote.Measure(column);
             int minimumStage = CurrentMode == CaptureMode.Video ? Px(288) : Px(160);
             int stageHeight = Math.Max(minimumStage, Math.Min(ideal, bottom - y - Px(62) - contextNeed));
             stage.SetBounds(left, y, column, stageHeight);
@@ -555,10 +626,10 @@ namespace Visionright
         {
             CaptureMode mode = CurrentMode;
             bool zone = mode == CaptureMode.Zone, standalone = mode == CaptureMode.Standalone, metrics = mode == CaptureMode.Telemetry;
-            bool clip = mode == CaptureMode.Video;
-            contextHeading.Text = clip ? "Video player" : metrics ? "Dashboard builder" : zone ? "Panel area" : mode == CaptureMode.FollowPointer ? "Follow pointer" :
+            bool clip = mode == CaptureMode.Video, deck = mode == CaptureMode.Deck;
+            contextHeading.Text = deck ? "Using the deck" : clip ? "Video player" : metrics ? "Dashboard builder" : zone ? "Panel area" : mode == CaptureMode.FollowPointer ? "Follow pointer" :
                 mode == CaptureMode.Fill ? "Fill monitor" : mode == CaptureMode.Fit ? "Fit monitor" : "Independent screen";
-            contextHeading.Note = clip ? "Muted / 1280 x 480" : metrics ? "Local sensors / 1 s refresh" : standalone ? "Automatic setup" : zone ? "Drag to move or resize" : "Live map";
+            contextHeading.Note = deck ? "Press tiles in the studio" : clip ? "Muted / 1280 x 480" : metrics ? "Local sensors / 1 s refresh" : standalone ? "Automatic setup" : zone ? "Drag to move or resize" : "Live map";
             contextHeading.Invalidate();
             positionCaption.Visible = zoneX.Visible = zoneY.Visible = placeCaption.Visible = zone;
             foreach (PlaceButton place in places) place.Visible = zone;
@@ -567,11 +638,13 @@ namespace Visionright
             checklist.Visible = setupNote.Visible = setupInfo.Visible = standalone;
             dashboardEditor.Visible = metrics;
             videoEditor.Visible = clip;
-            map.Visible = !standalone && !metrics && !clip;
+            stage.Cursor = deck ? Cursors.Hand : Cursors.Default;
+            map.Visible = !standalone && !metrics && !clip && !deck;
             hint.Visible = false;
             if (box.Width <= 0 || box.Height <= 0) return;
             if (metrics) { dashboardEditor.Bounds = box; return; }
             if (clip) { videoEditor.Bounds = box; return; }
+            if (deck) { modeNote.SetBounds(box.X, box.Y, box.Width, Math.Min(box.Height, modeNote.Measure(box.Width))); return; }
 
             int side = Px(SideColumn), gap = Px(24);
             int mapWidth = Math.Max(Px(160), box.Width - side - gap);
@@ -626,15 +699,23 @@ namespace Visionright
         {
             int gutter = Px(Gutter), width = Math.Max(Px(200), pane.ClientSize.Width - gutter * 2);
             int y = Px(26) + pane.AutoScrollPosition.Y;
-            bool clip = CurrentMode == CaptureMode.Video, local = !PictureForYouTube;
-            sourceHeading.Text = clip ? "Picture" : "Source";
-            monitorCaption.Visible = monitor.Visible = areaCaption.Visible = area.Visible = !clip;
-            rotationCaption.Visible = rotation.Visible = overlayHeading.Visible = cursor.Visible = outline.Visible = !clip;
+            bool clip = CurrentMode == CaptureMode.Video, deck = CurrentMode == CaptureMode.Deck, local = !PictureForYouTube;
+            bool desktopControls = !clip && !deck;
+            sourceHeading.Text = deck ? "Link buttons" : clip ? "Picture" : "Source";
+            deckEditor.Visible = deck;
+            monitorCaption.Visible = monitor.Visible = areaCaption.Visible = area.Visible = desktopControls;
+            rotationCaption.Visible = rotation.Visible = overlayHeading.Visible = cursor.Visible = outline.Visible = desktopControls;
             fitCaption.Visible = fitMode.Visible = clipZoom.Visible = clip && local;
             embedSize.Visible = clip && !local;
             sizeCaption.Visible = resetFrame.Visible = frameHelp.Visible = clip;
             Place(sourceHeading, gutter, ref y, width, 28, 18);
-            if (clip)
+            if (deck)
+            {
+                int height = deckEditor.ContentHeight(width);
+                deckEditor.SetBounds(gutter, y, width, height);
+                y += height + Px(18);
+            }
+            else if (clip)
             {
                 if (local)
                 {
@@ -649,7 +730,7 @@ namespace Visionright
                     : "Resize the whole YouTube player. YouTube controls its video's aspect ratio and black bars.";
                 Place(frameHelp, gutter, ref y, width, (int)Math.Ceiling(frameHelp.Measure(width) / ConsoleStyle.Scale), 22);
             }
-            else
+            else if (desktopControls)
             {
                 Place(monitorCaption, gutter, ref y, width, 18, 8);
                 Place(monitor, gutter, ref y, width, 40, 20);
@@ -659,14 +740,14 @@ namespace Visionright
             Place(signalHeading, gutter, ref y, width, 28, 18);
             Place(fpsCaption, gutter, ref y, width, 18, 4);
             Place(fps, gutter, ref y, width, 40, 16);
-            if (!clip)
+            if (desktopControls)
             {
                 Place(rotationCaption, gutter, ref y, width, 18, 8);
                 Place(rotation, gutter, ref y, width, 38, 20);
             }
             Place(qualityCaption, gutter, ref y, width, 18, 8);
             Place(quality, gutter, ref y, width, 38, 34);
-            if (!clip)
+            if (desktopControls)
             {
                 Place(overlayHeading, gutter, ref y, width, 28, 14);
                 Place(cursor, gutter, ref y, width, 36, 6);
@@ -680,15 +761,16 @@ namespace Visionright
             if (loading) return;
             CaptureMode mode = CurrentMode;
             if (lastMode == CaptureMode.Standalone && mode != CaptureMode.Standalone) ReleaseStandalone();
-            if (mode == CaptureMode.Video || lastMode == CaptureMode.Video)
+            if (mode == CaptureMode.Video || lastMode == CaptureMode.Video || mode == CaptureMode.Deck || lastMode == CaptureMode.Deck)
             {
                 startWhenReady = restartPending = resumeOnUnlock = false;
                 StopStreaming();
                 Interlocked.Exchange(ref active, null);
                 CloseVideo();
-                idleMessage = mode == CaptureMode.Video ? "Choose a video, then preview it or start streaming." : "Ready. Press Start streaming.";
+                idleMessage = mode == CaptureMode.Video ? "Choose a video, then preview it or start streaming." :
+                    mode == CaptureMode.Deck ? "Press a tile here. Start streaming to show the grid on the panel." : "Ready. Press Start streaming.";
             }
-            if (mode == CaptureMode.Telemetry || lastMode == CaptureMode.Telemetry || mode == CaptureMode.Video || lastMode == CaptureMode.Video)
+            if (CaptureOptions.IsPanelSource(mode) || CaptureOptions.IsPanelSource(lastMode))
                 ResetStage();
             lastMode = mode;
             OptionsChanged();
@@ -704,7 +786,8 @@ namespace Visionright
                 pendingPreview = null;
             }
             Image old = stage.Image;
-            stage.Image = ConsoleStyle.IdleFrame();
+            shownDeck = CurrentMode == CaptureMode.Deck ? deckEditor.Deck : null;
+            stage.Image = shownDeck != null ? shownDeck.Render() : ConsoleStyle.IdleFrame();
             if (old != null) old.Dispose();
             dashboardSeen = -1;
         }
@@ -790,11 +873,10 @@ namespace Visionright
             if (!ready || loading || syncing || resourcesDisposed) return;
             CaptureMode mode = CurrentMode;
             bool standalone = mode == CaptureMode.Standalone, zoneMode = mode == CaptureMode.Zone;
-            bool metrics = mode == CaptureMode.Telemetry, clip = mode == CaptureMode.Video;
+            bool metrics = mode == CaptureMode.Telemetry, clip = mode == CaptureMode.Video, deck = mode == CaptureMode.Deck;
             timer.Interval = metrics || clip ? 100 : 250;
             var angle = SettingsStore.Rotations[Math.Max(0, rotation.SelectedIndex)];
-            dashboard.Configure(metrics ? dashboardEditor.LayoutValue : null, angle, dashboardEditor.Theme, dashboardEditor.Motion,
-                dashboardEditor.TitleValue);
+            ConfigureDashboard();
             Screen screen = SelectedScreen();
             standaloneTarget = null;
             if (standalone)
@@ -812,25 +894,31 @@ namespace Visionright
             }
             if (standaloneTarget != null) setupStep = 3;
             else if (!provisioning && setupError == null) setupStep = 0;
-            monitor.Enabled = monitorCaption.Enabled = !standalone && !metrics && !clip;
-            cursor.Enabled = !metrics && !clip;
-            if (metrics || clip)
+            monitor.Enabled = monitorCaption.Enabled = !standalone && !CaptureOptions.IsPanelSource(mode);
+            cursor.Enabled = !CaptureOptions.IsPanelSource(mode);
+            if (CaptureOptions.IsPanelSource(mode))
             {
                 persisted = ReadControls();
                 CaptureOptions feed = persisted.Clone();
-                if (clip)
+                if (deck)
+                {
+                    if (shownDeck != feed.Deck) ResetStage();
+                    modeNote.Text = "Select an empty tile to set it up. Press a saved tile in this preview to open its link. " +
+                        "Start streaming to show the same grid on the USB panel. The panel does not send button presses to the studio.";
+                }
+                if (clip || deck)
                 {
                     feed.Rotation = 0;
-                    if (playingVideo != null && videoFps != fps.Value) { videoFps = fps.Value; video.SetFrameRate(videoFps); }
+                    if (clip && playingVideo != null && videoFps != fps.Value) { videoFps = fps.Value; video.SetFrameRate(videoFps); }
                 }
                 Interlocked.Exchange(ref active, clip && playingVideo == null ? null : feed);
                 outlineWindow.Hide(); outline.Enabled = false;
                 area.Enabled = areaCaption.Enabled = false;
-                rotation.Enabled = rotationCaption.Enabled = !clip;
-                monitorCaption.SetValue(clip ? "Video player" : "Local sensors"); areaCaption.SetValue("1280 \u00D7 480");
-                rotationCaption.SetValue(clip || angle % 180 == 0 ? "Landscape" : "Portrait");
+                rotation.Enabled = rotationCaption.Enabled = metrics;
+                monitorCaption.SetValue(deck ? "Link deck" : clip ? "Video player" : "Local sensors"); areaCaption.SetValue("1280 \u00D7 480");
+                rotationCaption.SetValue(!metrics || angle % 180 == 0 ? "Landscape" : "Portrait");
                 qualityCaption.SetValue("JPEG " + persisted.Quality);
-                readout = clip ? "VIDEO  /  MUTED" : "HARDWARE TELEMETRY";
+                readout = deck ? "LINK DECK" : clip ? "VIDEO  /  MUTED" : "HARDWARE TELEMETRY";
                 if (!smoke) settingsDirty = true;
                 UpdateControls(); return;
             }
@@ -961,7 +1049,7 @@ namespace Visionright
 
         private void SnapWindow(IntPtr handle)
         {
-            if (CurrentMode == CaptureMode.Telemetry || CurrentMode == CaptureMode.Video) { Notify("This mode has no desktop capture area."); return; }
+            if (CaptureOptions.IsPanelSource(CurrentMode)) { Notify("This mode has no desktop capture area."); return; }
             Screen screen = SelectedScreen();
             if (CurrentMode == CaptureMode.Standalone)
             {
@@ -1027,7 +1115,7 @@ namespace Visionright
         private void DisplaysChanged(object sender, EventArgs e)
         {
             CaptureOptions streaming = Volatile.Read(ref active);
-            if (streaming != null && streaming.Mode != CaptureMode.Telemetry && streaming.Mode != CaptureMode.Video)
+            if (streaming != null && !CaptureOptions.IsPanelSource(streaming.Mode))
                 Interlocked.CompareExchange(ref active, null, streaming);
             Post(delegate
             {
@@ -1174,7 +1262,7 @@ namespace Visionright
         private void UpdateControls()
         {
             bool busy = worker.IsBusy;
-            start.Enabled = !busy && !provisioning && (CurrentMode == CaptureMode.Video || CurrentMode == CaptureMode.Telemetry || CurrentMode == CaptureMode.Standalone || monitor.SelectedItem != null);
+            start.Enabled = !busy && !provisioning && (CaptureOptions.IsPanelSource(CurrentMode) || CurrentMode == CaptureMode.Standalone || monitor.SelectedItem != null);
             stop.Enabled = busy || startWhenReady || playingVideo != null;
             trayStart.Enabled = start.Enabled;
             trayStop.Enabled = stop.Enabled;
@@ -1225,6 +1313,7 @@ namespace Visionright
             notice = null;
             status.Message = rates;
             worker.RunWorkerAsync();
+            ConfigureDashboard();
             UpdateControls();
         }
 
@@ -1267,15 +1356,17 @@ namespace Visionright
                         int packetQuality = 0;
                         bool previewStale = false;
                         long seen = -1, videoRevision = -1;
+                        CaptureOptions sentDeck = null;
                         double next = 0;
                         while (!worker.CancellationPending)
                         {
                             usb.ThrowIfFailed();
                             CaptureOptions options = Volatile.Read(ref active);
                             if (worker.CancellationPending || options == null) break;
-                            if (options.Mode == CaptureMode.Telemetry || options.Mode == CaptureMode.Video)
+                            if (CaptureOptions.IsPanelSource(options.Mode))
                             {
-                                using (Bitmap tileFrame = options.Mode == CaptureMode.Video ? video.Copy(ref videoRevision) :
+                                using (Bitmap tileFrame = options.Mode == CaptureMode.Deck ? (sentDeck == options ? null : options.Deck.Render()) :
+                                    options.Mode == CaptureMode.Video ? video.Copy(ref videoRevision) :
                                     dashboard.Copy(options.DashboardLayout, options.Rotation, ref seen))
                                 {
                                     if (tileFrame != null)
@@ -1288,6 +1379,7 @@ namespace Visionright
                                             usb.Post(packet);
                                         }
                                         packetQuality = options.Quality;
+                                        if (options.Mode == CaptureMode.Deck) sentDeck = options;
                                         Interlocked.Increment(ref captured);
                                         lock (frameLock) streamedRegion = new Rectangle(Point.Empty, tileFrame.Size);
                                     }
@@ -1372,7 +1464,7 @@ namespace Visionright
             {
                 if (pendingPreview != null)
                 {
-                    if (CurrentMode == CaptureMode.Telemetry || CurrentMode == CaptureMode.Video) pendingPreview.Dispose();
+                    if (CaptureOptions.IsPanelSource(CurrentMode)) pendingPreview.Dispose();
                     else
                     {
                         Image old = stage.Image;
@@ -1460,14 +1552,15 @@ namespace Visionright
             ExitCode = 1;
             idleMessage = "Cannot write app status: " + error.Message;
             status.Message = idleMessage;
-            ShowStudio();
             if (smoke) Close();
-            else MessageBox.Show(this, idleMessage, Text, MessageBoxButtons.OK, MessageBoxIcon.Error);
+            else if (Visible) MessageBox.Show(this, idleMessage, Text, MessageBoxButtons.OK, MessageBoxIcon.Error);
+            else tray.ShowBalloonTip(5000, "Visionright", idleMessage, ToolTipIcon.Error);
         }
 
         private void StreamFinished(object sender, RunWorkerCompletedEventArgs e)
         {
             rateClock.Stop();
+            ConfigureDashboard();
             telemetry = "";
             if (e.Error != null)
             {
@@ -1485,14 +1578,7 @@ namespace Visionright
             }
             else if (!failed && CurrentMode != CaptureMode.Video) idleMessage = "Stopped. The panel returns to its built-in image after a moment.";
             if (notice == null) status.Message = idleMessage;
-            lock (frameLock)
-            {
-                if (pendingPreview != null) pendingPreview.Dispose();
-                pendingPreview = null;
-            }
-            Image old = stage.Image;
-            stage.Image = ConsoleStyle.IdleFrame();
-            if (old != null) old.Dispose();
+            ResetStage();
             UpdateControls();
             if (closing || smoke) { Close(); return; }
             if (restartPending)
@@ -1505,6 +1591,12 @@ namespace Visionright
 
         private void WindowClosing(object sender, FormClosingEventArgs e)
         {
+            if (!smoke && !closing && e.CloseReason == CloseReason.UserClosing)
+            {
+                e.Cancel = true;
+                HideToTray();
+                return;
+            }
             if (provisioning) { closing = true; startWhenReady = false; e.Cancel = true; return; }
             if (worker.IsBusy)
             {

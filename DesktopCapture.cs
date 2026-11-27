@@ -8,7 +8,7 @@ using System.Windows.Forms;
 
 namespace Visionright
 {
-    internal enum CaptureMode { Zone = 0, FollowPointer = 1, Fill = 2, Fit = 3, Standalone = 4, League = 5, Telemetry = 6, Video = 7 }
+    internal enum CaptureMode { Zone = 0, FollowPointer = 1, Fill = 2, Fit = 3, Standalone = 4, League = 5, Telemetry = 6, Video = 7, Deck = 8 }
 
     internal sealed class CaptureOptions
     {
@@ -19,6 +19,8 @@ namespace Visionright
         internal string StandaloneKey = "";
         internal CaptureMode Mode;
         internal VideoSource Video;
+        internal LinkDeck Deck = LinkDeck.Empty;
+        internal static bool IsPanelSource(CaptureMode mode) { return mode == CaptureMode.Telemetry || mode == CaptureMode.Video || mode == CaptureMode.Deck; }
         internal VideoFraming Picture = VideoFraming.Default;
         internal int Rotation, ZoneX, ZoneY;
         internal int FramesPerSecond = 30, Quality = 90;
@@ -216,7 +218,7 @@ namespace Visionright
 
         internal Bitmap Render(CaptureOptions options)
         {
-            if (options.Mode == CaptureMode.Telemetry || options.Mode == CaptureMode.Video)
+            if (CaptureOptions.IsPanelSource(options.Mode))
                 throw new InvalidOperationException("This mode is not a desktop capture source.");
             if (options.Mode == CaptureMode.League) return RenderLeague(options);
             if (league != null) { league.Dispose(); league = null; }

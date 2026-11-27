@@ -5,5 +5,5 @@ using System.Reflection;
 [assembly: AssemblyProduct("Visionright")]
 [assembly: AssemblyCopyright("Copyright (c) 2026 Visionright contributors")]
 [assembly: AssemblyVersion("1.0.0.0")]
-[assembly: AssemblyFileVersion("1.0.0.4")]
-[assembly: AssemblyInformationalVersion("1.0.0-rc.4")]
+[assembly: AssemblyFileVersion("1.0.0.5")]
+[assembly: AssemblyInformationalVersion("1.0.0-rc.5-preview")]

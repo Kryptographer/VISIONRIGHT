@@ -26,6 +26,12 @@ This is a generated preview, not a recording of someone's desktop or a camera po
 
 ## Inside the Windows app
 
+**Source preview: Link Deck.** These are real screenshots from a disposable Windows Sandbox, not mockups. The ten-tile deck uses sample labels and links. Clicking a saved tile opens it in your default browser; the USB panel displays the grid, but it does not send touch events.
+
+[![The running studio in Deck mode, with eight individually colored tiles and the label, URL, and color controls.](docs/media/sandbox-deck.png)](docs/media/sandbox-deck.png)
+
+[Full Sandbox desktop](docs/media/sandbox-desktop.png) · [Custom color picker](docs/media/sandbox-color-picker.png) · [Windows tray menu](docs/media/sandbox-tray.png)
+
 This is the actual **Display Studio**, shown with a sample music player. The upper preview shows what goes to the panel. The red box on the map below is the part of the desktop being copied. Drag the box to move it, or drag an edge to resize it.
 
 [![Visionright's Panel area screen with the output preview, a draggable capture box, monitor settings and Start streaming button.](docs/media/studio-area.png)](docs/media/studio-area.png)
@@ -62,9 +68,11 @@ If you found this while looking for a **TRCC alternative**, **Thermalright Contr
 
 **Follow**, **Fit**, and **Fill** offer other ways to mirror the desktop. **Standalone** is optional: it requires a separately installed, compatible MttVDD display with a 1280x480 mode. **Video** can loop a local file or an embeddable YouTube video without audio; it requires Microsoft's WebView2 Runtime. See the [user guide](README.txt) for setup, troubleshooting and privacy.
 
+**In the source preview**, the studio starts in the taskbar notification area. Double-click its red icon (possibly under **Show hidden icons**) to open the window. **X** hides it again without stopping a stream. Right-click the icon for **Start at Windows sign-in** (off by default) or **Exit Visionright**. In **Deck**, select a tile, enter its label and web address, choose a color or type a hex value, then select **Save tile**. Text automatically switches to black or white for contrast.
+
 ## Build it yourself
 
-Extract the [source ZIP](https://github.com/Kryptographer/VISIONRIGHT/releases/download/v1.0.0-rc.4/Visionright-1.0.0-rc.4-source.zip) and run `build.bat` from File Explorer or Command Prompt. `build.cmd` compiles the EXE offline using the 64-bit .NET Framework C# compiler and the pinned WebView2 SDK inputs. `build.bat` also copies just the EXE to a temporary directory and runs its self-test, including studio initialization. No USB panel, administrator session, NuGet restore or cloud credentials are required.
+Run `build.bat` from this checkout for the preview, or extract the [rc.4 source ZIP](https://github.com/Kryptographer/VISIONRIGHT/releases/download/v1.0.0-rc.4/Visionright-1.0.0-rc.4-source.zip) to build the published release. `build.cmd` compiles the EXE offline using the 64-bit .NET Framework C# compiler and the pinned WebView2 SDK inputs. `build.bat` also copies just the EXE to a temporary directory and runs its self-test, including studio initialization. No USB panel, administrator session, NuGet restore or cloud credentials are required.
 
 To check actual Video playback with an installed, current Microsoft Edge WebView2 Runtime, run `Visionright.exe --video-self-test docs\media\panel-tour.mp4 video-check-data` from the extracted source after building. This checks for changing, muted, decoded panel frames without opening USB; it uses a new disposable data folder. Delete `video-check-data` after the command exits. Neither the browser runtime nor .NET Framework is bundled or installed by Visionright.
 

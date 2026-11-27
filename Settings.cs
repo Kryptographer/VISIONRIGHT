@@ -65,7 +65,7 @@ namespace Visionright
         internal static string[] Format(CaptureOptions options)
         {
             VideoSource clip = options.Video;
-            return new[]
+            var lines = new List<string>
             {
                 "Monitor=" + options.Monitor,
                 "MonitorKey=" + options.MonitorKey,
@@ -97,6 +97,16 @@ namespace Visionright
                 "LeagueAuto=" + (options.LeagueAuto ? 1 : 0),
                 "LeagueSize=" + options.LeagueSize
             };
+            for (int i = 0; i < LinkDeck.Count; i++)
+            {
+                var tile = options.Deck[i];
+                if (tile == null) continue;
+                string key = "Deck" + (i + 1).ToString(CultureInfo.InvariantCulture);
+                lines.Add(key + "Label=" + tile.Label);
+                lines.Add(key + "Url=" + tile.Url.AbsoluteUri);
+                lines.Add(key + "Color=" + LinkDeck.Hex(tile.Fill));
+            }
+            return lines.ToArray();
         }
 
         // Unknown, malformed, or out-of-range values keep the supplied defaults.
@@ -117,7 +127,22 @@ namespace Visionright
             int number;
             if (Integer(values, "DashboardTheme", 0, TelemetryDashboard.ThemeNames.Length - 1, out number)) options.DashboardTheme = number;
             if (Integer(values, "DashboardMotion", 0, 1, out number)) options.DashboardMotion = number == 1;
-            if (Integer(values, "Mode", 0, (int)CaptureMode.Video, out number)) options.Mode = (CaptureMode)number;
+            if (Integer(values, "Mode", 0, (int)CaptureMode.Deck, out number)) options.Mode = (CaptureMode)number;
+            for (int i = 0; i < LinkDeck.Count; i++)
+            {
+                string key = "Deck" + (i + 1).ToString(CultureInfo.InvariantCulture), label, address;
+                bool hasLabel = values.TryGetValue(key + "Label", out label), hasUrl = values.TryGetValue(key + "Url", out address);
+                if (!hasLabel && !hasUrl) continue;
+                Color fill = LinkDeck.DefaultColor;
+                string hex;
+                if (values.TryGetValue(key + "Color", out hex) && !LinkDeck.TryColor(hex, out fill))
+                {
+                    Console.Error.WriteLine("Using the default color for saved deck tile {0}: expected #RRGGBB.", i + 1);
+                    fill = LinkDeck.DefaultColor;
+                }
+                try { options.Deck = options.Deck.Set(i, label, address, fill); }
+                catch (FormatException error) { Console.Error.WriteLine("Ignoring invalid saved deck tile {0}: {1}", i + 1, error.Message); }
+            }
             if (Integer(values, "VideoFit", 0, (int)VideoFit.Stretch, out number)) options.Picture.Mode = (VideoFit)number;
             if (Integer(values, "VideoZoom", 50, 250, out number)) options.Picture.Zoom = number;
             if (Integer(values, "VideoPanX", 0, 100, out number)) options.Picture.X = number;

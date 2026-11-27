@@ -7,8 +7,10 @@ Download Visionright.exe for Windows x64 with .NET Framework 4.6.2 or
 later. The EXE runs without adjacent DLLs or a runtimes folder. The
 optional portable ZIP includes the same EXE and these instructions.
 Close TRCC first: only one program should drive the panel.
-Run as a standard user, confirm the monitor in Source,
-then select a mode and press Start streaming.
+Run as a standard user. The app starts in the taskbar notification area
+without showing a window or starting a USB stream. Double-click its red
+icon (check "Show hidden icons") to open the studio. Confirm the monitor
+in Source, then select a mode and press Start streaming.
 
 Supported: Thermalright Trofeo Vision 6.86-inch USB LCD, 1280x480,
 USB 0416:5302, MI_00, PM=128 SUB=1. A matching USB ID alone does not
@@ -55,6 +57,18 @@ framing restores centered Fit. YouTube lets you resize the complete
 player (50-100%); its controls and built-in bars remain visible. Editing
 picture framing does not restart the loop. Stop or leave Video to end it.
 
+Link deck
+---------
+Choose Deck to see ten tiles. Click an empty tile or choose its number
+under Tile to edit. Enter a label and an http:// or https:// web address.
+Choose a tile color or type a six-digit hex value (for example #2468AC),
+then select Save tile. Text switches to black or white for contrast.
+Press a saved tile in the studio preview to open
+the link in your default browser. You can also select a tile by number
+and use Open link or Clear tile. Restoring settings never opens links.
+Start streaming mirrors the labels to the panel, not the web page.
+The supported LCD output does not provide touch input to this feature.
+
 Privacy and support
 -------------------
 Selected desktop pixels are sent to the connected panel. The studio
@@ -65,7 +79,8 @@ Set a custom title before publicly displaying the panel if preferred.
 
 Local preferences and status live under %LOCALAPPDATA%\Visionright:
   settings.ini       Can contain display identities, the chosen title,
-                     local video path or YouTube link, and loop points.
+                     local video path or YouTube link, loop points, and
+                     deck labels and URLs. Avoid saving secret links.
   status.txt         Mode, state, build ID, counters and timestamp.
   VideoWebView2\     WebView2's local application data.
   SdkCache\          On first Video use, the app extracts its embedded
@@ -82,7 +97,16 @@ the physical model and source, then press Start streaming. The firmware
 can revert to its built-in image when no frames arrive. The software
 does not silently reset hardware or substitute a disconnected monitor.
 
-Only one copy runs at a time. Double-click the tray icon to reopen it.
+Only one copy runs at a time. X hides the studio without stopping a
+stream. Double-click the tray icon to reopen it. To quit, right-click
+the icon and choose Exit Visionright.
+
+For automatic launch after you sign in, right-click the tray icon and
+enable Start at Windows sign-in. Uncheck it to turn it off. This setting
+is per Windows user, off by default, and starts the app in the background,
+not before sign-in or as a service. If you move the portable EXE, enable
+the option again from its new location. Windows Startup Apps policy may
+prevent sign-in launch.
 Windows lock pauses streaming; disconnect the panel if the last image
 must no longer be visible. No fan, pump or firmware controls are used.
 
@@ -93,6 +117,8 @@ Useful commands (Command Prompt, from the folder containing the EXE):
   Visionright.exe --inspect         Read USB report sizes; send no images.
   Visionright.exe --probe           Query the panel identity; send no images.
   Visionright.exe --start           Start streaming using saved preferences.
+For a diagnostic that must finish before the next Command Prompt command,
+use start "" /wait Visionright.exe --self-test (or the desired switch).
 Exit the studio before --inspect or --probe. For problems with an optional
 driver, use its publisher's tools; do not disable Windows trust settings.
 

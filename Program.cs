@@ -18,11 +18,17 @@ namespace Visionright
         [DllImport("user32.dll")]
         private static extern bool SetProcessDpiAwarenessContext(IntPtr value);
         [DllImport("kernel32.dll")]
-        private static extern bool FreeConsole();
+        private static extern bool AttachConsole(uint processId);
+        [DllImport("kernel32.dll")]
+        private static extern IntPtr GetStdHandle(int id);
 
         [STAThread]
         private static int Main(string[] args)
         {
+            // A Windows-subsystem EXE has no console flash. Keep redirected diagnostic streams;
+            // attach only when a command was run from a console without inherited handles.
+            if (args.Length != 0 && GetStdHandle(-11) == IntPtr.Zero && GetStdHandle(-12) == IntPtr.Zero)
+                AttachConsole(UInt32.MaxValue);
             EmbeddedSdk.Register();
             return Run(args);
         }
@@ -74,13 +80,14 @@ namespace Visionright
                     bool created;
                     using (var single = new Mutex(true, Instance, out created))
                     {
+                        if (!created && args.Length == 0) return 0;
                         if (!created) throw new IOException("Visionright is already running. Open its tray icon.");
-                        if (!smoke) FreeConsole();
                         Application.EnableVisualStyles();
                         Application.SetCompatibleTextRenderingDefault(false);
                         using (var form = new MainForm(start || smoke, smoke, telemetry))
                         {
-                            Application.Run(form);
+                            if (smoke) Application.Run(form);
+                            else form.RunInTray();
                             return form.ExitCode;
                         }
                     }

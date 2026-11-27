@@ -77,6 +77,7 @@ namespace Visionright
             }
             PanelGeometry();
             SettingsRoundTrip();
+            DeckButtons();
             VideoSources();
             TelemetryTests.Run();
             var layout = new CaptureOptions { Mode = CaptureMode.Telemetry, DashboardLayout = "gpu,cpu", DashboardTheme = 17, DashboardMotion = false,
@@ -103,6 +104,50 @@ namespace Visionright
             League();
             Console.WriteLine("Self-test passed: " + assertions + " assertions.");
             return 0;
+        }
+
+        private static void DeckButtons()
+        {
+            const string address = "https://example.org/search?q=a%20b&tab=1#top";
+            Color custom;
+            Check(LinkDeck.TryColor("#42b9c1", out custom) && LinkDeck.Hex(custom) == "#42B9C1", "Custom six-digit RGB color accepted");
+            Color invalid;
+            Check(!LinkDeck.TryColor("#12 456", out invalid) && !LinkDeck.TryColor("#123", out invalid) && !LinkDeck.TryColor("#ABCDEF00", out invalid),
+                "Hex tile color rejects malformed, shorthand and alpha input");
+            var deck = LinkDeck.Empty.Set(9, "Docs = search", address, custom);
+            var loaded = SettingsStore.Parse(SettingsStore.Format(new CaptureOptions { Mode = CaptureMode.Deck, Deck = deck }), new CaptureOptions());
+            Check(loaded.Mode == CaptureMode.Deck && loaded.Deck[9].Label == "Docs = search" && loaded.Deck[9].Url.AbsoluteUri == address &&
+                loaded.Deck[9].Fill.ToArgb() == custom.ToArgb() && loaded.Deck[0] == null && LinkDeck.Empty[9] == null,
+                "Named web buttons and custom colors round-trip without changing other slots");
+            Check(LinkDeck.Ink(Color.Navy) == Color.White && LinkDeck.Ink(Color.Yellow) == Color.Black, "Tile text contrasts on dark and light colors");
+            var preview = new Rectangle(70, 50, 640, 240);
+            Check(LinkDeck.Hit(preview, new Point(646, 230)) == 9 && LinkDeck.Hit(preview, new Point(198, 100)) == -1 &&
+                LinkDeck.Hit(preview, new Point(50, 30)) == -1, "Scaled preview targets the right cell but not gutters or chrome");
+            using (var editor = new DeckEditor())
+            {
+                var opened = new List<Uri>();
+                editor.OpenRequested += opened.Add;
+                editor.SetDeck(loaded.Deck); editor.Press(0);
+                Check(opened.Count == 0, "Restoring the deck and choosing an empty tile cannot launch a link");
+                editor.Press(9); editor.SetDeck(deck.Clear(9)); editor.Press(9);
+                Check(opened.Count == 1 && opened[0].AbsoluteUri == address, "Only an explicit press on a configured tile launches its saved URL");
+            }
+            using (Bitmap empty = LinkDeck.Empty.Render(), populated = deck.Render())
+            {
+                var detector = new ChangeDetector();
+                detector.Changed(empty);
+                Check(populated.Size == new Size(1280, 480) && populated.GetPixel(1250, 445).ToArgb() == custom.ToArgb() &&
+                    empty.GetPixel(1250, 445).ToArgb() != custom.ToArgb() && detector.Changed(populated) && !detector.Changed(populated) &&
+                    FrameCodec.Encode(populated).Length > 0, "An edited deck yields a changed native USB frame without capturing a monitor");
+            }
+            foreach (string input in new[] { "file:///C:/test.txt", "javascript:void(0)", @"\\server\share", "https://user:pass@example.org",
+                "https://example.org\r\nMode=1", "ms-settings:", "https://example.org/\" argument" })
+            {
+                bool rejected = false;
+                try { deck.Set(0, "Blocked", input, custom); }
+                catch (FormatException) { rejected = true; }
+                Check(rejected, "Only an unambiguous web destination can be assigned");
+            }
         }
 
         private static void LoaderIntegrity()
