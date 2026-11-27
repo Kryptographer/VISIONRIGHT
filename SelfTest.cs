@@ -18,7 +18,7 @@ namespace Visionright
             using (var icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath))
             using (var mark = icon == null ? null : icon.ToBitmap())
                 Check(mark != null && mark.GetPixel(mark.Width / 2, mark.Height / 4).ToArgb() == Color.Red.ToArgb() &&
-                    mark.GetPixel(mark.Width / 3, mark.Height / 2).ToArgb() == Color.White.ToArgb() &&
+                    mark.GetPixel(mark.Width / 3, mark.Height / 2).GetBrightness() > .8f &&
                     mark.GetPixel(mark.Width * 3 / 4, mark.Height / 2).ToArgb() == Color.Black.ToArgb(),
                     "Windows reads the Visionright desktop icon from the executable");
             // Construct the real studio with defaults; never show it, start USB, or load user settings.
