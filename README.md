@@ -10,9 +10,11 @@ Put a music player, a clock, or a muted video on the little screen in your PC. V
 
 ## Why I built it
 
-My PC had a little screen, but I was stuck using Thermalright's app to show temperatures and other stats. I wanted to use it like a regular monitor and put my own windows on it.
+When I bought my PC's Thermalright screen on Amazon, I assumed I could use it as a regular secondary display. Instead, I discovered it was locked to Thermalright's software, which only allowed me to display system information like CPU and GPU temperatures, usage, and other hardware stats. I couldn't use it to display my own windows, videos, or anything else.
 
-I built Visionright to get more out of the screen I already owned. Now I can choose what it shows, from a window on my desktop to a video on loop, without keeping Thermalright's app open.
+I wasn't happy with that limitation, so I built **Visionright**.
+
+Visionright unlocks the screen's potential, letting me use it as an actual display rather than just a hardware monitor. I can show any window from my desktop, play videos on a loop, and customize what appears on the screen, all without needing Thermalright's software running.
 
 ## What shows up on the panel?
 
