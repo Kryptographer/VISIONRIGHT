@@ -13,6 +13,8 @@ namespace Visionright
     {
         internal string Source, Target;
         internal Rectangle Bounds;
+        internal bool Primary;
+        internal string WindowsName { get { return Source.Replace(@"\\.\DISPLAY", "Display "); } }
 
         [StructLayout(LayoutKind.Sequential)]
         private struct Luid { internal uint Low; internal int High; }
@@ -123,7 +125,7 @@ namespace Visionright
                         Adapter = path.Target.Adapter, Id = path.Target.Id } };
                     Check(DisplayConfigGetDeviceInfo(ref target));
                     if (!String.IsNullOrEmpty(target.Device))
-                        displays.Add(new StandaloneDisplay { Source = source.Name, Target = target.Device, Bounds = screen.Bounds });
+                        displays.Add(new StandaloneDisplay { Source = source.Name, Target = target.Device, Bounds = screen.Bounds, Primary = screen.Primary });
                 }
                 return displays;
             }

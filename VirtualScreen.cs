@@ -186,7 +186,7 @@ namespace Visionright
             return current != null && Same(current.Source, ready.Source) && Change(current, Rectangle.Empty) == 0;
         }
 
-        internal static StandaloneDisplay Provision(string key, Action<string> progress, out bool attachedByUs)
+        internal static StandaloneDisplay Provision(string key, bool forDeck, DeckPlacement placement, Action<string> progress, out bool attachedByUs)
         {
             attachedByUs = false;
             StandaloneDisplay ready = StandaloneDisplay.Select(StandaloneDisplay.Find(), key);
@@ -197,11 +197,13 @@ namespace Visionright
                 throw new IOException("No uniquely identifiable, inactive MttVDD display matches the requested target. " + Preparation);
             if (!HasPanelMode(selected.Source)) throw new IOException("The requested display does not offer 1280x480. " + Preparation);
             if (progress != null) progress("Extending the desktop onto the prepared 1280 x 480 independent screen...");
-            Rectangle bounds = ExtensionBounds();
+            Rectangle bounds = forDeck ? DeckPlacement.Choose(DeckPlacement.Desktop(null), placement) : ExtensionBounds();
             Output current = SelectOutput(Outputs(), key, false);
             if (current == null || !Same(current.Source, selected.Source) || !Same(current.Adapter, selected.Adapter) ||
                 !Same(current.Target, selected.Target))
                 throw new IOException("The Windows display layout changed. Check Display settings and retry.");
+            if (forDeck && DeckPlacement.Choose(DeckPlacement.Desktop(null), placement) != bounds)
+                throw new IOException("The Windows desktop layout changed while finding an edge for the Deck. Please retry.");
             int result = Change(current, bounds);
             if (result != 0) throw new IOException("Windows refused the requested display change (" + result + "). Check Display settings.");
 
@@ -230,7 +232,12 @@ namespace Visionright
                     "  target: " + (output.Target ?? "not uniquely identified"));
             List<StandaloneDisplay> targets = StandaloneDisplay.Find();
             Console.WriteLine("Eligible extended 1280x480 MttVDD screens: " + targets.Count);
-            foreach (StandaloneDisplay target in targets) Console.WriteLine("  " + target);
+            foreach (StandaloneDisplay target in targets)
+            {
+                string directions;
+                DeckPlacement.Observe(DeckPlacement.Desktop(target.Source), target, out directions);
+                Console.WriteLine("  " + target + ". " + directions);
+            }
             if (targets.Count == 0) Console.WriteLine(Preparation);
             return 0;
         }

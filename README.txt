@@ -83,9 +83,18 @@ With a signed MttVDD driver and a prepared 1280x480 output, choose Deck
 and click Open deck monitor. Visionright reuses the eligible extended
 output or attaches a uniquely identified, prepared one. It does not
 install a driver. Keep your physical monitor primary; use Extend rather
-than Duplicate. In Windows Settings > System > Display, arrange the
-virtual monitor beside the desktop edge you want to move across. A
-newly attached output starts to the right of the rightmost display.
+than Duplicate. Look under "Using the deck" for the current monitor
+name, edge and crossing point. These refer to the Windows display map,
+not the physical position of the panel in your case.
+
+Already extended? Visionright leaves the display where it is. On first
+attachment it prefers the center below your main screen, or another
+clear, reachable edge if that spot is occupied. To change it, arrange
+the virtual screen in Windows Settings > System > Display while the
+Deck is open. Make two edges touch; just touching corners is not enough.
+Visionright remembers the edge and offset relative to an identifiable
+neighbour, even if Windows renumbers that monitor. If it is unplugged
+or the old spot no longer fits, Visionright uses the current layout.
 
 Click Start streaming to see the virtual monitor and its pointer on
 the USB panel. Move your mouse onto it and left-click a saved link to

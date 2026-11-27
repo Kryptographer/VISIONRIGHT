@@ -31,7 +31,7 @@ namespace Visionright
 
         protected override bool ShowWithoutActivation { get { return true; } }
 
-        internal void PlaceOnTarget()
+        internal StandaloneDisplay PlaceOnTarget()
         {
             StandaloneDisplay target = resolveTarget();
             if (target == null) throw new IOException("The Deck display is no longer an extended, non-primary 1280x480 MttVDD monitor.");
@@ -39,6 +39,7 @@ namespace Visionright
             if (!Visible) Show();
             if (RectangleToScreen(ClientRectangle) != target.Bounds)
                 throw new IOException("Windows could not place the Deck window on the verified display.");
+            return target;
         }
 
         protected override void WndProc(ref Message m)

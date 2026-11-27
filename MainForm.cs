@@ -52,6 +52,7 @@ namespace Visionright
         private readonly ActionButton deckMonitorButton = new ActionButton("Open deck monitor", ActionKind.Secondary);
         private DeckMonitor deckMonitor;
         private bool deckMonitorRequested;
+        private string deckDirections;
         private readonly VideoEditor videoEditor = new VideoEditor();
         private readonly VideoPlayer video = new VideoPlayer();
         private VideoSource savedVideo, playingVideo;
@@ -927,7 +928,7 @@ namespace Visionright
                     feed.DeckOnMonitor = deckMonitor != null;
                     if (feed.DeckOnMonitor) feed.Cursor = true;
                     modeNote.Text = setupError ?? (feed.DeckOnMonitor
-                        ? "Move your mouse onto the Deck display and click a link. Start streaming to see that monitor and its pointer on the USB panel."
+                        ? deckDirections + " Start streaming to see that monitor and its pointer on the USB panel."
                         : deckMonitorRequested ? "Preparing the Windows Deck display..."
                         : "Click tiles here, or open the deck monitor to use your mouse on a separate Windows display. Requires a prepared 1280 x 480 MttVDD output.");
                 }
@@ -1150,6 +1151,7 @@ namespace Visionright
                 try { LoadMonitors(choice == null ? null : choice.Name, choice == null ? null : choice.Key, false); }
                 finally { loading = false; }
                 OptionsChanged();
+                if (deckMonitor != null) LayoutStudio();
             });
         }
 
@@ -1165,6 +1167,7 @@ namespace Visionright
 
         private void SyncDeckMonitor()
         {
+            StandaloneDisplay target;
             try
             {
                 if (deckMonitor == null)
@@ -1179,9 +1182,15 @@ namespace Visionright
                         ReleaseStandalone(); OptionsChanged(); LayoutStudio();
                     };
                 }
-                deckMonitor.PlaceOnTarget();
+                target = deckMonitor.PlaceOnTarget();
             }
-            catch (IOException error) { DeckMonitorLost(error.Message); }
+            catch (IOException error) { DeckMonitorLost(error.Message); return; }
+            try
+            {
+                var placement = DeckPlacement.Observe(DeckPlacement.Desktop(target.Source), target, out deckDirections);
+                if (placement != null) baseline.DeckAnchor = placement;
+            }
+            catch (IOException error) { deckDirections = "Deck is open, but its shared edge could not be determined. " + error.Message; }
         }
 
         private void CloseDeckMonitor()
@@ -1221,12 +1230,14 @@ namespace Visionright
             setupProgress = "Preparing the 1280 \u00D7 480 independent screen...";
             status.Message = setupProgress;
             string key = standaloneKey;
+            bool forDeck = CurrentMode == CaptureMode.Deck;
+            DeckPlacement placement = baseline.DeckAnchor;
             var thread = new Thread(delegate()
             {
                 StandaloneDisplay result = null;
                 bool attached = false;
                 Exception failure = null;
-                try { result = VirtualScreen.Provision(key, delegate(string message) { Post(delegate { SetupProgress(message); }); }, out attached); }
+                try { result = VirtualScreen.Provision(key, forDeck, placement, delegate(string message) { Post(delegate { SetupProgress(message); }); }, out attached); }
                 catch (Exception error) { failure = error; }
                 Post(delegate { SetupFinished(result, failure, attached); });
             });
@@ -1474,6 +1485,7 @@ namespace Visionright
                                 continue;
                             }
                             Bitmap frame = renderer.Render(options);
+                            if (frame == null) { detector.Reset(); Thread.Sleep(33); continue; }
                             Interlocked.Increment(ref captured);
                             if (detector.Changed(frame) || options.Quality != packetQuality)
                             {

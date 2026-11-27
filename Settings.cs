@@ -97,6 +97,12 @@ namespace Visionright
                 "LeagueAuto=" + (options.LeagueAuto ? 1 : 0),
                 "LeagueSize=" + options.LeagueSize
             };
+            if (options.DeckAnchor != null)
+            {
+                lines.Add("DeckAnchor=" + options.DeckAnchor.Anchor);
+                lines.Add("DeckEdge=" + options.DeckAnchor.Side);
+                lines.Add("DeckOffset=" + options.DeckAnchor.Offset.ToString(CultureInfo.InvariantCulture));
+            }
             for (int i = 0; i < LinkDeck.Count; i++)
             {
                 var tile = options.Deck[i];
@@ -162,6 +168,16 @@ namespace Visionright
                 catch (FormatException error) { Console.Error.WriteLine("Ignoring invalid saved video: " + error.Message); }
             }
             if (values.TryGetValue("StandaloneTarget", out text)) options.StandaloneKey = text;
+            string anchor, edge;
+            if (values.TryGetValue("DeckAnchor", out anchor) || values.ContainsKey("DeckEdge") || values.ContainsKey("DeckOffset"))
+            {
+                DeckPlacement.Edge side;
+                if (!String.IsNullOrEmpty(anchor) && anchor.Length <= 256 && !Array.Exists(anchor.ToCharArray(), Char.IsControl) &&
+                    values.TryGetValue("DeckEdge", out edge) && Enum.IsDefined(typeof(DeckPlacement.Edge), edge) &&
+                    Enum.TryParse(edge, out side) && Integer(values, "DeckOffset", Int32.MinValue, Int32.MaxValue, out number))
+                    options.DeckAnchor = new DeckPlacement(anchor, side, number);
+                else Console.Error.WriteLine("Ignoring invalid saved Deck monitor placement; the current Windows layout will be used.");
+            }
             if (Integer(values, "X", 0, 32767, out number)) options.ZoneX = number;
             if (Integer(values, "Y", 0, 32767, out number)) options.ZoneY = number;
             if (Integer(values, "FPS", 1, 30, out number)) options.FramesPerSecond = number;

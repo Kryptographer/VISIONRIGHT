@@ -100,6 +100,7 @@ namespace Visionright
             ChangeDetection();
             Sender();
             IndependentScreen();
+            DeckDisplayLayout();
             VirtualScreenPolicy();
             League();
             Console.WriteLine("Self-test passed: " + assertions + " assertions.");
@@ -421,6 +422,76 @@ namespace Visionright
             var restored = SettingsStore.Parse(SettingsStore.Format(new CaptureOptions { Mode = CaptureMode.Standalone,
                 StandaloneKey = "path2" }), new CaptureOptions());
             Check(restored.Mode == CaptureMode.Standalone && restored.StandaloneKey == "path2", "Standalone choice persists");
+        }
+
+        private static void DeckDisplayLayout()
+        {
+            var main = new StandaloneDisplay { Source = @"\\.\DISPLAY7", Target = "monitor-a", Primary = true, Bounds = new Rectangle(0, 0, 1920, 1080) };
+            var left = new StandaloneDisplay { Source = @"\\.\DISPLAY2", Target = "monitor-b", Bounds = new Rectangle(-1080, -420, 1080, 1920) };
+            var screens = new List<StandaloneDisplay> { left, main };
+            var deck = new StandaloneDisplay { Source = @"\\.\DISPLAY9", Target = "deck", Bounds = DeckPlacement.Choose(screens, null) };
+            string directions;
+            var learned = DeckPlacement.Observe(screens, deck, out directions);
+            Check(deck.Bounds == new Rectangle(320, 1080, 1280, 480) && learned.Side == DeckPlacement.Edge.Bottom &&
+                directions.Contains("main display (Display 7)") && directions.Contains("bottom edge at its midpoint") && directions.Contains("Deck (Display 9)"),
+                "First Deck attachment uses a reachable edge beneath the actual primary and describes its entry point");
+
+            var lower = new StandaloneDisplay { Source = "lower", Target = "", Bounds = new Rectangle(1280, 1080, 900, 1080) };
+            screens.Add(lower);
+            Check(DeckPlacement.Choose(screens, learned) == new Rectangle(0, 1080, 1280, 480),
+                "An unidentified monitor blocks the middle; slide to a free part of the same edge without overlap");
+            lower.Bounds = new Rectangle(0, 1080, 1920, 1080);
+            Check(DeckPlacement.Choose(screens, null) == new Rectangle(1920, 300, 1280, 480),
+                "If below is occupied, use a reachable alternative on the primary");
+            screens.Remove(lower);
+
+            deck.Bounds = new Rectangle(-2360, -200, 1280, 480);
+            learned = DeckPlacement.Observe(screens, deck, out directions);
+            Check(learned.Anchor == left.Target && learned.Side == DeckPlacement.Edge.Left && directions.Contains("Display 2") &&
+                directions.Contains("left edge"), "An already extended Deck on the left of a portrait secondary is discovered in place");
+            var restored = SettingsStore.Parse(SettingsStore.Format(new CaptureOptions { DeckAnchor = learned, Mode = CaptureMode.Deck }),
+                new CaptureOptions());
+            Check(!restored.DeckOnMonitor && DeckPlacement.Choose(screens, restored.DeckAnchor) == deck.Bounds,
+                "Reopening restores the actual non-centered Deck edge, but settings alone do not open it");
+            left.Source = @"\\.\DISPLAY8"; left.Bounds = new Rectangle(1920, -100, 1080, 1920);
+            // The old left position would now overlap the primary. Keep the saved side if a full-width opening exists.
+            Rectangle safe = DeckPlacement.Choose(screens, restored.DeckAnchor);
+            Check(!screens.Exists(s => s.Bounds.IntersectsWith(safe)) && safe.Right == left.Bounds.Left && safe.Top >= main.Bounds.Bottom,
+                "Restoration never overlaps an occupied display after the neighbouring monitor moves");
+            left.Bounds = new Rectangle(-1080, -100, 1080, 1920);
+            Check(DeckPlacement.Choose(screens, restored.DeckAnchor) == new Rectangle(-2360, 120, 1280, 480),
+                "Saved placement follows the stable monitor identity across renumbering and desktop translation");
+            screens.Remove(left);
+            Check(DeckPlacement.Choose(screens, restored.DeckAnchor) == new Rectangle(320, 1080, 1280, 480),
+                "A disconnected neighbour falls back to the current primary rather than old coordinates");
+            deck.Bounds = new Rectangle(main.Bounds.Right, main.Bounds.Bottom, 1280, 480);
+            Check(DeckPlacement.Observe(screens, deck, out directions) == null && directions.Contains("No shared mouse edge"),
+                "Corner-only contact cannot be advertised as a traversable edge");
+            left.Bounds = new Rectangle(-3200, 900, 1080, 1920);
+            screens.Add(left);
+            deck.Bounds = new Rectangle(left.Bounds.Right, left.Bounds.Top, 1280, 480);
+            Check(DeckPlacement.Observe(screens, deck, out directions) == null &&
+                DeckPlacement.Choose(screens, restored.DeckAnchor) == new Rectangle(320, 1080, 1280, 480),
+                "A shared edge on an isolated desktop island is neither an entry route nor a safe restore");
+            main.Target = "";
+            deck.Bounds = new Rectangle(500, -480, 1280, 480);
+            learned = DeckPlacement.Observe(screens, deck, out directions);
+            Check(learned != null && DeckPlacement.Choose(screens, learned) == deck.Bounds,
+                "A primary desktop without a unique monitor interface can still restore its custom top edge");
+            main.Target = "monitor-a";
+
+            foreach (Size size in new[] { new Size(800, 600), new Size(1080, 1920), new Size(3840, 2160) })
+            {
+                main.Bounds = new Rectangle(-700, -250, size.Width, size.Height);
+                var tiles = new List<StandaloneDisplay> { main };
+                // Fill each primary edge; the fallback must be adjacent to a real secondary, never a diagonal gap.
+                foreach (Point step in new[] { new Point(0,-1), new Point(0,1), new Point(-1,0), new Point(1,0) })
+                    tiles.Add(new StandaloneDisplay { Source = "secondary", Target = step.ToString(),
+                        Bounds = new Rectangle(main.Bounds.X + step.X * size.Width, main.Bounds.Y + step.Y * size.Height, size.Width, size.Height) });
+                deck.Bounds = DeckPlacement.Choose(tiles, new DeckPlacement(main.Target, DeckPlacement.Edge.Bottom, Int32.MaxValue));
+                Check(!tiles.Exists(t => t.Bounds.IntersectsWith(deck.Bounds)) && DeckPlacement.Observe(tiles, deck, out directions) != null,
+                    "A surrounded primary still yields a collision-free shared edge on " + size);
+            }
         }
 
         private static void Sender()

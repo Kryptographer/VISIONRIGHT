@@ -17,6 +17,7 @@ namespace Visionright
         internal int DashboardTheme;
         internal bool DashboardMotion = true;
         internal string StandaloneKey = "";
+        internal DeckPlacement DeckAnchor;
         internal CaptureMode Mode;
         internal VideoSource Video;
         internal LinkDeck Deck = LinkDeck.Empty;
@@ -256,6 +257,9 @@ namespace Visionright
                 if (options.Cursor) DesktopCapture.PaintCursor(graphics, region, destination);
             }
             var confirmed = independent ? StandaloneDisplay.Select(StandaloneDisplay.Find(), targetKey) : null;
+            // Windows can move the same Deck output during the copy. Never publish those pixels;
+            // the next capture will resolve its new bounds. Target loss still stops the stream.
+            if (options.DeckOnMonitor && confirmed != null && confirmed.Source == sourceName && confirmed.Bounds != monitor) return null;
             if (independent ? (confirmed == null || !confirmed.IsAt(sourceName, monitor)) :
                 (!String.Equals(StandaloneDisplay.MirrorKey(sourceName), targetKey, StringComparison.OrdinalIgnoreCase) ||
                  DesktopCapture.FindScreen(sourceName).Bounds != monitor))
