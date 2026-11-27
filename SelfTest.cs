@@ -114,12 +114,20 @@ namespace Visionright
             Color invalid;
             Check(!LinkDeck.TryColor("#12 456", out invalid) && !LinkDeck.TryColor("#123", out invalid) && !LinkDeck.TryColor("#ABCDEF00", out invalid),
                 "Hex tile color rejects malformed, shorthand and alpha input");
-            var deck = LinkDeck.Empty.Set(9, "Docs = search", address, custom);
+            var deck = LinkDeck.Empty.Set(9, "Docs = search", address, custom).SetStat(3, "", "gpu", Color.Navy);
             var loaded = SettingsStore.Parse(SettingsStore.Format(new CaptureOptions { Mode = CaptureMode.Deck, Deck = deck }), new CaptureOptions());
             Check(loaded.Mode == CaptureMode.Deck && loaded.Deck[9].Label == "Docs = search" && loaded.Deck[9].Url.AbsoluteUri == address &&
                 loaded.Deck[9].Fill.ToArgb() == custom.ToArgb() && loaded.Deck[0] == null && LinkDeck.Empty[9] == null,
                 "Named web buttons and custom colors round-trip without changing other slots");
             Check(LinkDeck.Ink(Color.Navy) == Color.White && LinkDeck.Ink(Color.Yellow) == Color.Black, "Tile text contrasts on dark and light colors");
+            Check(loaded.Deck.HasStats && loaded.Deck[3].IsStat && loaded.Deck[3].Url == null && loaded.Deck[3].Label == "" &&
+                TelemetryDashboard.MetricIds[loaded.Deck[3].MetricIndex] == "gpu" && loaded.Deck[3].Fill.ToArgb() == Color.Navy.ToArgb(),
+                "A live GPU tile restores next to a web link without needing a URL");
+            var old = SettingsStore.Parse(new[] { "Deck4Label=Guide", "Deck4Url=https://example.org/" }, new CaptureOptions());
+            Check(!old.Deck.HasStats && old.Deck[3].Url.Host == "example.org", "Older URL-only boards remain static and clickable");
+            var switched = deck.SetStat(9, "Disk reads", "disk-read", custom).Set(3, "Guide", address, Color.Navy);
+            Check(switched[9].Url == null && switched[9].Label == "Disk reads" && !switched[3].IsStat && !switched.Clear(9).HasStats,
+                "Changing tile type discards the old action; clearing the last metric returns to static rendering");
             var preview = new Rectangle(70, 50, 640, 240);
             Check(LinkDeck.Hit(preview, new Point(646, 230)) == 9 && LinkDeck.Hit(preview, new Point(198, 100)) == -1 &&
                 LinkDeck.Hit(preview, new Point(50, 30)) == -1, "Scaled preview targets the right cell but not gutters or chrome");
@@ -127,8 +135,8 @@ namespace Visionright
             {
                 var opened = new List<Uri>();
                 editor.OpenRequested += opened.Add;
-                editor.SetDeck(loaded.Deck); editor.Press(0);
-                Check(opened.Count == 0, "Restoring the deck and choosing an empty tile cannot launch a link");
+                editor.SetDeck(loaded.Deck); editor.Press(3); editor.Press(0);
+                Check(opened.Count == 0, "Restoring the deck or pressing a stat or empty tile cannot launch a link");
                 editor.Press(9); editor.SetDeck(deck.Clear(9)); editor.Press(9);
                 Check(opened.Count == 1 && opened[0].AbsoluteUri == address, "Only an explicit press on a configured tile launches its saved URL");
             }

@@ -37,6 +37,7 @@ namespace Visionright
 
             TelemetryDashboard.CheckDesigns();
             TelemetryDashboard.CheckQuietReadings();
+            TelemetryDashboard.CheckDeckReadings();
             TelemetryDashboard.CheckPixelSampling();
             using (var dash = new TelemetryDashboard())
             {
@@ -274,6 +275,34 @@ namespace Visionright
                 }
             }
         }
+        internal static void CheckDeckReadings()
+        {
+            var sample = new Sample { At = 10 };
+            sample[Channel.Gpu] = Reading.From(0, "");
+            sample[Channel.Cpu] = Reading.Warm;
+            sample[Channel.Vram] = Reading.From(2684354560, "");
+            sample[Channel.Down] = Reading.From(1048576, "");
+            sample[Channel.Processes] = Reading.From(42, "");
+            var values = DeckReadings(sample, 11);
+            if (values[(int)Channel.Gpu] != "0%" || values[(int)Channel.Cpu] != "Warming up" || values[(int)Channel.Ram] != "Unavailable" ||
+                values[(int)Channel.Vram] != "2.5 GiB" || values[(int)Channel.Down] != "1 MiB/s" || values[(int)Channel.Processes] != "42" ||
+                DeckReadings(null, 10)[(int)Channel.Gpu] != "Warming up" || DeckReadings(sample, 16)[(int)Channel.Gpu] != "Unavailable")
+                throw new Exception("Deck readings must distinguish measured zero, warm-up and missing/stale counters, and retain units.");
+            var board = LinkDeck.Empty.SetStat(0, "Graphics", "gpu", Color.Teal).Set(1, "Notes", "https://example.org", Color.Navy);
+            using (var first = board.Render(values))
+            {
+                sample[Channel.Gpu] = Reading.From(73, "");
+                using (var next = board.Render(DeckReadings(sample, 12)))
+                {
+                    var valueBox = new Rectangle(12, 132, 224, 90);
+                    var linkBox = new Rectangle(256, 0, 256, 240);
+                    if (Fingerprint(first, valueBox) == Fingerprint(next, valueBox) ||
+                        Fingerprint(first, linkBox) != Fingerprint(next, linkBox))
+                        throw new Exception("A new GPU sample must update the visible number without changing neighboring link tiles.");
+                }
+            }
+        }
+
         // Near-idle sensors (or a quiet minute after a spike) give tiny nonzero levels. GDI+ reports
         // wide-pen arcs shorter than about 0.2 px as "Out of memory", which used to stop the stream.
         internal static void CheckQuietReadings()

@@ -510,9 +510,12 @@ namespace Visionright
 
         private void ConfigureDashboard()
         {
-            bool needed = CurrentMode == CaptureMode.Telemetry && (previewWanted || worker.IsBusy);
-            dashboard.Configure(needed ? dashboardEditor.LayoutValue : null, SettingsStore.Rotations[Math.Max(0, rotation.SelectedIndex)],
-                dashboardEditor.Theme, dashboardEditor.Motion, dashboardEditor.TitleValue);
+            bool needed = previewWanted || worker.IsBusy;
+            bool telemetryMode = needed && CurrentMode == CaptureMode.Telemetry;
+            var liveDeck = needed && CurrentMode == CaptureMode.Deck && deckEditor.Deck.HasStats ? deckEditor.Deck : null;
+            dashboard.Configure(telemetryMode ? dashboardEditor.LayoutValue : null,
+                telemetryMode ? SettingsStore.Rotations[Math.Max(0, rotation.SelectedIndex)] : 0,
+                dashboardEditor.Theme, telemetryMode && dashboardEditor.Motion, dashboardEditor.TitleValue, liveDeck);
         }
 
         protected override void OnMove(EventArgs e)
@@ -701,7 +704,7 @@ namespace Visionright
             int y = Px(26) + pane.AutoScrollPosition.Y;
             bool clip = CurrentMode == CaptureMode.Video, deck = CurrentMode == CaptureMode.Deck, local = !PictureForYouTube;
             bool desktopControls = !clip && !deck;
-            sourceHeading.Text = deck ? "Link buttons" : clip ? "Picture" : "Source";
+            sourceHeading.Text = deck ? "Deck tiles" : clip ? "Picture" : "Source";
             deckEditor.Visible = deck;
             monitorCaption.Visible = monitor.Visible = areaCaption.Visible = area.Visible = desktopControls;
             rotationCaption.Visible = rotation.Visible = overlayHeading.Visible = cursor.Visible = outline.Visible = desktopControls;
@@ -903,8 +906,8 @@ namespace Visionright
                 if (deck)
                 {
                     if (shownDeck != feed.Deck) ResetStage();
-                    modeNote.Text = "Select an empty tile to set it up. Press a saved tile in this preview to open its link. " +
-                        "Start streaming to show the same grid on the USB panel. The panel does not send button presses to the studio.";
+                    modeNote.Text = "Pick a tile for a web link or a live stat. Press a link to open it, or a stat to edit it. " +
+                        "Start streaming to show this board on the USB panel. Use the studio for button presses.";
                 }
                 if (clip || deck)
                 {
@@ -918,7 +921,7 @@ namespace Visionright
                 monitorCaption.SetValue(deck ? "Link deck" : clip ? "Video player" : "Local sensors"); areaCaption.SetValue("1280 \u00D7 480");
                 rotationCaption.SetValue(!metrics || angle % 180 == 0 ? "Landscape" : "Portrait");
                 qualityCaption.SetValue("JPEG " + persisted.Quality);
-                readout = deck ? "LINK DECK" : clip ? "VIDEO  /  MUTED" : "HARDWARE TELEMETRY";
+                readout = deck ? (feed.Deck.HasStats ? "DECK  /  LIVE STATS" : "LINK DECK") : clip ? "VIDEO  /  MUTED" : "HARDWARE TELEMETRY";
                 if (!smoke) settingsDirty = true;
                 UpdateControls(); return;
             }
@@ -1365,9 +1368,9 @@ namespace Visionright
                             if (worker.CancellationPending || options == null) break;
                             if (CaptureOptions.IsPanelSource(options.Mode))
                             {
-                                using (Bitmap tileFrame = options.Mode == CaptureMode.Deck ? (sentDeck == options ? null : options.Deck.Render()) :
+                                using (Bitmap tileFrame = options.Mode == CaptureMode.Deck && !options.Deck.HasStats ? (sentDeck == options ? null : options.Deck.Render()) :
                                     options.Mode == CaptureMode.Video ? video.Copy(ref videoRevision) :
-                                    dashboard.Copy(options.DashboardLayout, options.Rotation, ref seen))
+                                    CopyTelemetryFrame(options, ref seen))
                                 {
                                     if (tileFrame != null)
                                     {
@@ -1445,17 +1448,23 @@ namespace Visionright
 
         private void UpdateFeedPreview()
         {
-            if (CurrentMode != CaptureMode.Telemetry || !previewWanted) return;
+            if (!previewWanted || (CurrentMode != CaptureMode.Telemetry && !(CurrentMode == CaptureMode.Deck && deckEditor.Deck.HasStats))) return;
             CaptureOptions opts = Volatile.Read(ref active);
             if (opts == null) return;
             try
             {
-                Bitmap image = dashboard.Copy(opts.DashboardLayout, opts.Rotation, ref dashboardSeen);
+                Bitmap image = CopyTelemetryFrame(opts, ref dashboardSeen);
                 if (image == null) return;
                 Image old = stage.Image; stage.Image = image;
                 if (old != null) old.Dispose();
             }
             catch (IOException error) { idleMessage = error.Message; }
+        }
+
+        private Bitmap CopyTelemetryFrame(CaptureOptions options, ref long seen)
+        {
+            return options.Mode == CaptureMode.Deck ? dashboard.Copy(null, 0, ref seen, options.Deck)
+                : dashboard.Copy(options.DashboardLayout, options.Rotation, ref seen);
         }
 
         private void Tick(object sender, EventArgs e)

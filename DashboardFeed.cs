@@ -15,18 +15,20 @@ namespace Visionright
         private readonly AutoResetEvent wake = new AutoResetEvent(false);
         private Thread thread;
         private string layout, error, title = "";
+        private LinkDeck deck;
         private int rotation, theme, generation;
         private bool motion;
         private long revision;
         private bool closing;
         private Bitmap latest;
 
-        internal void Configure(string next, int angle, int design, bool animate, string name)
+        internal void Configure(string next, int angle, int design, bool animate, string name, LinkDeck nextDeck)
         {
             name = TelemetryDashboard.CleanTitle(name);
             lock (gate)
             {
-                if (closing || (layout == next && (next == null || (rotation == angle && theme == design && motion == animate && title == name)))) return;
+                if (closing || (deck == nextDeck && layout == next && (next == null || (rotation == angle && theme == design && motion == animate && title == name)))) return;
+                deck = nextDeck;
                 layout = next; rotation = angle; theme = design; motion = animate; title = name; generation++; error = null;
                 if (latest != null) { latest.Dispose(); latest = null; }
                 if (thread == null)
@@ -38,11 +40,11 @@ namespace Visionright
             }
         }
 
-        internal Bitmap Copy(string wanted, int angle, ref long seen)
+        internal Bitmap Copy(string wanted, int angle, ref long seen, LinkDeck wantedDeck = null)
         {
             lock (gate)
             {
-                if (wanted != layout || rotation != angle) return null;
+                if (wantedDeck != deck || wanted != layout || rotation != angle) return null;
                 if (error != null) throw new IOException("Telemetry unavailable: " + error);
                 if (latest == null || revision == seen) return null;
                 seen = revision;
@@ -60,12 +62,13 @@ namespace Visionright
                 while (true)
                 {
                     string current, name; int angle, version, design; bool animate;
+                    LinkDeck currentDeck;
                     lock (gate)
                     {
                         if (closing) return;
-                        current = layout; angle = rotation; version = generation; design = theme; animate = motion; name = title;
+                        current = layout; currentDeck = deck; angle = rotation; version = generation; design = theme; animate = motion; name = title;
                     }
-                    if (current == null)
+                    if (current == null && currentDeck == null)
                     {
                         if (sampler != null) { sampler.Dispose(); sampler = null; }
                         wake.WaitOne(); continue;
@@ -74,10 +77,14 @@ namespace Visionright
                     try
                     {
                         if (sampler == null) sampler = new TelemetryDashboard();
-                        Size size = DesktopCapture.Canvas(angle);
-                        frame = new Bitmap(size.Width, size.Height, PixelFormat.Format24bppRgb);
-                        using (Graphics g = Graphics.FromImage(frame)) sampler.Draw(g, size, current, design, animate, name);
-                        FrameRenderer.Rotate(frame, angle);
+                        if (currentDeck != null) frame = currentDeck.Render(sampler.DeckReadings());
+                        else
+                        {
+                            Size size = DesktopCapture.Canvas(angle);
+                            frame = new Bitmap(size.Width, size.Height, PixelFormat.Format24bppRgb);
+                            using (Graphics g = Graphics.FromImage(frame)) sampler.Draw(g, size, current, design, animate, name);
+                            FrameRenderer.Rotate(frame, angle);
+                        }
                         lock (gate)
                         {
                             if (version == generation && !closing)

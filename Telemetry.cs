@@ -390,6 +390,31 @@ namespace Visionright
             return number + " " + unit;
         }
 
+        internal string[] DeckReadings()
+        {
+            Sample[] history = GetTrail();
+            return DeckReadings(history.Length == 0 ? null : history[history.Length - 1], Seconds());
+        }
+
+        private static string[] DeckReadings(Sample latest, double now)
+        {
+            var values = new string[MetricIds.Length];
+            for (int i = 0; i < values.Length; i++)
+            {
+                var channel = (Channel)i;
+                Reading reading = latest == null ? Reading.Warm : latest[channel];
+                if (latest != null && now - latest.At > 5 || reading.State == Status.Missing) values[i] = "Unavailable";
+                else if (reading.State == Status.Warming) values[i] = "Warming up";
+                else
+                {
+                    string number, unit;
+                    Format(channel, reading.Value, out number, out unit);
+                    values[i] = number + (unit.Length == 0 || unit == "%" ? "" : " ") + unit;
+                }
+            }
+            return values;
+        }
+
         internal void Draw(Graphics graphics, Size canvas, string layout)
         {
             Draw(graphics, canvas, layout, 0, false, null);

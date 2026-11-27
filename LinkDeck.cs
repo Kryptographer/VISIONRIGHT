@@ -17,11 +17,17 @@ namespace Visionright
             internal readonly string Label;
             internal readonly Uri Url;
             internal readonly Color Fill;
-            internal Tile(string label, Uri url, Color fill) { Label = label; Url = url; Fill = fill; }
+            internal readonly int MetricIndex;
+            internal bool IsStat { get { return MetricIndex >= 0; } }
+            internal Tile(string label, Uri url, Color fill, int metricIndex)
+            {
+                Label = label; Url = url; Fill = fill; MetricIndex = metricIndex;
+            }
         }
 
         private readonly Tile[] tiles;
-        private LinkDeck(Tile[] tiles) { this.tiles = tiles; }
+        internal readonly bool HasStats;
+        private LinkDeck(Tile[] tiles) { this.tiles = tiles; HasStats = Array.Exists(tiles, t => t != null && t.IsStat); }
         internal Tile this[int index] { get { return tiles[index]; } }
         internal LinkDeck Clear(int index) { return Replace(index, null); }
 
@@ -54,9 +60,7 @@ namespace Visionright
 
         internal LinkDeck Set(int index, string label, string address, Color fill)
         {
-            label = (label ?? "").Trim(); address = (address ?? "").Trim();
-            if (label.Length == 0 || label.Length > LabelLimit || Array.Exists(label.ToCharArray(), Char.IsControl))
-                throw new FormatException("Give this tile a label of 1 to 32 characters.");
+            address = (address ?? "").Trim();
             Uri url;
             if (address.Length > UrlLimit || address.IndexOfAny(new[] { '\\', '"' }) >= 0 ||
                 Array.Exists(address.ToCharArray(), c => Char.IsControl(c) || Char.IsWhiteSpace(c)) ||
@@ -64,8 +68,24 @@ namespace Visionright
                 (url.Scheme != Uri.UriSchemeHttps && url.Scheme != Uri.UriSchemeHttp) ||
                 url.Host.Length == 0 || url.UserInfo.Length != 0 || url.AbsoluteUri.Length > UrlLimit)
                 throw new FormatException("Enter a full http:// or https:// web address without spaces or sign-in details.");
+            return SetTile(index, label, url, fill, -1);
+        }
+
+        internal LinkDeck SetStat(int index, string label, string metricId, Color fill)
+        {
+            int metric = Array.IndexOf(TelemetryDashboard.MetricIds, metricId);
+            if (metric < 0) throw new FormatException("Choose a supported live statistic.");
+            return SetTile(index, label, null, fill, metric);
+        }
+
+        private LinkDeck SetTile(int index, string label, Uri url, Color fill, int metric)
+        {
+            label = (label ?? "").Trim();
+            if (label.Length > LabelLimit || Array.Exists(label.ToCharArray(), Char.IsControl))
+                throw new FormatException("Use a tile label of up to 32 characters on one line.");
+            if (url != null && label.Length == 0) throw new FormatException("Give this link a label.");
             if (fill.A != 255) throw new FormatException("Choose an opaque tile color.");
-            return Replace(index, new Tile(label, url, fill));
+            return Replace(index, new Tile(label, url, fill, metric));
         }
 
         private LinkDeck Replace(int index, Tile tile)
@@ -90,7 +110,7 @@ namespace Visionright
             return -1;
         }
 
-        internal Bitmap Render()
+        internal Bitmap Render(string[] readings = null)
         {
             var frame = new Bitmap(FrameCodec.Width, FrameCodec.Height, PixelFormat.Format24bppRgb);
             try
@@ -111,9 +131,18 @@ namespace Visionright
                         surface.Color = tile == null ? Color.FromArgb(29, 29, 29) : tile.Fill;
                         Brush ink = tile == null ? Brushes.Gray : Ink(tile.Fill) == Color.White ? Brushes.White : Brushes.Black;
                         g.FillRectangle(surface, cell); g.DrawRectangle(border, cell);
-                        g.DrawString((i + 1).ToString("00", CultureInfo.InvariantCulture), small, ink, cell.X + 14, cell.Y + 14);
+                        bool stat = tile != null && tile.IsStat;
+                        string tag = (i + 1).ToString("00", CultureInfo.InvariantCulture) + (stat ? " / STAT" : "");
+                        g.DrawString(tag, small, ink, cell.X + 14, cell.Y + 14);
                         Rectangle body = Rectangle.Inflate(cell, -16, -50);
-                        g.DrawString(tile == null ? "+" : tile.Label, label, ink, body, text);
+                        if (stat)
+                        {
+                            string caption = tile.Label.Length == 0 ? TelemetryDashboard.MetricNames[tile.MetricIndex] : tile.Label;
+                            string value = readings == null ? "Warming up" : readings[tile.MetricIndex];
+                            g.DrawString(caption, small, ink, new Rectangle(body.X, body.Y, body.Width, 76), text);
+                            g.DrawString(value, label, ink, new Rectangle(body.X, body.Y + 84, body.Width, 80), text);
+                        }
+                        else g.DrawString(tile == null ? "+" : tile.Label, label, ink, body, text);
                     }
                 }
                 return frame;

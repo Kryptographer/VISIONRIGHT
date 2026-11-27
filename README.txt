@@ -60,13 +60,20 @@ picture framing does not restart the loop. Stop or leave Video to end it.
 Link deck
 ---------
 Choose Deck to see ten tiles. Click an empty tile or choose its number
-under Tile to edit. Enter a label and an http:// or https:// web address.
+under Tile to edit. Select Web link for a label and an http:// or https://
+address, or Live stat for a local Windows counter. Live stat offers GPU
+load, dedicated GPU memory, CPU load, RAM, disk and network throughput,
+committed memory and process count. Leave a stat's label blank to use
+its metric name, or give it your own label.
 Choose a tile color or type a six-digit hex value (for example #2468AC),
 then select Save tile. Text switches to black or white for contrast.
-Press a saved tile in the studio preview to open
-the link in your default browser. You can also select a tile by number
-and use Open link or Clear tile. Restoring settings never opens links.
-Start streaming mirrors the labels to the panel, not the web page.
+Press a saved link in the studio preview to open it in your default
+browser. Pressing a stat selects it for editing, never opens a link.
+Live readings update about once a second in the preview and while
+streaming, including in the tray. A hidden, idle board does not sample.
+Warming up and Unavailable are not measured zeroes; some GPU counters
+depend on the Windows graphics driver. Start streaming mirrors the
+board (labels and live readings), not any linked web page.
 The supported LCD output does not provide touch input to this feature.
 
 Privacy and support

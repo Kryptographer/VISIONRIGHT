@@ -103,7 +103,7 @@ namespace Visionright
                 if (tile == null) continue;
                 string key = "Deck" + (i + 1).ToString(CultureInfo.InvariantCulture);
                 lines.Add(key + "Label=" + tile.Label);
-                lines.Add(key + "Url=" + tile.Url.AbsoluteUri);
+                lines.Add(tile.IsStat ? key + "Metric=" + TelemetryDashboard.MetricIds[tile.MetricIndex] : key + "Url=" + tile.Url.AbsoluteUri);
                 lines.Add(key + "Color=" + LinkDeck.Hex(tile.Fill));
             }
             return lines.ToArray();
@@ -130,9 +130,10 @@ namespace Visionright
             if (Integer(values, "Mode", 0, (int)CaptureMode.Deck, out number)) options.Mode = (CaptureMode)number;
             for (int i = 0; i < LinkDeck.Count; i++)
             {
-                string key = "Deck" + (i + 1).ToString(CultureInfo.InvariantCulture), label, address;
+                string key = "Deck" + (i + 1).ToString(CultureInfo.InvariantCulture), label, address, metric;
                 bool hasLabel = values.TryGetValue(key + "Label", out label), hasUrl = values.TryGetValue(key + "Url", out address);
-                if (!hasLabel && !hasUrl) continue;
+                bool hasMetric = values.TryGetValue(key + "Metric", out metric);
+                if (!hasLabel && !hasUrl && !hasMetric) continue;
                 Color fill = LinkDeck.DefaultColor;
                 string hex;
                 if (values.TryGetValue(key + "Color", out hex) && !LinkDeck.TryColor(hex, out fill))
@@ -140,7 +141,11 @@ namespace Visionright
                     Console.Error.WriteLine("Using the default color for saved deck tile {0}: expected #RRGGBB.", i + 1);
                     fill = LinkDeck.DefaultColor;
                 }
-                try { options.Deck = options.Deck.Set(i, label, address, fill); }
+                try
+                {
+                    if (hasMetric && hasUrl) throw new FormatException("A tile cannot be both a link and a live stat.");
+                    options.Deck = hasMetric ? options.Deck.SetStat(i, label, metric, fill) : options.Deck.Set(i, label, address, fill);
+                }
                 catch (FormatException error) { Console.Error.WriteLine("Ignoring invalid saved deck tile {0}: {1}", i + 1, error.Message); }
             }
             if (Integer(values, "VideoFit", 0, (int)VideoFit.Stretch, out number)) options.Picture.Mode = (VideoFit)number;
