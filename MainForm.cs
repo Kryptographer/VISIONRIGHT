@@ -51,7 +51,7 @@ namespace Visionright
         private LinkDeck shownDeck;
         private readonly ActionButton deckMonitorButton = new ActionButton("Open deck monitor", ActionKind.Secondary);
         private DeckMonitor deckMonitor;
-        private bool deckMonitorRequested;
+        private bool deckMonitorRequested, deckMonitorAttempted;
         private string deckDirections;
         private readonly VideoEditor videoEditor = new VideoEditor();
         private readonly VideoPlayer video = new VideoPlayer();
@@ -192,7 +192,7 @@ namespace Visionright
             deckEditor.Changed += delegate { OptionsChanged(); };
             deckMonitorButton.Click += delegate {
                 if (deckMonitorRequested) { CloseDeckMonitor(); ReleaseStandalone(); }
-                else { deckMonitorRequested = true; EnsureStandalone(false); }
+                else RequestDeckMonitor(true);
                 OptionsChanged();
                 LayoutStudio();
             };
@@ -540,6 +540,7 @@ namespace Visionright
             Show();
             if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
             outlineReady = true;
+            RequestDeckMonitor(false);
             OptionsChanged();
             Activate();
         }
@@ -775,6 +776,7 @@ namespace Visionright
         {
             if (loading) return;
             CaptureMode mode = CurrentMode;
+            bool continueIntoDeck = mode == CaptureMode.Deck && worker.IsBusy && !worker.CancellationPending;
             if (lastMode == CaptureMode.Deck && deckMonitorRequested && mode != CaptureMode.Deck)
             {
                 CloseDeckMonitor();
@@ -793,9 +795,15 @@ namespace Visionright
             if (CaptureOptions.IsPanelSource(mode) || CaptureOptions.IsPanelSource(lastMode))
                 ResetStage();
             lastMode = mode;
+            if (mode == CaptureMode.Deck)
+            {
+                deckMonitorAttempted = false;
+                RequestDeckMonitor(false);
+            }
             OptionsChanged();
             LayoutStudio();
             if (mode == CaptureMode.Standalone && !smoke) EnsureStandalone(true);
+            if (continueIntoDeck) StartStreaming();
         }
 
         private void ResetStage()
@@ -927,10 +935,10 @@ namespace Visionright
                     if (shownDeck != feed.Deck) ResetStage();
                     feed.DeckOnMonitor = deckMonitor != null;
                     if (feed.DeckOnMonitor) feed.Cursor = true;
-                    modeNote.Text = setupError ?? (feed.DeckOnMonitor
-                        ? deckDirections + " Start streaming to see that monitor and its pointer on the USB panel."
+                    modeNote.Text = setupError != null ? "Board only: the mouse cannot enter the USB panel. " + setupError : (feed.DeckOnMonitor
+                        ? deckDirections + (worker.IsBusy ? "" : " Start streaming to show its pointer on the USB panel.")
                         : deckMonitorRequested ? "Preparing the Windows Deck display..."
-                        : "Click tiles here, or open the deck monitor to use your mouse on a separate Windows display. Requires a prepared 1280 x 480 MttVDD output.");
+                        : "Board only: click tiles in the studio. Open deck monitor to use your mouse on a prepared 1280 x 480 MttVDD display.");
                 }
                 if (clip || deck)
                 {
@@ -944,7 +952,8 @@ namespace Visionright
                 monitorCaption.SetValue(deck ? "Link deck" : clip ? "Video player" : "Local sensors"); areaCaption.SetValue("1280 \u00D7 480");
                 rotationCaption.SetValue(!metrics || angle % 180 == 0 ? "Landscape" : "Portrait");
                 qualityCaption.SetValue("JPEG " + persisted.Quality);
-                readout = deck ? (feed.Deck.HasStats ? "DECK  /  LIVE STATS" : "LINK DECK") : clip ? "VIDEO  /  MUTED" : "HARDWARE TELEMETRY";
+                readout = deck ? (feed.DeckOnMonitor ? "DECK  /  WINDOWS MONITOR" : deckMonitorRequested ? "DECK  /  CONNECTING" : "DECK  /  BOARD ONLY")
+                    : clip ? "VIDEO  /  MUTED" : "HARDWARE TELEMETRY";
                 if (!smoke) settingsDirty = true;
                 UpdateControls(); return;
             }
@@ -1122,8 +1131,10 @@ namespace Visionright
             if (e.Reason == SessionSwitchReason.SessionLock)
                 Post(delegate
                 {
-                    if (resourcesDisposed || (!worker.IsBusy && playingVideo == null)) return;
-                    resumeOnUnlock = worker.IsBusy && !worker.CancellationPending;
+                    bool pendingDeck = CurrentMode == CaptureMode.Deck && (startWhenReady || restartPending);
+                    if (resourcesDisposed || (!worker.IsBusy && playingVideo == null && !pendingDeck)) return;
+                    resumeOnUnlock = pendingDeck || (worker.IsBusy && !worker.CancellationPending);
+                    if (pendingDeck) startWhenReady = restartPending = false;
                     if (CurrentMode == CaptureMode.Video) { CloseVideo(); Interlocked.Exchange(ref active, null); ResetStage(); }
                     StopStreaming();
                     Notify(resumeOnUnlock ? "Paused while Windows is locked. Streaming resumes when you sign back in." :
@@ -1158,6 +1169,16 @@ namespace Visionright
         // Attach a prepared virtual screen without elevating or changing driver packages.
 
         private bool WantsIndependentDisplay { get { return CurrentMode == CaptureMode.Standalone || (CurrentMode == CaptureMode.Deck && deckMonitorRequested); } }
+
+        // Only called for user actions (including --start), never from settings restoration or display notifications.
+        // A manual close or failed attempt lasts for this Deck visit, not just until the next preview refresh.
+        private void RequestDeckMonitor(bool retry)
+        {
+            if (smoke || closing || resourcesDisposed || CurrentMode != CaptureMode.Deck || deckMonitorRequested ||
+                (deckMonitorAttempted && !retry)) return;
+            deckMonitorAttempted = deckMonitorRequested = true;
+            EnsureStandalone(false);
+        }
 
         private StandaloneDisplay DeckTarget()
         {
@@ -1263,14 +1284,24 @@ namespace Visionright
         {
             if (resourcesDisposed) return;
             provisioning = false;
-            if (error != null)
+            bool startDeck = CurrentMode == CaptureMode.Deck && deckMonitorRequested && startWhenReady;
+            if (startDeck) startWhenReady = false;
+            if (error != null && WantsIndependentDisplay)
             {
                 if (deckMonitorRequested) CloseDeckMonitor();
                 setupError = error.Message;
                 startWhenReady = false;
-                idleMessage = CurrentMode == CaptureMode.Deck ? "Deck monitor unavailable. Click Open deck monitor to retry." :
-                    "Independent screen setup paused. Press Start streaming to retry.";
-                Notify(error is OperationCanceledException ? error.Message : "Independent screen setup paused: " + error.Message);
+                if (CurrentMode == CaptureMode.Deck)
+                {
+                    idleMessage = "No mouse-accessible Deck monitor. Check Windows Display settings and retry, or choose Stream board only.";
+                    Notify(idleMessage + " " + error.Message);
+                    if (!Visible) tray.ShowBalloonTip(5000, "Visionright Deck", idleMessage, ToolTipIcon.Warning);
+                }
+                else
+                {
+                    idleMessage = "Independent screen setup paused. Press Start streaming to retry.";
+                    Notify(error is OperationCanceledException ? error.Message : "Independent screen setup paused: " + error.Message);
+                }
             }
             else if (result != null)
             {
@@ -1282,6 +1313,7 @@ namespace Visionright
             if (closing) { DetachNow(true); Close(); return; }
             OptionsChanged();
             if (CurrentMode == CaptureMode.Deck) LayoutStudio();
+            if (startDeck && deckMonitor != null) StartStreaming();
             UpdateControls();
         }
 
@@ -1349,8 +1381,12 @@ namespace Visionright
         private void UpdateControls()
         {
             bool busy = worker.IsBusy;
-            deckMonitorButton.Text = deckMonitorButton.AccessibleName = deckMonitorRequested ? "Close deck monitor" : "Open deck monitor";
-            start.Enabled = !busy && !provisioning && (CaptureOptions.IsPanelSource(CurrentMode) || CurrentMode == CaptureMode.Standalone || monitor.SelectedItem != null);
+            bool deck = CurrentMode == CaptureMode.Deck;
+            deckMonitorButton.Text = deckMonitorButton.AccessibleName = deckMonitorRequested ? (provisioning ? "Cancel setup" : "Close deck monitor")
+                : setupError != null ? "Retry deck monitor" : "Open deck monitor";
+            start.Text = start.AccessibleName = trayStart.Text = deck && deckMonitorAttempted && !deckMonitorRequested ? "Stream board only" : "Start streaming";
+            start.Enabled = !busy && (!provisioning || (deck && deckMonitorRequested && !startWhenReady)) &&
+                (CaptureOptions.IsPanelSource(CurrentMode) || CurrentMode == CaptureMode.Standalone || monitor.SelectedItem != null);
             stop.Enabled = busy || startWhenReady || playingVideo != null;
             trayStart.Enabled = start.Enabled;
             trayStop.Enabled = stop.Enabled;
@@ -1377,7 +1413,17 @@ namespace Visionright
 
         internal void StartStreaming()
         {
-            if (resourcesDisposed) return;
+            if (resourcesDisposed || closing) return;
+            if (CurrentMode == CaptureMode.Deck)
+            {
+                RequestDeckMonitor(false);
+                if (deckMonitorRequested && provisioning)
+                {
+                    startWhenReady = true;
+                    UpdateControls();
+                    return;
+                }
+            }
             if (worker.IsBusy)
             {
                 if (worker.CancellationPending) restartPending = true;
@@ -1722,6 +1768,8 @@ namespace Visionright
             File.WriteAllText(StatusPath, "UTC=" + DateTime.UtcNow.ToString("O") + Environment.NewLine +
                 "BuildId=" + typeof(MainForm).Module.ModuleVersionId + Environment.NewLine +
                 "State=" + state + Environment.NewLine + "Mode=" + CurrentMode + Environment.NewLine +
+                (CurrentMode == CaptureMode.Deck ? "DeckMonitor=" + (deckMonitor != null ? "Interactive" : deckMonitorRequested ? "Opening" :
+                    setupError != null ? "Unavailable" : deckMonitorAttempted ? "BoardOnly" : "NotRequested") + Environment.NewLine : "") +
                 "Captured=" + Interlocked.Read(ref captured) + Environment.NewLine +
                 "Frames=" + Interlocked.Read(ref frames) + Environment.NewLine +
                 "Bytes=" + Interlocked.Read(ref bytes) + Environment.NewLine,

@@ -79,11 +79,12 @@ The supported LCD output does not provide touch input to this feature.
 
 Using the deck as a Windows monitor
 -----------------------------------
-With a signed MttVDD driver and a prepared 1280x480 output, choose Deck
-and click Open deck monitor. Visionright reuses the eligible extended
-output or attaches a uniquely identified, prepared one. It does not
-install a driver. Keep your physical monitor primary; use Extend rather
-than Duplicate. Look under "Using the deck" for the current monitor
+With a signed MttVDD driver and a prepared 1280x480 output, choose Deck.
+The studio automatically reuses the eligible extended output or attaches
+a uniquely identified, prepared one. Opening a studio saved in Deck mode
+or explicitly starting a saved Deck stream also requests the monitor.
+It does not install a driver. Keep your physical monitor primary; use
+Extend rather than Duplicate. Look under "Using the deck" for the monitor
 name, edge and crossing point. These refer to the Windows display map,
 not the physical position of the panel in your case.
 
@@ -105,9 +106,13 @@ what is visible there, including other windows if they cover the deck.
 Hiding the studio leaves the deck monitor usable. Stop pauses USB only.
 Close deck monitor, change modes, or exit Visionright to close the board.
 A monitor that was already extended stays extended. Only an output this
-process attached is eligible for detachment. If setup fails, use the
-studio preview or check the signed driver and Windows Display settings.
-Opening the deck monitor is opt-in each session, not a sign-in action.
+process attached is eligible for detachment. Closing the monitor keeps
+this Deck visit board-only until you explicitly reopen it or leave and
+select Deck again. If setup fails, "Board only" means there is no screen
+for the mouse to enter. Check the driver and Windows Display settings,
+then click Retry deck monitor. To use the non-interactive USB grid
+instead, explicitly choose Stream board only. Just launching the EXE
+into the tray at sign-in still does not attach a monitor or start USB.
 
 Privacy and support
 -------------------
