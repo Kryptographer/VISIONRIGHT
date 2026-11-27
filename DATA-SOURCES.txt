@@ -1,0 +1,68 @@
+VISIONRIGHT / ASSET PROVENANCE
+==============================
+
+Embedded image data
+-------------------
+Actual 16 x 16 RGBA sprites from Angais, Pixel Art Atlas:
+https://huggingface.co/datasets/Angais/pixel-art-atlas-1.4m
+Revision: bf78f8c8cbafa6d07718111a94d41e2dd79ddaa7
+Split: validation. The entries below are the dataset's row_id values,
+not offsets within that split. Each line is one row of PixelCartridges.png,
+ordered left to right:
+
+95141 door, 101991 golem, 97877 wall torch, 48583 brazier,
+319 shield, 1969 star potion, 46595 crystal shard, 6587 cube crystal
+
+45514 oak, 49505 juniper, 2301 frog, 49165 water lily,
+5549 bee, 48767 grass, 46929 corn, 98060 bluebird
+
+1943 ramen, 4783 miso soup, 4977 udon, 49883 siu mai,
+97265 green tea, 99384 tempura shrimp, 97757 curry rice, 98796 cat
+
+The atlas is packed without resampling, then embedded into the portable
+executable by build.cmd. Visionright enlarges it with nearest-neighbor
+sampling; the surrounding scenery, animation and dashboard layouts are
+original. There is no dataset download or model inference at runtime.
+
+Angais dedicates the sprites, captions and collection under CC0 1.0
+to the extent of the rights Angais holds. The synthetic sprites were
+generated using Krea 2 Turbo and a pixel art LoRA. The dedication does
+not override third-party rights or license any model weights. See the
+dataset card for the publisher's full provenance and Krea terms.
+https://creativecommons.org/publicdomain/zero/1.0/legalcode
+
+Reference records
+-----------------
+CCORE Three.js 3D Scenes v2:
+https://huggingface.co/datasets/ccore/ThreeJS-3D-Scenes-v2
+Revision: 370b2cf95727666a3ac570f7fdb3f63f4552d382
+Validation scene IDs:
+  scene-expansion-1363  Spacecraft reaction-wheel exhibit
+  scene-expansion-2123  Crane Availability and Berth-Window Terminal
+  scene-expansion-2287  Island settlement and coastal resource routes
+
+These scene records are references for the original native renderers.
+No dataset HTML, JavaScript or remote render engine runs in the studio.
+Source dataset notice:
+
+MIT License
+
+Copyright (c) 2026 CCORE
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

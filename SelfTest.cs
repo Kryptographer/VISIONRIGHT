@@ -1,0 +1,422 @@
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.Drawing.Imaging;
+using System.IO;
+using System.Threading;
+
+namespace Visionright
+{
+    internal static class SelfTest
+    {
+        private static int assertions;
+
+        internal static int Run()
+        {
+            Check(FrameCodec.Fit(new Size(5120, 1440), new Size(1280, 480)) ==
+                new Rectangle(0, 60, 1280, 360), "Ultrawide aspect ratio preserved");
+            Check(FrameCodec.Fit(new Size(1920, 1080), new Size(1280, 480)) ==
+                new Rectangle(213, 0, 853, 480), "16:9 aspect ratio preserved");
+            Check(DesktopCapture.Crop(new Rectangle(-1920, 0, 1920, 1080), new Point(-2500, -5), new Size(1280, 480)) ==
+                new Rectangle(-1920, 0, 1280, 480), "Negative-coordinate left edge clamps");
+            Check(DesktopCapture.Crop(new Rectangle(-1920, 0, 1920, 1080), new Point(100, 2000), new Size(1280, 480)) ==
+                new Rectangle(-1280, 600, 1280, 480), "Right and bottom edges clamp");
+            Check(DesktopCapture.Crop(new Rectangle(10, 20, 800, 600), Point.Empty, new Size(1280, 480)) ==
+                new Rectangle(10, 20, 800, 480), "Small monitors never capture beyond bounds");
+            foreach (int length in new[] { 492, 493, 1024 })
+            {
+                var jpeg = new byte[length];
+                jpeg[0] = 0xFF; jpeg[1] = 0xD8; jpeg[length - 2] = 0xFF; jpeg[length - 1] = 0xD9;
+                byte[] packet = FrameCodec.Packet(jpeg);
+                Check(packet.Length == (length == 492 ? 512 : length == 493 ? 1024 : 1536), "Boundary padding " + length);
+                Check(BitConverter.ToInt32(packet, 16) == length && packet[20] == 0xFF, "Payload offset/length " + length);
+                Check(packet[packet.Length - 1] == (length == 492 ? 0xD9 : 0), "Zero padding " + length);
+            }
+            ExpectArgument(delegate { FrameCodec.Packet(new byte[4]); }, "Invalid JPEG rejected");
+            var identity = new byte[36];
+            identity[0] = 0xDA; identity[1] = 0xDB; identity[2] = 0xDC; identity[3] = 0xDD;
+            identity[4] = 1; identity[5] = 128; identity[12] = 1;
+            HidDevice.ValidateIdentity(identity);
+            identity[5] = 52;
+            ExpectIdentityRejection(identity, "A different panel sharing the USB ID is rejected");
+            identity[5] = 128; identity[12] = 0;
+            ExpectIdentityRejection(identity, "A failed identity query is rejected");
+            ExpectIdentityRejection(new byte[6], "A truncated identity query is rejected");
+            ExpectArgument(delegate
+            {
+                var oversized = new byte[450000];
+                oversized[0] = 0xFF; oversized[1] = 0xD8;
+                oversized[449998] = 0xFF; oversized[449999] = 0xD9;
+                FrameCodec.Packet(oversized);
+            }, "Firmware payload limit enforced");
+            using (Bitmap image = FrameCodec.Pattern(1))
+            {
+                byte[] packet = FrameCodec.Encode(image);
+                Check(packet[0] == 0xDA && packet[1] == 0xDB && packet[2] == 0xDC && packet[3] == 0xDD &&
+                    packet[4] == 2 && packet[6] == 0 && BitConverter.ToUInt16(packet, 8) == 1280 &&
+                    BitConverter.ToUInt16(packet, 10) == 480 && BitConverter.ToInt32(packet, 12) == 2,
+                    "Documented JPEG frame header");
+                using (var stream = new MemoryStream(packet, 20, BitConverter.ToInt32(packet, 16)))
+                using (Image decoded = Image.FromStream(stream))
+                    Check(decoded.Width == 1280 && decoded.Height == 480, "Actual JPEG decodes at native resolution");
+                Check(FrameCodec.Encode(image, 90).Length > FrameCodec.Encode(image, 65).Length,
+                    "Sharp-text quality keeps more detail than smooth-motion quality");
+                ExpectArgument(delegate { FrameCodec.Encode(image, 20); }, "Out-of-range JPEG quality rejected");
+            }
+            PanelGeometry();
+            SettingsRoundTrip();
+            VideoSources();
+            TelemetryTests.Run();
+            var layout = new CaptureOptions { Mode = CaptureMode.Telemetry, DashboardLayout = "gpu,cpu", DashboardTheme = 17, DashboardMotion = false,
+                DashboardTitle = "Rig = Alpha 01" };
+            var restoredDashboard = SettingsStore.Parse(SettingsStore.Format(layout), new CaptureOptions());
+            Check(restoredDashboard.Mode == CaptureMode.Telemetry && restoredDashboard.DashboardLayout == "gpu,cpu" &&
+                restoredDashboard.DashboardTheme == 17 && !restoredDashboard.DashboardMotion && restoredDashboard.DashboardTitle == "Rig = Alpha 01",
+                "Telemetry order, design, motion and title persist");
+            Check(SettingsStore.Parse(new[] { "Dashboard=cpu,cpu", "DashboardTheme=99", "DashboardMotion=-1" }, new CaptureOptions()).DashboardLayout ==
+                TelemetryDashboard.DefaultLayout, "Malformed dashboard does not replace a valid layout");
+            Check(SettingsStore.Parse(new[] { "DashboardTheme=" + TelemetryDashboard.ThemeNames.Length }, new CaptureOptions()).DashboardTheme == 0,
+                "Out-of-range dashboard design is ignored");
+            var named = new CaptureOptions { DashboardTitle = "Desk" };
+            Check(SettingsStore.Parse(new[] { "DashboardTitle=" + new string('W', TelemetryDashboard.TitleLimit + 1) }, named).DashboardTitle == "Desk" &&
+                SettingsStore.Parse(new[] { "DashboardTitle=Bad\u0007Bell" }, named).DashboardTitle == "Desk" &&
+                SettingsStore.Parse(new[] { "DashboardTitle=" }, named).DashboardTitle == "", "Over-long and control-character titles are rejected; blank restores the PC name");
+            Check(Array.IndexOf(SettingsStore.Format(new CaptureOptions { DashboardTitle = "  Two\r\nLines  " }), "DashboardTitle=TwoLines") >= 0,
+                "Saved titles cannot inject extra settings lines");
+            DashboardArrows();
+            ChangeDetection();
+            Sender();
+            IndependentScreen();
+            VirtualScreenPolicy();
+            League();
+            Console.WriteLine("Self-test passed: " + assertions + " assertions.");
+            return 0;
+        }
+
+        private static void VideoSources()
+        {
+            const string id = "M7lc1UVf-VE";
+            foreach (string link in new[] { "https://www.youtube.com/watch?v=" + id + "&t=9", "https://youtu.be/" + id + "?si=q",
+                "youtube.com/shorts/" + id })
+            {
+                VideoSource source = VideoSource.Parse(true, link, true, "1:02.5", "1:01:04");
+                Check(source.Location == id && source.StartSeconds == 62.5 && source.EndSeconds == 3664, "YouTube ID and loop markers parsed");
+                CaptureOptions roundTrip = SettingsStore.Parse(SettingsStore.Format(new CaptureOptions { Mode = CaptureMode.Video, Video = source }), new CaptureOptions());
+                Check(roundTrip.Mode == CaptureMode.Video && source.SameAs(roundTrip.Video), "Muted video mode and section survive settings reload");
+            }
+            VideoSource local = VideoSource.Parse(false, @"C:\Movies\mood = rain.webm", false, "bad", "bad");
+            Check(!local.IsYouTube && !local.Segment && local.SameAs(SettingsStore.Parse(
+                SettingsStore.Format(new CaptureOptions { Video = local }), new CaptureOptions()).Video), "Whole-file loop ignores unused markers");
+            var framing = new VideoFraming { Mode = VideoFit.Fill, Zoom = 165, X = 7, Y = 90, YouTubeSize = 65 };
+            var saved = SettingsStore.Parse(SettingsStore.Format(new CaptureOptions { Video = local, Picture = framing }), new CaptureOptions());
+            Check(saved.Picture.Mode == VideoFit.Fill && saved.Picture.Zoom == 165 && saved.Picture.X == 7 &&
+                saved.Picture.Y == 90 && saved.Picture.YouTubeSize == 65, "Local crop, zoom, position and independent YouTube size survive a restart");
+            var invalid = SettingsStore.Parse(new[] { "VideoFit=4", "VideoZoom=0", "VideoPanX=-1", "VideoPanY=101", "YouTubeSize=200" }, new CaptureOptions());
+            Check(invalid.Picture.Mode == VideoFit.Fit && invalid.Picture.Zoom == 100 && invalid.Picture.X == 50 &&
+                invalid.Picture.Y == 50 && invalid.Picture.YouTubeSize == 100, "Invalid or legacy picture settings keep the centered, uncropped default");
+            foreach (string[] bad in new[] {
+                new[]{"yt", "https://youtube.com.example/watch?v=" + id, "0", "10"},
+                new[]{"yt", "https://www.youtube.com/watch?v=" + id + "&v=another_idX", "0", "10"},
+                new[]{"yt", "https://youtu.be/" + id, "1:60", "3:00"},
+                new[]{"yt", "https://youtu.be/" + id, "2", "2"},
+                new[]{"file", @"\\server\share\clip.mp4", "0", "2"},
+                new[]{"file", @"C:\Movies\page.html", "0", "2"} })
+            {
+                bool rejected = false;
+                try { VideoSource.Parse(bad[0] == "yt", bad[1], true, bad[2], bad[3]); }
+                catch (FormatException) { rejected = true; }
+                Check(rejected, "Invalid video input rejected");
+            }
+        }
+
+        private static void DashboardArrows()
+        {
+            using (var editor = new DashboardEditor())
+            {
+                int changes = 0;
+                int[] order = TelemetryDashboard.BrowseOrder();
+                int first = order[0], last = order[order.Length - 1];
+                var seen = new System.Collections.Generic.HashSet<int>(order);
+                Check(order.Length == TelemetryDashboard.ThemeNames.Length && seen.Count == order.Length &&
+                    TelemetryDashboard.SectionNames.Length == TelemetryDashboard.SectionDesigns.Length,
+                    "Every dashboard design belongs to exactly one section");
+                for (int d = 0; d < order.Length; d++)
+                    Check(Array.IndexOf(TelemetryDashboard.SectionDesigns[TelemetryDashboard.SectionOf(d)], d) >= 0, "Section lookup finds design " + d);
+                Check(editor.Theme == first, "The picker opens on the first design of the first section");
+                editor.Changed += delegate { changes++; };
+                editor.Cycle(-1);
+                Check(editor.Theme == last && changes == 1, "Previous design wraps from the first to the last across sections");
+                editor.Cycle(1);
+                Check(editor.Theme == first && changes == 2, "Next design wraps back to the first and applies live");
+                int hop = TelemetryDashboard.SectionDesigns[0].Length;
+                editor.Cycle(hop);
+                Check(editor.Theme == TelemetryDashboard.SectionDesigns[1][0] && changes == 3, "The arrows continue into the next section");
+                editor.Theme = 0;
+                Check(editor.Theme == 0 && changes == 4, "A saved design opens in its own section");
+                editor.Theme = 0;
+                Check(changes == 4, "Re-selecting the same design is not a change");
+                editor.TitleValue = "  Rig\tOne  ";
+                Check(editor.TitleValue == "RigOne" && changes == 5, "Typed titles are cleaned and applied live");
+                editor.TitleValue = "";
+                Check(editor.TitleValue == "", "Use PC name clears the custom title");
+            }
+        }
+
+        private static void VirtualScreenPolicy()
+        {
+            foreach (string flag in new[] { "--install-display", "--remove-display", "--remove-display-elevated" })
+                Check(Program.RequestsDriverServicing(new[] { "--start", flag.ToUpperInvariant(), "--self-test" }),
+                    "Legacy servicing switch takes precedence: " + flag);
+            Check(!Program.RequestsDriverServicing(new[] { "--display-status" }), "Read-only status is not a servicing request");
+            Check(VirtualScreen.IsHardwareId(@"root\MTTVDD") && !VirtualScreen.IsHardwareId(@"ROOT\MttVDDSimilar") &&
+                !VirtualScreen.IsHardwareId("Other MttVDD display"), "Only exact supported hardware IDs match");
+            var panel = new VirtualScreen.Output { Source = "screen2", Target = "path2" };
+            var list = new List<VirtualScreen.Output> { panel };
+            Check(VirtualScreen.SelectOutput(list, "", false) == panel && VirtualScreen.SelectOutput(list, "absent", false) == null,
+                "Only first-time attach may select a unique target without its key");
+            var other = new VirtualScreen.Output { Source = "screen3", Target = "path3" };
+            list.Add(other);
+            Check(VirtualScreen.SelectOutput(list, "", false) == null && VirtualScreen.SelectOutput(list, "PATH2", false) == panel,
+                "Multiple sources cannot be inferred; an exact known target may reattach");
+            other.Target = "PATH2";
+            Check(VirtualScreen.SelectOutput(list, "path2", false) == null, "An ambiguous saved target cannot reattach");
+            other.Target = null;
+            Check(VirtualScreen.SelectOutput(list, "path2", false) == null, "An unresolved source prevents automatic changes");
+            list.Remove(other);
+            panel.Active = true;
+            Check(VirtualScreen.SelectOutput(list, "path2", false) == null, "An already active source cannot be claimed or resized");
+            Check(VirtualScreen.SelectOutput(list, "", true) == null && VirtualScreen.SelectOutput(list, "absent", true) == null &&
+                VirtualScreen.SelectOutput(list, "PATH2", true) == panel, "Detach requires the exact nonempty target even with only one output");
+            panel.Protected = true;
+            Check(VirtualScreen.SelectOutput(list, "path2", true) == null, "A primary or otherwise protected source cannot be detached");
+        }
+
+        private static void League()
+        {
+            Color gold = Color.FromArgb(142, 121, 71);
+            using (var right = new Bitmap(300, 300, PixelFormat.Format24bppRgb))
+            using (var left = new Bitmap(300, 300, PixelFormat.Format24bppRgb))
+            using (var none = new Bitmap(300, 300, PixelFormat.Format24bppRgb))
+            {
+                using (Graphics g = Graphics.FromImage(right))
+                using (var pen = new Pen(gold))
+                {
+                    g.Clear(Color.Black);
+                    g.DrawLine(pen, 100, 100, 299, 100);
+                    g.DrawLine(pen, 100, 100, 100, 299);
+                }
+                using (Graphics g = Graphics.FromImage(left))
+                using (var pen = new Pen(gold))
+                {
+                    g.Clear(Color.Black);
+                    g.DrawLine(pen, 0, 100, 199, 100);
+                    g.DrawLine(pen, 199, 100, 199, 299);
+                }
+                using (Graphics g = Graphics.FromImage(none)) g.Clear(Color.FromArgb(40, 60, 30));
+                bool onLeft;
+                Check(LeagueMinimap.Detect(right, out onLeft) == 200 && !onLeft, "Minimap frame found in the right corner");
+                Check(LeagueMinimap.Detect(left, out onLeft) == 200 && onLeft, "Minimap frame found in the left corner");
+                Check(LeagueMinimap.Detect(none, out onLeft) == 0, "No frame, no minimap");
+                using (var dark = new Bitmap(64, 64, PixelFormat.Format24bppRgb))
+                    Check(LeagueMinimap.Black(dark) && !LeagueMinimap.Black(none), "Exclusive-fullscreen black capture is recognised");
+            }
+            Rectangle map, stats;
+            Size wide = new Size(1280, 480);
+            LeagueCard.Layout(wide, LeagueLayout.MapAndStats, false, out map, out stats);
+            Check(map == new Rectangle(800, 0, 480, 480) && stats == new Rectangle(0, 0, 800, 480), "Map beside stats on the right");
+            LeagueCard.Layout(wide, LeagueLayout.MapAndStats, true, out map, out stats);
+            Check(map == new Rectangle(0, 0, 480, 480) && stats == new Rectangle(480, 0, 800, 480), "Mirrored HUD puts the map on the left");
+            LeagueCard.Layout(wide, LeagueLayout.MapOnly, false, out map, out stats);
+            Check(map == new Rectangle(400, 0, 480, 480) && stats.IsEmpty, "Map-only layout centres the square map");
+            Check(LeagueMinimap.EstimateSide(new Size(5120, 1440)) == 558 &&
+                LeagueMinimap.Corner(new Rectangle(0, 0, 5120, 1440), 558, false) == new Rectangle(4562, 882, 558, 558),
+                "Largest minimap estimate on the ultrawide client");
+            LeagueSnapshot snapshot = LeagueSnapshot.Parse("{\"activePlayer\":{\"riotId\":\"Me#NA1\",\"currentGold\":1234.5,\"level\":7}," +
+                "\"allPlayers\":[{\"riotId\":\"Me#NA1\",\"championName\":\"Ahri\",\"team\":\"CHAOS\",\"level\":7,\"isDead\":false," +
+                "\"scores\":{\"kills\":3,\"deaths\":1,\"assists\":4,\"creepScore\":88,\"wardScore\":5.2}}," +
+                "{\"riotId\":\"You#NA1\",\"championName\":\"Lux\",\"team\":\"ORDER\",\"scores\":{\"kills\":2}}]," +
+                "\"events\":{\"Events\":[{\"EventName\":\"TurretKilled\",\"TurretKilled\":\"Turret_T1_L_03_A\"}," +
+                "{\"EventName\":\"DragonKill\",\"KillerName\":\"You#NA1\"}]},\"gameData\":{\"gameMode\":\"CLASSIC\",\"gameTime\":754.2}}");
+            Check(snapshot != null && snapshot.Champion == "Ahri" && snapshot.Team == "CHAOS" && snapshot.Kills == 3 &&
+                snapshot.Deaths == 1 && snapshot.Assists == 4 && snapshot.CreepScore == 88 && snapshot.Gold == 1234.5 &&
+                snapshot.ChaosKills == 3 && snapshot.OrderKills == 2 && snapshot.ChaosTowers == 1 && snapshot.OrderDragons == 1 &&
+                snapshot.Mode == "CLASSIC" && LeagueCard.Clock(snapshot.GameTime) == "12:34", "Live Client Data parsed");
+            var saved = new CaptureOptions { Mode = CaptureMode.League, LeagueLayout = LeagueLayout.MapOnly, LeagueAuto = false, LeagueSize = 420 };
+            CaptureOptions loaded = SettingsStore.Parse(SettingsStore.Format(saved), new CaptureOptions());
+            Check(loaded.Mode == CaptureMode.League && loaded.LeagueLayout == LeagueLayout.MapOnly && !loaded.LeagueAuto &&
+                loaded.LeagueSize == 420, "League settings persist");
+            Check(SettingsStore.Parse(new[] { "LeagueSize=9999", "LeagueLayout=4" }, new CaptureOptions()).LeagueSize == 560,
+                "Out-of-range League settings keep defaults");
+        }
+
+        private static void IndependentScreen()
+        {
+            Size native = new Size(1280, 480);
+            Check(StandaloneDisplay.Eligible(true, false, 1, native), "Extended non-primary native virtual screen is eligible");
+            Check(!StandaloneDisplay.Eligible(false, false, 1, native) && !StandaloneDisplay.Eligible(true, true, 1, native) &&
+                !StandaloneDisplay.Eligible(true, false, 2, native) && !StandaloneDisplay.Eligible(true, false, 1, new Size(1920, 1080)),
+                "Physical, primary, duplicated and wrong-size screens are not independent panel targets");
+            var first = new StandaloneDisplay { Source = "screen1", Target = "path1" };
+            var list = new List<StandaloneDisplay> { first };
+            Check(StandaloneDisplay.Select(list, "") == first && StandaloneDisplay.Select(list, "missing") == null,
+                "Disconnected saved target is not substituted");
+            list.Add(new StandaloneDisplay { Source = "screen2", Target = "path2" });
+            Check(StandaloneDisplay.Select(list, "") == null && StandaloneDisplay.Select(list, "PATH1") == first,
+                "Multiple virtual desktops require a choice");
+            var restored = SettingsStore.Parse(SettingsStore.Format(new CaptureOptions { Mode = CaptureMode.Standalone,
+                StandaloneKey = "path2" }), new CaptureOptions());
+            Check(restored.Mode == CaptureMode.Standalone && restored.StandaloneKey == "path2", "Standalone choice persists");
+        }
+
+        private static void Sender()
+        {
+            byte[] first = { 1 }, stale = { 2 }, newest = { 3 };
+            var written = new List<byte[]>();
+            using (var writing = new ManualResetEvent(false))
+            using (var release = new ManualResetEvent(false))
+            {
+                using (var sender = new FrameSender(delegate(byte[] packet)
+                {
+                    lock (written) written.Add(packet);
+                    if (packet == first) { writing.Set(); release.WaitOne(); }
+                }, 150))
+                {
+                    sender.Post(first);
+                    Check(writing.WaitOne(2000), "Sender starts writing");
+                    sender.Post(stale);
+                    sender.Post(newest);
+                    release.Set();
+                    Thread.Sleep(500);
+                    Check(sender.Dropped == 1, "A frame superseded during a transfer is dropped");
+                }
+                lock (written)
+                    Check(written.Count >= 3 && written[0] == first && written[1] == newest && !written.Contains(stale) &&
+                        written[written.Count - 1] == newest,
+                        "Newest frame is sent next, then repeated as a keep-alive");
+            }
+            using (var sender = new FrameSender(delegate { throw new IOException("unplugged"); }, 1000))
+            {
+                sender.Post(first);
+                var clock = System.Diagnostics.Stopwatch.StartNew();
+                bool failed = false;
+                while (!failed && clock.ElapsedMilliseconds < 2000)
+                {
+                    try { sender.ThrowIfFailed(); Thread.Sleep(10); }
+                    catch (IOException error) { failed = error.Message == "unplugged"; }
+                }
+                Check(failed, "USB failure reaches the capture loop");
+            }
+        }
+
+        private static void PanelGeometry()
+        {
+            Size wide = new Size(1280, 480), tall = new Size(480, 1280);
+            Check(DesktopCapture.Canvas(0) == wide && DesktopCapture.Canvas(180) == wide &&
+                DesktopCapture.Canvas(90) == tall && DesktopCapture.Canvas(270) == tall, "Rotation selects capture orientation");
+            Check(DesktopCapture.ZoneSize(new Size(5120, 1440), wide, 1) == wide, "1:1 zone matches panel pixels");
+            Check(DesktopCapture.ZoneSize(new Size(1920, 1080), wide, 2) == new Size(1920, 720), "2x zone keeps 8:3");
+            Check(DesktopCapture.ZoneSize(new Size(5120, 1440), wide, 3) == new Size(3840, 1440), "3x zone keeps 8:3");
+            Check(DesktopCapture.ZoneSize(new Size(1920, 1080), tall, 1) == new Size(405, 1080),
+                "Portrait zone shrinks to fit the monitor height");
+            double scale;
+            var start = new Rectangle(3840, 912, 1280, 480);
+            Rectangle smaller = DesktopCapture.ResizeZone(start, new Size(5120, 1440), wide,
+                new Point(-1, -1), new Point(320, 120), out scale);
+            Check(smaller == new Rectangle(4160, 1032, 960, 360) && scale == 0.75,
+                "Dragging the top-left grip shrinks around the fixed bottom-right corner");
+            Check(DesktopCapture.ResizeZone(start, new Size(5120, 1440), wide, new Point(1, 1),
+                new Point(2048, 1024), out scale) == start, "Pinned corner cannot expand past the monitor");
+            Check(DesktopCapture.ResizeZone(start, new Size(5120, 1440), wide, new Point(-1, 0),
+                new Point(2500, 0), out scale) == new Rectangle(4960, 1122, 160, 60),
+                "Dragging past the opposite edge stops at the minimum and keeps the vertical center");
+            Check(DesktopCapture.ResizeZone(new Rectangle(20, 100, 240, 640), new Size(1920, 1080), tall,
+                new Point(0, 1), new Point(800, 320), out scale) == new Rectangle(0, 100, 360, 960),
+                "Portrait side resize ignores perpendicular motion and keeps the box on screen");
+            Check(DesktopCapture.FillSource(new Size(5120, 1440), wide) == new Rectangle(640, 0, 3840, 1440),
+                "Ultrawide fill crops sides to 8:3");
+            Check(DesktopCapture.FillSource(new Size(1920, 1080), wide) == new Rectangle(0, 180, 1920, 720),
+                "16:9 fill crops top and bottom to 8:3");
+            var fill = new CaptureOptions { Mode = CaptureMode.Fill };
+            Check(DesktopCapture.Region(fill, new Rectangle(5120, 0, 2560, 1440), Point.Empty) ==
+                new Rectangle(5120, 240, 2560, 960), "Fill region follows the monitor position");
+            Check(DesktopCapture.Destination(CaptureMode.Fit, new Size(5120, 1440), wide) == new Rectangle(0, 60, 1280, 360) &&
+                DesktopCapture.Destination(CaptureMode.Fill, new Size(3840, 1440), wide) == new Rectangle(Point.Empty, wide),
+                "Only fit mode leaves bars");
+            Rectangle ultrawide = new Rectangle(0, 0, 5120, 1440), work = new Rectangle(0, 0, 5120, 1392);
+            Check(DesktopCapture.Preset(ultrawide, work, wide, ContentAlignment.BottomRight) == new Point(3840, 912) &&
+                DesktopCapture.Preset(ultrawide, work, wide, ContentAlignment.TopLeft) == Point.Empty &&
+                DesktopCapture.Preset(ultrawide, work, wide, ContentAlignment.MiddleCenter) == new Point(1920, 456),
+                "Presets stay inside the work area");
+            Rectangle left = new Rectangle(-1920, 0, 1920, 1080);
+            Point corner = DesktopCapture.Preset(left, new Rectangle(-1920, 0, 1920, 1032), wide, ContentAlignment.BottomRight);
+            Check(corner == new Point(640, 552), "Presets are relative to a negative-coordinate monitor");
+            var zone = new CaptureOptions { Mode = CaptureMode.Zone, ZoneX = corner.X, ZoneY = corner.Y };
+            Check(DesktopCapture.Region(zone, left, Point.Empty) == new Rectangle(-1280, 552, 1280, 480),
+                "Zone offset maps to desktop coordinates");
+            zone.ZoneX = 30000;
+            Check(DesktopCapture.Region(zone, left, Point.Empty) == new Rectangle(-1280, 552, 1280, 480),
+                "Zone outside the monitor is clamped");
+            var pointer = new CaptureOptions { Mode = CaptureMode.FollowPointer };
+            Check(DesktopCapture.Region(pointer, ultrawide, new Point(5000, 10)) == new Rectangle(3840, 0, 1280, 480),
+                "Pointer view clamps at the monitor corner");
+            Check(WindowSnapper.SnapBounds(new Rectangle(100, 100, 1000, 800), new Rectangle(107, 100, 986, 793),
+                new Rectangle(3840, 912, 1280, 480)) == new Rectangle(3833, 912, 1294, 487),
+                "Window snap compensates for invisible resize borders");
+            ExpectArgument(delegate { DesktopCapture.ZoneSize(new Size(1920, 1080), wide, 0); }, "Zero zone scale rejected");
+        }
+
+        private static void SettingsRoundTrip()
+        {
+            var defaults = new CaptureOptions { Monitor = @"\\.\DISPLAY1", ZoneX = 3840, ZoneY = 912 };
+            var saved = new CaptureOptions { Monitor = @"\\.\DISPLAY2", Mode = CaptureMode.Zone, ZoneScale = 883.0 / 1280,
+                ZoneX = 10, ZoneY = 20, FramesPerSecond = 24, Quality = 80, Rotation = 270, Cursor = false, Outline = false };
+            CaptureOptions loaded = SettingsStore.Parse(SettingsStore.Format(saved), defaults);
+            Check(loaded.Monitor == saved.Monitor && loaded.Mode == saved.Mode && loaded.ZoneScale == saved.ZoneScale &&
+                loaded.ZoneX == 10 && loaded.ZoneY == 20 && loaded.FramesPerSecond == 24 && loaded.Quality == 80 &&
+                loaded.Rotation == 270 && !loaded.Cursor && !loaded.Outline, "Settings round-trip");
+            CaptureOptions rejected = SettingsStore.Parse(new[] { "FPS=0", "Quality=75", "Rotation=45", "Scale=NaN",
+                "Mode=9", "X=-1", "Y=abc", "Cursor=2", "garbage" }, defaults);
+            Check(rejected.FramesPerSecond == 30 && rejected.Quality == 90 && rejected.Rotation == 0 &&
+                rejected.ZoneScale == 1 && rejected.Mode == CaptureMode.Zone && rejected.ZoneX == 3840 &&
+                rejected.ZoneY == 912 && rejected.Cursor && rejected.Monitor == defaults.Monitor,
+                "Invalid settings keep defaults");
+            Check(SettingsStore.Parse(new[] { "FPS=12" }, defaults).FramesPerSecond == 12 &&
+                SettingsStore.Parse(new[] { "FPS=31" }, defaults).FramesPerSecond == 30, "FPS limited to 1-30");
+        }
+
+        private static void ChangeDetection()
+        {
+            using (Bitmap frame = new Bitmap(1280, 480, System.Drawing.Imaging.PixelFormat.Format24bppRgb))
+            {
+                var detector = new ChangeDetector();
+                Check(detector.Changed(frame), "First frame is sent");
+                Check(!detector.Changed(frame), "Identical frame is skipped");
+                frame.SetPixel(1279, 479, Color.White);
+                Check(detector.Changed(frame), "A single changed pixel is sent");
+                Check(!detector.Changed(frame), "Skipping resumes after the change");
+                detector.Reset();
+                Check(detector.Changed(frame), "Reset forces the next frame");
+            }
+        }
+
+        private static void Check(bool condition, string label)
+        {
+            if (!condition) throw new InvalidOperationException("Self-test failed: " + label);
+            assertions++;
+        }
+
+        private static void ExpectArgument(Action action, string label)
+        {
+            try { action(); }
+            catch (ArgumentException) { assertions++; return; }
+            throw new InvalidOperationException("Self-test failed: " + label);
+        }
+
+        private static void ExpectIdentityRejection(byte[] response, string label)
+        {
+            try { HidDevice.ValidateIdentity(response); }
+            catch (IOException) { assertions++; return; }
+            throw new InvalidOperationException("Self-test failed: " + label);
+        }
+    }
+}

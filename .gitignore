@@ -1,0 +1,23 @@
+# Local builds and release artifacts belong on the Releases page.
+/Visionright.exe
+/dist/
+/bin/
+/obj/
+*.pdb
+*.zip
+*.user
+*.suo
+.vs/
+
+# Never publish per-machine state, credentials or captures.
+settings.ini
+status.txt
+VideoWebView2/
+*.log
+.env
+.env.*
+*.pfx
+*.p12
+*.key
+/screenshots/
+/captures/

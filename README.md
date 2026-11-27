@@ -1,0 +1,44 @@
+# Visionright
+
+**Use a Thermalright Trofeo Vision 6.86-inch USB LCD as a Windows desktop panel.** Visionright sends a selected part of your desktop to the panel at its native **1280 × 480** resolution. It does not flash firmware or turn the USB port into an HDMI input.
+
+## Why I built it
+
+I wanted to move a window onto the small screen already in my PC. The panel was connected, but Windows saw a USB HID device, not another monitor. There was no desktop to drag a window onto.
+
+My solution was to bridge the last step in software: capture a Windows screen region, encode it as a panel-sized JPEG, and send it over the display's USB protocol. For a genuinely separate desktop, Visionright can use a compatible, separately prepared virtual display as its source. Mirroring works without that driver.
+
+## Is this my screen?
+
+| What to check | Supported profile |
+|---|---|
+| Product | [Thermalright Trofeo Vision LCD](https://www.thermalright.com/product/trofeo-vision-lcd/), 6.86-inch panel |
+| Native image | `1280x480`, landscape, 8:3 |
+| USB hardware ID | `VID_0416&PID_5302`, interface `MI_00` (`0416:5302`) |
+| Protocol identity | `PM=128`, `SUB=1`; 37-byte input and 513-byte output HID reports |
+
+In **Device Manager → device Properties → Details → Hardware Ids**, look for `HID\VID_0416&PID_5302&MI_00`. The ID alone is **not** enough: other panels can share it. Visionright checks the report sizes and the panel's identity before sending an image. With the studio and TRCC closed, `Visionright.exe --probe` runs that identity exchange without sending an image.
+
+If you found this while looking for a **TRCC alternative**, **Thermalright Control Center**, **Trofeo Vision LCD Black**, **6.86 inch AIO LCD**, **USB PC case display**, **1280x480 sensor panel**, or **Windows USB LCD screen mirroring**, check the table above. The supported brand is **Thermalright**, not *Thermaltake* (sometimes typed “Thermalmake”). This is not a universal AIO display driver; no Thermaltake, other Thermalright model, or HDMI display support is implied.
+
+## Run it
+
+1. Download the **Windows x64 portable ZIP** from [Releases](../../releases). Extract the **whole** archive. `Visionright.exe` is the release executable; the adjacent DLLs and `runtimes` directory belong with it.
+2. Close TRCC and other software using the panel. Run `Visionright.exe` as a **standard user** on Windows x64 with .NET Framework 4.6.2 or later.
+3. Choose **Panel area**, confirm the source monitor, then select **Start streaming**. Drag the capture rectangle onto the window you want to show. Use **Stop** to release the panel.
+
+**Follow**, **Fit**, and **Fill** offer other ways to mirror the desktop. **Standalone** is optional: it requires a separately installed, compatible MttVDD display with a 1280x480 mode. **Video** can loop a local file or an embeddable YouTube video without audio; it requires Microsoft's WebView2 Runtime. See the [user guide](README.txt) for setup, troubleshooting and privacy.
+
+## Build it yourself
+
+Download and extract the source archive, then run `build.bat` from File Explorer or Command Prompt. It uses the 64-bit C# compiler supplied with Windows .NET Framework, builds `Visionright.exe` beside the sources, and runs its offline self-test. No USB panel, administrator session, NuGet restore or cloud credentials are required to build. If you rebuild in an existing installation, close the running copy first.
+
+The portable ZIP contains `SHA256SUMS.txt`; a separate release checksum list covers the downloads. To calculate a hash on Windows, run `Get-FileHash .\Visionright.exe -Algorithm SHA256` in PowerShell. A matching checksum detects corruption; it is **not** a substitute for a publisher signature. This distribution is **unsigned**. Do not disable Windows security protections to run it.
+
+## Independence, license and risk
+
+Visionright is an independent community project. It is **not affiliated with, authorized, sponsored, endorsed or supported by Thermalright**. Thermalright and other product names and marks belong to their respective owners and are used only to identify hardware or services. No vendor firmware, official display software or virtual display driver is included.
+
+Original Visionright code is available under the [MIT License](LICENSE). Third-party software, assets and services retain their own terms; see [third-party notices and credits](THIRD-PARTY-NOTICES.md).
+
+**Use at your own risk.** The software is provided **as is**, without warranty of any kind. To the fullest extent permitted by applicable law, its authors and contributors disclaim liability for damages arising from its use, including hardware or display issues, data loss, downtime and consequential damages. Nothing here excludes rights or liabilities that cannot lawfully be excluded. Start with non-sensitive content and a known-compatible device; do not rely on this display for safety-critical monitoring.

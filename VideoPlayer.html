@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Visionright video</title>
+<style>
+html, body, #player { width:100%; height:100%; margin:0; padding:0; overflow:hidden; background:black; }
+#player { display:block; border:0; object-fit:contain; }
+body { position:relative; }
+body.local { touch-action:none; }
+body.local #player { position:absolute; object-fit:fill; pointer-events:none; }
+body.youtube #player { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%);
+    width:clamp(200px,var(--embed-size,100%),100%); height:clamp(200px,var(--embed-size,100%),100%); }
+</style>
+</head>
+<body>
+<script nonce="@NONCE@">
+'use strict';
+const source = @CONFIG@;
+const notify = text => window.chrome.webview.postMessage(text);
+let available = false, failed = false;
+function ready(value) {
+    if (!failed && value !== available) {
+        available = value;
+        notify(value ? 'playing' : 'waiting');
+    }
+}
+function fail(reason) {
+    if (!failed) { failed = true; notify('error:' + reason); }
+}
+function validDuration(duration) {
+    if (!Number.isFinite(duration) || duration <= 0) {
+        fail('A finite video with a known duration is required. Live streams cannot loop.');
+        return false;
+    }
+    if (source.segment && (source.start >= duration || source.end > duration + 0.025)) {
+        fail('The selected loop is outside this video (' + duration.toFixed(2) + ' seconds long).');
+        return false;
+    }
+    return true;
+}
+window.addEventListener('error', () => fail('The embedded player could not initialize.'));
+@SCRIPT@
+notify('framing');
+</script>
+</body>
+</html>
