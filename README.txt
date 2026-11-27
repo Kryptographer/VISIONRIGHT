@@ -69,12 +69,36 @@ Choose a tile color or type a six-digit hex value (for example #2468AC),
 then select Save tile. Text switches to black or white for contrast.
 Press a saved link in the studio preview to open it in your default
 browser. Pressing a stat selects it for editing, never opens a link.
-Live readings update about once a second in the preview and while
-streaming, including in the tray. A hidden, idle board does not sample.
+Live readings update about once a second while the studio or deck
+monitor is visible, or while streaming. An idle board with neither
+window visible does not sample.
 Warming up and Unavailable are not measured zeroes; some GPU counters
 depend on the Windows graphics driver. Start streaming mirrors the
 board (labels and live readings), not any linked web page.
 The supported LCD output does not provide touch input to this feature.
+
+Using the deck as a Windows monitor
+-----------------------------------
+With a signed MttVDD driver and a prepared 1280x480 output, choose Deck
+and click Open deck monitor. Visionright reuses the eligible extended
+output or attaches a uniquely identified, prepared one. It does not
+install a driver. Keep your physical monitor primary; use Extend rather
+than Duplicate. In Windows Settings > System > Display, arrange the
+virtual monitor beside the desktop edge you want to move across. A
+newly attached output starts to the right of the rightmost display.
+
+Click Start streaming to see the virtual monitor and its pointer on
+the USB panel. Move your mouse onto it and left-click a saved link to
+open it in your default browser. Stat tiles and empty tiles do not
+launch anything. Configure tiles in the studio. The monitor streams
+what is visible there, including other windows if they cover the deck.
+
+Hiding the studio leaves the deck monitor usable. Stop pauses USB only.
+Close deck monitor, change modes, or exit Visionright to close the board.
+A monitor that was already extended stays extended. Only an output this
+process attached is eligible for detachment. If setup fails, use the
+studio preview or check the signed driver and Windows Display settings.
+Opening the deck monitor is opt-in each session, not a sign-in action.
 
 Privacy and support
 -------------------

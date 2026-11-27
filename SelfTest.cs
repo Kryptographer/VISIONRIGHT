@@ -139,6 +139,8 @@ namespace Visionright
                 Check(opened.Count == 0, "Restoring the deck or pressing a stat or empty tile cannot launch a link");
                 editor.Press(9); editor.SetDeck(deck.Clear(9)); editor.Press(9);
                 Check(opened.Count == 1 && opened[0].AbsoluteUri == address, "Only an explicit press on a configured tile launches its saved URL");
+                editor.SetDeck(loaded.Deck); editor.OpenLink(3); editor.OpenLink(0); editor.OpenLink(-1); editor.OpenLink(9);
+                Check(opened.Count == 2 && opened[1].AbsoluteUri == address, "Monitor clicks launch only saved links; stats, empty tiles and gaps do nothing");
             }
             using (Bitmap empty = LinkDeck.Empty.Render(), populated = deck.Render())
             {
@@ -394,6 +396,28 @@ namespace Visionright
             list.Add(new StandaloneDisplay { Source = "screen2", Target = "path2" });
             Check(StandaloneDisplay.Select(list, "") == null && StandaloneDisplay.Select(list, "PATH1") == first,
                 "Multiple virtual desktops require a choice");
+            list.Add(new StandaloneDisplay { Source = "screen3", Target = "PATH1" });
+            Check(StandaloneDisplay.Select(list, "path1") == null, "Duplicate target identities cannot receive deck input or supply capture frames");
+            first.Bounds = new Rectangle(-1280, -120, 1280, 480);
+            Check(first.IsAt("SCREEN1", first.Bounds) && !first.IsAt("screen2", first.Bounds) &&
+                !first.IsAt("screen1", new Rectangle(0, 0, 1280, 480)), "A moved or rebound monitor invalidates the sampled desktop rectangle");
+            var interactive = new CaptureOptions { Mode = CaptureMode.Deck, DeckOnMonitor = true };
+            using (var renderer = new FrameRenderer())
+            {
+                bool refused = false;
+                try { renderer.Render(interactive); } catch (IOException) { refused = true; }
+                Check(refused, "Deck monitor capture with no verified target never falls back to the primary monitor");
+            }
+            Check(!SettingsStore.Parse(SettingsStore.Format(interactive), new CaptureOptions()).DeckOnMonitor,
+                "Restoring a deck does not opt a user into changing Windows display topology");
+            using (var window = new DeckMonitor(() => null, () => null,
+                slot => { throw new Exception("Unexpected deck click"); }, message => { throw new Exception(message); }))
+            {
+                bool refused = false;
+                try { window.PlaceOnTarget(); } catch (IOException) { refused = true; }
+                Check(refused && !window.Visible && !window.IsHandleCreated,
+                    "No eligible target: refuse placement before showing a window on any screen");
+            }
             var restored = SettingsStore.Parse(SettingsStore.Format(new CaptureOptions { Mode = CaptureMode.Standalone,
                 StandaloneKey = "path2" }), new CaptureOptions());
             Check(restored.Mode == CaptureMode.Standalone && restored.StandaloneKey == "path2", "Standalone choice persists");

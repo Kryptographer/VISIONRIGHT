@@ -20,6 +20,8 @@ namespace Visionright
         internal CaptureMode Mode;
         internal VideoSource Video;
         internal LinkDeck Deck = LinkDeck.Empty;
+        // Session-only: never attach a monitor just because a saved Deck is restored.
+        internal bool DeckOnMonitor;
         internal static bool IsPanelSource(CaptureMode mode) { return mode == CaptureMode.Telemetry || mode == CaptureMode.Video || mode == CaptureMode.Deck; }
         internal VideoFraming Picture = VideoFraming.Default;
         internal int Rotation, ZoneX, ZoneY;
@@ -218,13 +220,14 @@ namespace Visionright
 
         internal Bitmap Render(CaptureOptions options)
         {
-            if (CaptureOptions.IsPanelSource(options.Mode))
+            bool independent = options.Mode == CaptureMode.Standalone || (options.Mode == CaptureMode.Deck && options.DeckOnMonitor);
+            if (CaptureOptions.IsPanelSource(options.Mode) && !independent)
                 throw new InvalidOperationException("This mode is not a desktop capture source.");
             if (options.Mode == CaptureMode.League) return RenderLeague(options);
             if (league != null) { league.Dispose(); league = null; }
             Rectangle monitor;
             string sourceName, targetKey;
-            if (options.Mode == CaptureMode.Standalone)
+            if (independent)
             {
                 var target = String.IsNullOrEmpty(options.StandaloneKey) ? null :
                     StandaloneDisplay.Select(StandaloneDisplay.Find(), options.StandaloneKey);
@@ -252,8 +255,10 @@ namespace Visionright
                 else Stretch(graphics, region, destination);
                 if (options.Cursor) DesktopCapture.PaintCursor(graphics, region, destination);
             }
-            if (!String.Equals(StandaloneDisplay.MirrorKey(sourceName), targetKey, StringComparison.OrdinalIgnoreCase) ||
-                DesktopCapture.FindScreen(sourceName).Bounds != monitor)
+            var confirmed = independent ? StandaloneDisplay.Select(StandaloneDisplay.Find(), targetKey) : null;
+            if (independent ? (confirmed == null || !confirmed.IsAt(sourceName, monitor)) :
+                (!String.Equals(StandaloneDisplay.MirrorKey(sourceName), targetKey, StringComparison.OrdinalIgnoreCase) ||
+                 DesktopCapture.FindScreen(sourceName).Bounds != monitor))
                 throw new IOException("The display changed during capture. The frame was discarded.");
             LastRegion = region;
             Rotate(frame, options.Rotation);

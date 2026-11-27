@@ -132,9 +132,19 @@ namespace Visionright
 
         internal static StandaloneDisplay Select(List<StandaloneDisplay> displays, string key)
         {
-            if (!String.IsNullOrEmpty(key))
-                return displays.Find(item => String.Equals(item.Target, key, StringComparison.OrdinalIgnoreCase));
-            return displays.Count == 1 ? displays[0] : null;
+            if (String.IsNullOrEmpty(key)) return displays.Count == 1 ? displays[0] : null;
+            StandaloneDisplay match = null;
+            foreach (var item in displays)
+                if (String.Equals(item.Target, key, StringComparison.OrdinalIgnoreCase))
+                {
+                    if (match != null) return null;
+                    match = item;
+                }
+            return match;
+        }
+        internal bool IsAt(string source, Rectangle bounds)
+        {
+            return String.Equals(Source, source, StringComparison.OrdinalIgnoreCase) && Bounds == bounds;
         }
         public override string ToString() { return Source.Replace(@"\\.\", "") + "   /   1280 × 480"; }
     }

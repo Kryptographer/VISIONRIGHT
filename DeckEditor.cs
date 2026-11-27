@@ -96,7 +96,14 @@ namespace Visionright
             if (index < 0 || index >= LinkDeck.Count) return;
             LinkDeck.Tile tile = Deck[index];
             if (tile == null || tile.IsStat) { slot.SelectedIndex = index; name.SelectNextControl(null, true, true, true, false); return; }
-            if (OpenRequested != null) OpenRequested(tile.Url);
+            OpenLink(index);
+        }
+
+        internal void OpenLink(int index)
+        {
+            if (index < 0 || index >= LinkDeck.Count) return;
+            LinkDeck.Tile tile = Deck[index];
+            if (tile != null && !tile.IsStat && OpenRequested != null) OpenRequested(tile.Url);
         }
 
         internal int ContentHeight(int width)

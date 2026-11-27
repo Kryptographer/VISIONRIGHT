@@ -72,6 +72,8 @@ If you found this while looking for a **TRCC alternative**, **Thermalright Contr
 
 In **Deck**, select any tile and choose **Web link** or **Live stat**. For a stat, pick a metric such as **GPU load**, **Dedicated GPU memory**, or **CPU load**, choose a color and select **Save tile**. Stats update about once a second on the preview and streamed panel; missing counters say **Unavailable**, not 0%. Pressing a stat selects it for editing. Web links keep their normal click-to-open behavior.
 
+**Deck monitor (source preview).** To move your mouse onto the deck itself, choose **Deck → Open deck monitor**, then **Start streaming**. Visionright puts a clickable, borderless board on a Windows extended display and sends that display **with its mouse pointer** to the USB panel. Move across the edge shared with your desktop and left-click a saved link. Arrange the displays in **Windows Settings → System → Display** to match your desk. This requires a separately prepared, signed **MttVDD** output supporting 1280×480, not a touchscreen. Without it, the studio deck still works and no physical monitor is substituted. [Setup and cleanup](README.txt).
+
 ## Build it yourself
 
 Run `build.bat` from this checkout, or extract the [rc.5 source ZIP](https://github.com/Kryptographer/VISIONRIGHT/releases/download/v1.0.0-rc.5/Visionright-1.0.0-rc.5-source.zip) and run it there to build the published release. `build.cmd` compiles the EXE offline using the 64-bit .NET Framework C# compiler and the pinned WebView2 SDK inputs. `build.bat` also copies just the EXE to a temporary directory and runs its self-test, including studio initialization. No USB panel, administrator session, NuGet restore or cloud credentials are required.
