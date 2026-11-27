@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Imaging;
 using System.IO;
@@ -9,6 +10,7 @@ namespace Visionright
     // One sampler feeds the studio and the USB sender, even when the USB stream is stopped.
     internal sealed class DashboardFeed : IDisposable
     {
+        private const double FailureGraceSeconds = 2;
         private readonly object gate = new object();
         private readonly AutoResetEvent wake = new AutoResetEvent(false);
         private Thread thread;
@@ -51,6 +53,8 @@ namespace Visionright
         private void Run()
         {
             TelemetryDashboard sampler = null;
+            Stopwatch failing = null;
+            int failingVersion = -1;
             try
             {
                 while (true)
@@ -82,10 +86,14 @@ namespace Visionright
                                 latest = frame; frame = null; revision++; error = null;
                             }
                         }
+                        failing = null;
                     }
                     catch (Exception ex)
                     {
-                        lock (gate) { if (version == generation) error = ex.Message; }
+                        // Keep streaming the last good frame through a one-off drawing failure; report only a persistent one.
+                        if (failing == null || failingVersion != version) { failing = Stopwatch.StartNew(); failingVersion = version; }
+                        if (failing.Elapsed.TotalSeconds >= FailureGraceSeconds)
+                            lock (gate) { if (version == generation) error = ex.Message; }
                     }
                     finally { if (frame != null) frame.Dispose(); }
                     wake.WaitOne(animate ? 100 : 1000);

@@ -336,8 +336,10 @@ namespace Visionright
                                     using (var active = new Pen(accent, track.Width))
                                     {
                                         g.DrawArc(track, cx - rad, cy - rad, rad * 2, rad * 2, 135, 270);
-                                        if (!Double.IsNaN(level) && level > 0)
-                                            g.DrawArc(active, cx - rad, cy - rad, rad * 2, rad * 2, 135, (float)level * 270);
+                                        float sweep = Double.IsNaN(level) ? 0 : (float)level * 270;
+                                        // GDI+ throws OutOfMemoryException for wide-pen arcs shorter than about 0.2 px.
+                                        if (sweep * Math.PI / 180 * rad >= .5)
+                                            g.DrawArc(active, cx - rad, cy - rad, rad * 2, rad * 2, 135, sweep);
                                     }
                                     PointF satellite = Polar(cx, cy, rad * 1.18f, phase * 360);
                                     g.FillEllipse(bar, satellite.X - 1.5f, satellite.Y - 1.5f, 3, 3);

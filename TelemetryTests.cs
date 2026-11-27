@@ -36,6 +36,7 @@ namespace Visionright
             Require(engines.Count == 3 && TelemetryDashboard.BusiestGpu(engines) == 60, "sum clients, not distinct engines/adapters");
 
             TelemetryDashboard.CheckDesigns();
+            TelemetryDashboard.CheckQuietReadings();
             TelemetryDashboard.CheckPixelSampling();
             using (var dash = new TelemetryDashboard())
             {
@@ -272,6 +273,27 @@ namespace Visionright
                     }
                 }
             }
+        }
+        // Near-idle sensors (or a quiet minute after a spike) give tiny nonzero levels. GDI+ reports
+        // wide-pen arcs shorter than about 0.2 px as "Out of memory", which used to stop the stream.
+        internal static void CheckQuietReadings()
+        {
+            Sample[] frames = Fixture();
+            Sample last = frames[frames.Length - 1];
+            int[] channels = Parse(DefaultLayout);
+            foreach (Size size in new[] { new Size(1280, 480), new Size(480, 1280) })
+            using (var frame = new Bitmap(size.Width, size.Height))
+            using (var g = Graphics.FromImage(frame))
+                foreach (double level in new[] { 1e-6, 1e-5, 1e-4, 4e-4, 1e-3, 3e-3 })
+                {
+                    for (int j = 0; j < (int)Channel.Count; j++)
+                        if (Percent((Channel)j)) last.Values[j] = Reading.From(level * 100, "Fixture");
+                    foreach (Skin skin in Skins)
+                    {
+                        try { PaintFixture(g, size, channels, frames, skin, last, .25f, "TEST-RIG", last.Clock); }
+                        catch (OutOfMemoryException) { throw new Exception("Near-idle level " + level + " broke " + ThemeNames[skin.Id]); }
+                    }
+                }
         }
         // Inspect the mechanism or trace, not its numeric label: a dial with moving digits but static art is a regression.
         private static void CheckFieldInstrument(Graphics g, Bitmap frame, Sample[] history, Skin skin, Sample last)
