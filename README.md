@@ -2,11 +2,11 @@
 
 Put a music player, a clock, or a muted video on the little screen in your PC. Visionright works with the **Thermalright Trofeo Vision 6.86-inch USB LCD (1280 × 480)**. You don't need to change the screen's built-in software.
 
-[![Download standalone Visionright.exe for Windows x64](docs/media/download-windows.svg)](https://github.com/Kryptographer/VISIONRIGHT/releases/download/v1.0.0-rc.5/Visionright.exe)
+[![Download standalone Visionright.exe for Windows x64](docs/media/download-windows.svg)](https://github.com/Kryptographer/VISIONRIGHT/releases/download/v1.0.0-rc.6/Visionright.exe)
 
-**The EXE runs on its own.** No ZIP or adjacent DLLs are needed. Double-click the red icon in the taskbar notification area to open the studio. The [portable Windows ZIP](https://github.com/Kryptographer/VISIONRIGHT/releases/download/v1.0.0-rc.5/Visionright-1.0.0-rc.5-win-x64.zip) contains the same EXE plus the guide and notices.
+**The EXE runs on its own.** No ZIP or adjacent DLLs are needed. If an older copy is running, right-click its tray icon and choose **Exit Visionright** first. After launching the new EXE, double-click the red tray icon to open the studio. The [portable Windows ZIP](https://github.com/Kryptographer/VISIONRIGHT/releases/download/v1.0.0-rc.6/Visionright-1.0.0-rc.6-win-x64.zip) contains the same EXE plus the guide and notices.
 
-[Release notes](https://github.com/Kryptographer/VISIONRIGHT/releases/tag/v1.0.0-rc.5) · [SHA-256 checksums](https://github.com/Kryptographer/VISIONRIGHT/releases/download/v1.0.0-rc.5/SHA256SUMS.txt) · [See the app](#inside-the-windows-app) · [Check your screen](#is-this-my-screen)
+[Release notes](https://github.com/Kryptographer/VISIONRIGHT/releases/tag/v1.0.0-rc.6) · [SHA-256 checksums](https://github.com/Kryptographer/VISIONRIGHT/releases/download/v1.0.0-rc.6/SHA256SUMS.txt) · [See the app](#inside-the-windows-app) · [Check your screen](#is-this-my-screen)
 
 ## Why I built it
 
@@ -72,11 +72,11 @@ If you found this while looking for a **TRCC alternative**, **Thermalright Contr
 
 In **Deck**, select any tile and choose **Web link** or **Live stat**. For a stat, pick a metric such as **GPU load**, **Dedicated GPU memory**, or **CPU load**, choose a color and select **Save tile**. Stats update about once a second on the preview and streamed panel; missing counters say **Unavailable**, not 0%. Pressing a stat selects it for editing. Web links keep their normal click-to-open behavior.
 
-**Deck monitor (source preview).** To move your mouse onto the deck itself, choose **Deck → Open deck monitor**, then **Start streaming**. Visionright puts a clickable, borderless board on a Windows extended display and sends that display **with its mouse pointer** to the USB panel. Move across the edge shared with your desktop and left-click a saved link. Arrange the displays in **Windows Settings → System → Display** to match your desk. This requires a separately prepared, signed **MttVDD** output supporting 1280×480, not a touchscreen. Without it, the studio deck still works and no physical monitor is substituted. [Setup and cleanup](README.txt).
+**Use Deck as a monitor.** In **Deck**, click **Open deck monitor** beside **Using the deck**, then **Start streaming** (or leave an existing stream running). Visionright puts the board on a Windows extended display and sends that display **with its mouse pointer** to the USB panel. In **Windows Settings → System → Display**, arrange the 1280×480 display against the side or bottom of your main screen. Move the pointer across that shared edge and left-click a saved link. This requires a separately prepared, signed **MttVDD** output, not a touchscreen. Without it, the studio deck still works and no physical monitor is substituted. [Setup and cleanup](README.txt).
 
 ## Build it yourself
 
-Run `build.bat` from this checkout, or extract the [rc.5 source ZIP](https://github.com/Kryptographer/VISIONRIGHT/releases/download/v1.0.0-rc.5/Visionright-1.0.0-rc.5-source.zip) and run it there to build the published release. `build.cmd` compiles the EXE offline using the 64-bit .NET Framework C# compiler and the pinned WebView2 SDK inputs. `build.bat` also copies just the EXE to a temporary directory and runs its self-test, including studio initialization. No USB panel, administrator session, NuGet restore or cloud credentials are required.
+Run `build.bat` from this checkout, or extract the [rc.6 source ZIP](https://github.com/Kryptographer/VISIONRIGHT/releases/download/v1.0.0-rc.6/Visionright-1.0.0-rc.6-source.zip) and run it there to build the published release. `build.cmd` compiles the EXE offline using the 64-bit .NET Framework C# compiler and the pinned WebView2 SDK inputs. `build.bat` also copies just the EXE to a temporary directory and runs its self-test, including studio initialization. No USB panel, administrator session, NuGet restore or cloud credentials are required.
 
 To check actual Video playback with an installed, current Microsoft Edge WebView2 Runtime, run `Visionright.exe --video-self-test docs\media\panel-tour.mp4 video-check-data` from the extracted source after building. This checks for changing, muted, decoded panel frames without opening USB; it uses a new disposable data folder. Delete `video-check-data` after the command exits. Neither the browser runtime nor .NET Framework is bundled or installed by Visionright.
 
