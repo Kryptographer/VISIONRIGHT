@@ -2,7 +2,11 @@
 
 Put a music player, a clock, or a muted video on the little screen in your PC. Visionright works with the **Thermalright Trofeo Vision 6.86-inch USB LCD (1280 × 480)**. You don't need to change the screen's built-in software.
 
-[Get the Windows download](../../releases) · [See the app](#inside-the-windows-app) · [Check your screen](#is-this-my-screen)
+[![Download Visionright.exe for Windows x64](docs/media/download-windows.svg)](../../releases/download/v1.0.0-rc.1/Visionright.exe)
+
+**First time using Visionright?** [Download the full Windows ZIP](../../releases/download/v1.0.0-rc.1/Visionright-1.0.0-rc.1-win-x64.zip) instead. It includes the files the EXE needs beside it.
+
+[Release notes and checksums](../../releases/tag/v1.0.0-rc.1) · [See the app](#inside-the-windows-app) · [Check your screen](#is-this-my-screen)
 
 ## Why I built it
 
