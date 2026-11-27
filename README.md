@@ -84,6 +84,12 @@ To check actual Video playback with an installed, current Microsoft Edge WebView
 
 The portable ZIP contains `SHA256SUMS.txt`; a separate release checksum list covers the downloads. To calculate a hash on Windows, run `Get-FileHash .\Visionright.exe -Algorithm SHA256` in PowerShell. A matching checksum detects corruption; it is **not** a substitute for a publisher signature. This distribution is **unsigned**. Do not disable Windows security protections to run it.
 
+## Source and public reports
+
+[Application code](src/) includes the studio, USB bridge and Windows display handling. [Dashboard designs](src/Designs/) and [embedded assets](src/Resources/) are separate from the [tests](tests/). The [vendored WebView2 SDK files](vendor/WebView2/) are the pinned inputs for the offline build, not the browser runtime. Their [license and notices](licenses/Microsoft.Web.WebView2/) accompany the source and downloads.
+
+Issues and pull requests are public. For a bug report, share the Visionright version, Windows version, selected mode, steps to reproduce, and a redacted error message. Use sample tiles or the bundled video rather than uploading `settings.ini`, browser data, crash dumps, or a capture of your desktop. Keep real device identifiers, private links, tokens and local paths out of reports and test fixtures.
+
 ## Independence, license and risk
 
 Visionright is an independent community project. It is **not affiliated with, authorized, sponsored, endorsed or supported by Thermalright**. Thermalright and other product names and marks belong to their respective owners and are used only to identify hardware or services. No vendor firmware, official display software or virtual display driver is included.

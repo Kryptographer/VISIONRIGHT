@@ -4,7 +4,7 @@ The [desktop](sandbox-desktop.png), [Deck window](sandbox-deck.png), [Windows co
 
 The [mixed board](sandbox-board-stats.png) shows live readings from a fresh guest, not simulated sensor values. The GPU tile was added using the studio's **Live stat** editor. The guest had networking disabled; **Unavailable** is the actual network counter state in this capture.
 
-The earlier `studio.png` and `studio-area.png` images show the Windows controls from Visionright `v1.0.0-rc.1`. Their monitor label, window content, panel frames and sensor readings are examples; no user's desktop, saved settings or personal video was captured. The red logo uses the same geometry as the app's own mark in [`ConsoleStyle.cs`](../../ConsoleStyle.cs).
+The earlier `studio.png` and `studio-area.png` images show the Windows controls from Visionright `v1.0.0-rc.1`. Their monitor label, window content, panel frames and sensor readings are examples; no user's desktop, saved settings or personal video was captured. The red logo uses the same geometry as the app's own mark in [`ConsoleStyle.cs`](../../src/ConsoleStyle.cs).
 
 The [panel tour](panel-tour.mp4?raw=true) is a silent 24-second sequence made for this project. The display bezel is an illustration. The desktop, workspace and video are generated examples. The telemetry and clock frames come from the release's native renderer with a fixed set of sample readings. The clock example lives under **Telemetry**, not on a separate mode tab. A [static contact sheet](panel-stills.jpg) shows the same sequence without motion.
 

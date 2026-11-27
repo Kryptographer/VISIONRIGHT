@@ -7,8 +7,8 @@ Actual 16 x 16 RGBA sprites from Angais, Pixel Art Atlas:
 https://huggingface.co/datasets/Angais/pixel-art-atlas-1.4m
 Revision: bf78f8c8cbafa6d07718111a94d41e2dd79ddaa7
 Split: validation. The entries below are the dataset's row_id values,
-not offsets within that split. Each line is one row of PixelCartridges.png,
-ordered left to right:
+not offsets within that split. Each line is one row of the embedded
+src\Resources\PixelCartridges.png, ordered left to right:
 
 95141 door, 101991 golem, 97877 wall torch, 48583 brazier,
 319 shield, 1969 star potion, 46595 crystal shard, 6587 cube crystal

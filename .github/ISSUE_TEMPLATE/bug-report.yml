@@ -1,0 +1,35 @@
+name: Bug report
+description: Report a reproducible problem with Visionright.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This report will be public. Use example tile labels, links, and media.
+        Don't attach settings files, WebView2 profiles, crash dumps, or unredacted desktop captures.
+  - type: input
+    id: version
+    attributes:
+      label: Visionright version
+      description: Use the release tag or, for a local build, the commit.
+    validations:
+      required: true
+  - type: input
+    id: setup
+    attributes:
+      label: Windows version, display model, and Visionright mode
+      description: Use the product model, not the serial number or monitor interface path.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Expected and actual behavior
+      description: Include the error if useful; remove account names, local paths, private URLs, and credentials first.
+    validations:
+      required: true
