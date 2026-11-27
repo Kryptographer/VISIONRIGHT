@@ -2,11 +2,11 @@
 
 Put a music player, a clock, or a muted video on the little screen in your PC. Visionright works with the **Thermalright Trofeo Vision 6.86-inch USB LCD (1280 × 480)**. You don't need to change the screen's built-in software.
 
-[![Download Visionright.exe for Windows x64](docs/media/download-windows.svg)](../../releases/download/v1.0.0-rc.1/Visionright.exe)
+[![Download standalone Visionright.exe for Windows x64](docs/media/download-windows.svg)](https://github.com/Kryptographer/VISIONRIGHT/releases/download/v1.0.0-rc.2/Visionright.exe)
 
-**First time using Visionright?** [Download the full Windows ZIP](../../releases/download/v1.0.0-rc.1/Visionright-1.0.0-rc.1-win-x64.zip) instead. It includes the files the EXE needs beside it.
+**The EXE runs on its own.** No ZIP or adjacent DLLs are needed. The [portable Windows ZIP](https://github.com/Kryptographer/VISIONRIGHT/releases/download/v1.0.0-rc.2/Visionright-1.0.0-rc.2-win-x64.zip) contains the same EXE plus the guide and notices.
 
-[Release notes and checksums](../../releases/tag/v1.0.0-rc.1) · [See the app](#inside-the-windows-app) · [Check your screen](#is-this-my-screen)
+[Release notes and checksums](https://github.com/Kryptographer/VISIONRIGHT/releases/tag/v1.0.0-rc.2) · [See the app](#inside-the-windows-app) · [Check your screen](#is-this-my-screen)
 
 ## Why I built it
 
@@ -56,7 +56,7 @@ If you found this while looking for a **TRCC alternative**, **Thermalright Contr
 
 ## Run it
 
-1. Download the **Windows x64 portable ZIP** from [Releases](../../releases). Extract the **whole** archive. `Visionright.exe` is the release executable; the adjacent DLLs and `runtimes` directory belong with it.
+1. Download **Visionright.exe** using the red button above. Save it anywhere you can run apps. No installer is needed.
 2. Close TRCC and other software using the panel. Run `Visionright.exe` as a **standard user** on Windows x64 with .NET Framework 4.6.2 or later.
 3. Choose **Panel area**, confirm the source monitor, then select **Start streaming**. Drag the capture rectangle onto the window you want to show. Use **Stop** to release the panel.
 
@@ -64,7 +64,9 @@ If you found this while looking for a **TRCC alternative**, **Thermalright Contr
 
 ## Build it yourself
 
-Download and extract the source archive, then run `build.bat` from File Explorer or Command Prompt. It uses the 64-bit C# compiler supplied with Windows .NET Framework, builds `Visionright.exe` beside the sources, and runs its offline self-test. No USB panel, administrator session, NuGet restore or cloud credentials are required to build. If you rebuild in an existing installation, close the running copy first.
+Extract the [source ZIP](https://github.com/Kryptographer/VISIONRIGHT/releases/download/v1.0.0-rc.2/Visionright-1.0.0-rc.2-source.zip) and run `build.bat` from File Explorer or Command Prompt. `build.cmd` compiles the EXE offline using the 64-bit .NET Framework C# compiler and the pinned WebView2 SDK inputs. `build.bat` also copies just the EXE to a temporary directory and runs its self-test, including studio initialization. No USB panel, administrator session, NuGet restore or cloud credentials are required.
+
+To check actual Video playback with an installed, current Microsoft Edge WebView2 Runtime, run `Visionright.exe --video-self-test docs\media\panel-tour.mp4 video-check-data` from the extracted source after building. This checks for changing, muted, decoded panel frames without opening USB; it uses a new disposable data folder. Delete `video-check-data` after the command exits. Neither the browser runtime nor .NET Framework is bundled or installed by Visionright.
 
 The portable ZIP contains `SHA256SUMS.txt`; a separate release checksum list covers the downloads. To calculate a hash on Windows, run `Get-FileHash .\Visionright.exe -Algorithm SHA256` in PowerShell. A matching checksum detects corruption; it is **not** a substitute for a publisher signature. This distribution is **unsigned**. Do not disable Windows security protections to run it.
 

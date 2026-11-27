@@ -21,6 +21,12 @@ namespace Visionright
         private const string EmbedPage = "https://visionright.panelstudio/player";
         private const string LocalPage = "https://local.visionright.invalid/player";
         private static bool loaderConfigured;
+        private readonly string dataRoot;
+
+        internal VideoPlayer() : this(SettingsStore.Folder) { }
+        internal VideoPlayer(string dataRoot) { this.dataRoot = dataRoot; }
+
+        internal bool IsMuted { get { return active != null && active.Controller != null && active.Controller.CoreWebView2.IsMuted; } }
 
         private sealed class Session
         {
@@ -100,13 +106,17 @@ namespace Visionright
         {
             try
             {
-                if (!loaderConfigured)
+                CoreWebView2Environment env;
+                string data = Path.Combine(dataRoot, "VideoWebView2");
+                using (var loader = EmbeddedSdk.OpenLoader(dataRoot))
                 {
-                    CoreWebView2Environment.SetLoaderDllFolderPath(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, @"runtimes\win-x64\native"));
-                    loaderConfigured = true;
+                    if (!loaderConfigured)
+                    {
+                        CoreWebView2Environment.SetLoaderDllFolderPath(Path.GetDirectoryName(loader.Name));
+                        loaderConfigured = true;
+                    }
+                    env = await CoreWebView2Environment.CreateAsync(null, data);
                 }
-                string data = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Visionright", "VideoWebView2");
-                var env = await CoreWebView2Environment.CreateAsync(null, data);
                 if (!Current(s)) return;
                 var options = env.CreateCoreWebView2ControllerOptions();
                 options.ProfileName = s.Source.IsYouTube ? "YouTube" : "LocalVideo";

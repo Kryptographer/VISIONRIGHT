@@ -5,6 +5,7 @@ using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 using System.IO;
 using System.Runtime.InteropServices;
+using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Windows.Forms;
 
@@ -21,6 +22,14 @@ namespace Visionright
 
         [STAThread]
         private static int Main(string[] args)
+        {
+            EmbeddedSdk.Register();
+            return Run(args);
+        }
+
+        // Install the resolver before the JIT sees MainForm or any of its WebView2 field types.
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static int Run(string[] args)
         {
             if (RequestsDriverServicing(args))
             {
@@ -49,6 +58,8 @@ namespace Visionright
                 SetProcessDpiAwarenessContext(new IntPtr(-4));
                 if (status) return VirtualScreen.Status();
                 if (args.Length == 1 && args[0] == "--self-test") return SelfTest.Run();
+                if (args.Length == 1 && args[0] == "--licenses") { EmbeddedSdk.PrintLicenses(); return 0; }
+                if (args.Length == 3 && args[0] == "--video-self-test") return SelfTest.LocalPlayback(args[1], args[2]);
                 if (args.Length == 1 && args[0] == "--displays")
                 {
                     var targets = StandaloneDisplay.Find();
@@ -78,7 +89,7 @@ namespace Visionright
                     Array.IndexOf(new[] { "--inspect", "--probe", "--test", "--capture-test", "--benchmark" }, args[0]) < 0)
                     throw new ArgumentException(
                         "Options: --telemetry [--start], --start, --displays, --display-status, --league-preview <screenshot> <out.png> [allgamedata.json], " +
-                        "--inspect, --probe, --test, --capture-test, --benchmark, --gui-smoke, --self-test.");
+                        "--inspect, --probe, --test, --capture-test, --benchmark, --gui-smoke, --self-test, --video-self-test <moving local clip> <new test-data folder>, --licenses.");
                 bool acquired;
                 using (var single = new Mutex(true, Instance, out acquired))
                 {

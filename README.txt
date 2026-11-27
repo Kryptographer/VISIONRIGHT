@@ -3,9 +3,11 @@ VISIONRIGHT | WINDOWS X64 USER GUIDE
 
 Start here
 ----------
-Extract the full portable ZIP. Keep Visionright.exe, its DLLs and the
-runtimes folder together. Close TRCC first: only one program should
-drive the panel. Run as a standard user, confirm the monitor in Source,
+Download Visionright.exe for Windows x64 with .NET Framework 4.6.2 or
+later. The EXE runs without adjacent DLLs or a runtimes folder. The
+optional portable ZIP includes the same EXE and these instructions.
+Close TRCC first: only one program should drive the panel.
+Run as a standard user, confirm the monitor in Source,
 then select a mode and press Start streaming.
 
 Supported: Thermalright Trofeo Vision 6.86-inch USB LCD, 1280x480,
@@ -66,6 +68,8 @@ Local preferences and status live under %LOCALAPPDATA%\Visionright:
                      local video path or YouTube link, and loop points.
   status.txt         Mode, state, build ID, counters and timestamp.
   VideoWebView2\     WebView2's local application data.
+  SdkCache\          On first Video use, the app extracts its embedded
+                     x64 loader here and verifies its SHA-256 before use.
 Legacy settings may be read from %LOCALAPPDATA%\ThermalrightDesktop.
 Release archives contain none of this user data. Do not post settings,
 screen captures, video links, serial numbers or local paths in support
@@ -82,8 +86,9 @@ Only one copy runs at a time. Double-click the tray icon to reopen it.
 Windows lock pauses streaming; disconnect the panel if the last image
 must no longer be visible. No fan, pump or firmware controls are used.
 
-Useful commands (Command Prompt, from the extracted directory):
+Useful commands (Command Prompt, from the folder containing the EXE):
   Visionright.exe --self-test       Offline software checks; no panel needed.
+  Visionright.exe --licenses        Read all bundled licenses and notices.
   Visionright.exe --display-status  Read-only Windows display diagnostics.
   Visionright.exe --inspect         Read USB report sizes; send no images.
   Visionright.exe --probe           Query the panel identity; send no images.
@@ -91,6 +96,8 @@ Useful commands (Command Prompt, from the extracted directory):
 Exit the studio before --inspect or --probe. For problems with an optional
 driver, use its publisher's tools; do not disable Windows trust settings.
 
+Video uses the installed Microsoft Edge WebView2 Runtime; Visionright
+does not bundle or install that runtime or Windows/.NET components.
 Independent, unofficial software. Not affiliated with or supported by
-Thermalright. Provided AS IS; see LICENSE, README.md and
-THIRD-PARTY-NOTICES.md before use.
+Thermalright. Provided AS IS; see LICENSE and THIRD-PARTY-NOTICES.md
+or run Visionright.exe --licenses before use.

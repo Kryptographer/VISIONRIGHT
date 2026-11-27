@@ -2,8 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Imaging;
+using System.Diagnostics;
 using System.IO;
 using System.Threading;
+using System.Windows.Forms;
 
 namespace Visionright
 {
@@ -13,6 +15,10 @@ namespace Visionright
 
         internal static int Run()
         {
+            // Construct the real studio with defaults; never show it, start USB, or load user settings.
+            using (var studio = new MainForm(false, true))
+                Check(studio.Controls.Count > 0 && studio.Text == "Visionright", "Studio initialized");
+            LoaderIntegrity();
             Check(FrameCodec.Fit(new Size(5120, 1440), new Size(1280, 480)) ==
                 new Rectangle(0, 60, 1280, 360), "Ultrawide aspect ratio preserved");
             Check(FrameCodec.Fit(new Size(1920, 1080), new Size(1280, 480)) ==
@@ -90,6 +96,72 @@ namespace Visionright
             VirtualScreenPolicy();
             League();
             Console.WriteLine("Self-test passed: " + assertions + " assertions.");
+            return 0;
+        }
+
+        private static void LoaderIntegrity()
+        {
+            string root = Path.Combine(Path.GetTempPath(), "Visionright-loader-" + Guid.NewGuid().ToString("N"));
+            try
+            {
+                string path;
+                using (var loader = EmbeddedSdk.OpenLoader(root)) path = loader.Name;
+                using (var edit = File.Open(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+                {
+                    int first = edit.ReadByte();
+                    edit.Position = 0;
+                    edit.WriteByte((byte)(first ^ 1));
+                }
+                bool rejected = false;
+                try { using (EmbeddedSdk.OpenLoader(root)) { } }
+                catch (InvalidDataException) { rejected = true; }
+                Check(rejected, "A same-length modified SDK cache entry is rejected before use");
+            }
+            finally { if (Directory.Exists(root)) Directory.Delete(root, true); }
+        }
+
+        internal static int LocalPlayback(string file, string testFolder)
+        {
+            var source = VideoSource.Parse(false, Path.GetFullPath(file), false, "", "");
+            string root = Path.GetFullPath(testFolder);
+            if (Directory.Exists(root)) throw new IOException("Specify a new folder for the disposable video test data.");
+            Directory.CreateDirectory(root);
+            using (var form = new Form { Text = "Visionright local playback check", ClientSize = new Size(640, 280) })
+            using (var stage = new DeviceStage { Dock = DockStyle.Fill })
+            using (var player = new VideoPlayer(root))
+            using (var timer = new System.Windows.Forms.Timer { Interval = 100 })
+            {
+                int frames = 0, changes = 0;
+                long seen = -1;
+                string error = null;
+                var elapsed = Stopwatch.StartNew();
+                var detector = new ChangeDetector();
+                form.Controls.Add(stage);
+                player.ClosedOrFailed += reason => { error = reason; form.Close(); };
+                form.Shown += delegate { player.Open(stage, source, 12, VideoFraming.Default); timer.Start(); };
+                timer.Tick += delegate {
+                    if (elapsed.Elapsed.TotalSeconds > 60) { error = "No changing decoded video frames within 60 seconds."; form.Close(); return; }
+                    using (var frame = player.Copy(ref seen))
+                    {
+                        if (frame == null) return;
+                        if (!player.IsMuted || frame.Size != new Size(FrameCodec.Width, FrameCodec.Height))
+                            error = "Expected muted, panel-sized decoded frames.";
+                        if (detector.Changed(frame)) changes++;
+                        if ((++frames >= 5 && changes >= 2) || error != null) form.Close();
+                    }
+                };
+                Application.Run(form);
+                if (error != null || frames < 5 || changes < 2) throw new IOException(error ?? "Playback check closed early.");
+                using (var loader = EmbeddedSdk.OpenLoader(root))
+                using (var process = Process.GetCurrentProcess())
+                {
+                    bool found = false;
+                    foreach (ProcessModule module in process.Modules)
+                        if (String.Equals(module.FileName, loader.Name, StringComparison.OrdinalIgnoreCase)) found = true;
+                    if (!found) throw new IOException("Playback did not use the packaged x64 WebView2 loader.");
+                }
+                Console.WriteLine("Local video: {0} decoded 1280x480 frames ({1} different from previous); controller muted; packaged x64 loader verified.", frames, changes);
+            }
             return 0;
         }
 
