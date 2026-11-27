@@ -1,0 +1,7 @@
+# About these previews
+
+The studio images show the Windows controls from Visionright `v1.0.0-rc.1`. The monitor label, window content, panel frames and sensor readings are examples; no user's desktop, saved settings or personal video was captured. The red logo uses the same geometry as the app's own mark in [`ConsoleStyle.cs`](../../ConsoleStyle.cs).
+
+The [panel tour](panel-tour.mp4?raw=true) is a silent 24-second sequence made for this project. The display bezel is an illustration. The desktop, workspace and video are generated examples. The telemetry and clock frames come from the release's native renderer with a fixed set of sample readings. The clock example lives under **Telemetry**, not on a separate mode tab. A [static contact sheet](panel-stills.jpg) shows the same sequence without motion.
+
+The short showcase format was informed by [brag](https://github.com/latent-spaces/brag). The media was rendered locally; no music, templates, hosted video service or runtime from that project is included. The external model photograph on the main README is hosted by [Thermalright](https://www.thermalright.com/product/trofeo-vision-lcd-black/) and is not included in this repository or covered by its software license.

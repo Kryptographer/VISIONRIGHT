@@ -1,18 +1,45 @@
-# Visionright
+# <img src="docs/media/visionright-mark.svg" width="46" height="46" alt=""> Visionright
 
-**Use a Thermalright Trofeo Vision 6.86-inch USB LCD as a Windows desktop panel.** Visionright sends a selected part of your desktop to the panel at its native **1280 × 480** resolution. It does not flash firmware or turn the USB port into an HDMI input.
+Put a music player, a clock, or a muted video on the little screen in your PC. Visionright works with the **Thermalright Trofeo Vision 6.86-inch USB LCD (1280 × 480)**. You don't need to change the screen's built-in software.
+
+[Get the Windows download](../../releases) · [See the app](#inside-the-windows-app) · [Check your screen](#is-this-my-screen)
 
 ## Why I built it
 
-I wanted to move a window onto the small screen already in my PC. The panel was connected, but Windows saw a USB HID device, not another monitor. There was no desktop to drag a window onto.
+I had a small screen in my PC that lit up when I plugged it in, but Windows didn't see it as a monitor. I wanted to put my music player there and leave my main screen free for what I was doing.
 
-My solution was to bridge the last step in software: capture a Windows screen region, encode it as a panel-sized JPEG, and send it over the display's USB protocol. For a genuinely separate desktop, Visionright can use a compatible, separately prepared virtual display as its source. Mirroring works without that driver.
+So I built Visionright. I draw a box around the part of my desktop I want to see, and the little screen shows a live copy. I can also show a clock or loop a video without copying my desktop at all. If I want the panel to have its **own** workspace instead, Standalone can do that with a separate virtual display driver.
+
+## What shows up on the panel?
+
+![A looping tour of a sample music player followed by the pointer, a cropped view, the whole desktop, a separate workspace, computer readings, a clock and a muted video.](docs/media/panel-tour.gif)
+
+[Silent 24-second video (MP4)](docs/media/panel-tour.mp4?raw=true) · [View all eight examples without animation](docs/media/panel-stills.jpg)
+
+This is a generated preview, not a recording of someone's desktop or a camera pointed at the hardware. **Fill** cuts off the edges to use the whole screen; **Fit** keeps every edge and adds black bars. The computer readings and clock are drawn by Visionright itself using sample data.
+
+## Inside the Windows app
+
+This is the actual **Display Studio**, shown with a sample music player. The upper preview shows what goes to the panel. The red box on the map below is the part of the desktop being copied. Drag the box to move it, or drag an edge to resize it.
+
+[![Visionright's Panel area screen with the output preview, a draggable capture box, monitor settings and Start streaming button.](docs/media/studio-area.png)](docs/media/studio-area.png)
+
+<details>
+<summary>See the studio showing computer readings instead</summary>
+
+[![The Telemetry screen in the same Windows app, with sample readings, the block picker and a preview labeled Demo Station.](docs/media/studio.png)](docs/media/studio.png)
+
+</details>
 
 ## Is this my screen?
 
+[<img src="https://www.thermalright.com/wp-content/uploads/2026/08/trofeo-vision-lcd-black.png" width="320" alt="Manufacturer photo of the slim black Thermalright Trofeo Vision LCD with its wide color display.">](https://www.thermalright.com/product/trofeo-vision-lcd-black/)
+
+**Tested model: Thermalright Trofeo Vision 6.86-inch LCD.** The photo above is Thermalright's product image of the model, not a photo of the individual test unit. [More photos and the official specifications](https://www.thermalright.com/product/trofeo-vision-lcd-black/).
+
 | What to check | Supported profile |
 |---|---|
-| Product | [Thermalright Trofeo Vision LCD](https://www.thermalright.com/product/trofeo-vision-lcd/), 6.86-inch panel |
+| Product | Thermalright Trofeo Vision LCD, 6.86-inch panel |
 | Native image | `1280x480`, landscape, 8:3 |
 | USB hardware ID | `VID_0416&PID_5302`, interface `MI_00` (`0416:5302`) |
 | Protocol identity | `PM=128`, `SUB=1`; 37-byte input and 513-byte output HID reports |
