@@ -10,9 +10,9 @@ Put a music player, a clock, or a muted video on the little screen in your PC. V
 
 ## Why I built it
 
-I had a small screen in my PC that lit up when I plugged it in, but Windows didn't see it as a monitor. I wanted to put my music player there and leave my main screen free for what I was doing.
+My PC had a little screen, but I was stuck using Thermalright's app to show temperatures and other stats. I wanted to use it like a regular monitor and put my own windows on it.
 
-So I built Visionright. I draw a box around the part of my desktop I want to see, and the little screen shows a live copy. I can also show a clock or loop a video without copying my desktop at all. If I want the panel to have its **own** workspace instead, Standalone can do that with a separate virtual display driver.
+I built Visionright to get more out of the screen I already owned. Now I can choose what it shows, from a window on my desktop to a video on loop, without keeping Thermalright's app open.
 
 ## What shows up on the panel?
 
