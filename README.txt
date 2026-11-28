@@ -48,8 +48,10 @@ Under "Live data" set:
                   40.71,-74.01. US places only. Nothing is looked up
                   until you enter one.
   Radar site      Optional. A NOAA radar site such as KOKX, or a region
-                  such as CONUS or NORTHEAST. Blank uses the site nearest
-                  your place.
+                  such as CONUS or NORTHEAST. Blank uses the site the
+                  National Weather Service assigns to your place, which
+                  is not always the closest (New York City is assigned
+                  KDIX in New Jersey; KOKX is centered on Long Island).
   Market watchlist  Up to six Yahoo Finance symbols separated by commas,
                   for example ^GSPC, AAPL, BTC-USD, EURUSD=X. Quote 1 to
                   6 follow this order.

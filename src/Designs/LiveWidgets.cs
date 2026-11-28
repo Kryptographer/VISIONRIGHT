@@ -247,8 +247,8 @@ namespace Visionright
             float w = Print(g, "(" + ordinal.ToString("00", Inv) + ")", r.X, y, 11, k.Hot, LocoMono, FontStyle.Bold, StringAlignment.Near);
             string label = Upper(title);
             float room = r.Width - w - 24 - (right.Length > 0 ? Span(g, right, 11, LocoMono, FontStyle.Regular) + 28 : 20);
-            Shrink(g, ref label, LocoMono, FontStyle.Regular, 11, 8, Math.Max(20, room));
-            Print(g, label, r.X + w + 10, y, 11, k.Dim, LocoMono, FontStyle.Regular, StringAlignment.Near);
+            float labelPx = Shrink(g, ref label, LocoMono, FontStyle.Regular, 11, 8, Math.Max(20, room));
+            Print(g, label, r.X + w + 10, y, labelPx, k.Dim, LocoMono, FontStyle.Regular, StringAlignment.Near);
             float edge = r.Right;
             if (state != LiveState.Waiting || right.Length > 0)
             {
@@ -393,7 +393,7 @@ namespace Visionright
             below += CapOf(LocoDisplay, FontStyle.Regular)[1] * condPx + 14 * u;
             var facts = new List<string[]>();
             if (!Double.IsNaN(o.FeelsC)) facts.Add(new[] { "FEELS", Degrees(o.FeelsC, metric) + "\u00B0" });
-            facts.Add(new[] { "WIND", (Bearing(o.WindDeg) + " " + Speed(o.WindKph, metric)).Trim() });
+            facts.Add(new[] { "WIND", WindText(o, metric) });
             if (!Double.IsNaN(o.Humidity)) facts.Add(new[] { "HUMIDITY", Math.Round(o.Humidity).ToString("0", Inv) + "%" });
             WxDay[] days = live.Days();
             if (days.Length > 0 && !Double.IsNaN(days[0].HighF)) facts.Add(new[] { "HIGH / LOW", DegreesF(days[0].HighF, metric) + "\u00B0 / " + DegreesF(days[0].LowF, metric) + "\u00B0" });

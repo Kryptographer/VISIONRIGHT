@@ -218,7 +218,7 @@ namespace Visionright
             int zip = script.Count("zipcity.php");
             data.Want(LiveNeed.Weather | LiveNeed.Radar); data.Pump();
             Need(script.Count("zipcity.php") == zip && data.Current.Place != null && data.Current.Radar != null && data.Current.Radar.Station == "KOKX",
-                "coordinates need no lookup and a chosen radar site overrides the nearest");
+                "coordinates need no lookup and a chosen radar site overrides the automatic one");
 
             // Symbols: a missing one is reported, not retried every cycle.
             data.Configure(new LiveSettings("40.7,-74.0", "KOKX", true, new[] { "AAPL", "ZZZZ" }));
@@ -341,6 +341,9 @@ namespace Visionright
             Need(wind.Ready && wind.Value == "10" && wind.Unit == "mph" && wind.Detail.StartsWith("WSW", StringComparison.Ordinal), "wind is converted to miles per hour");
             Meter metric = LiveMeter(LiveBase + 5, 6, LiveFixtures.Loaded(true));
             Need(metric.Value == "17" && metric.Unit == "km/h" && LiveMeter(LiveBase + 0, 1, LiveFixtures.Loaded(true)).Value == "9", "metric units convert everywhere");
+            WxObservation calm = new WxObservation { WindKph = 5.4 };
+            Need(WindText(live.Observation, false) == "WSW 10 mph" && WindText(live.Observation, true) == "WSW 17 km/h" && WindText(calm, false) == "3 mph" &&
+                WindText(new WxObservation(), false) == "--", "the wind fact always carries its unit, with or without a direction");
             Meter quote = LiveMeter(LiveBase + 10, 7, live);
             Need(quote.Ready && quote.Value == "358.54" && quote.Short == "AAPL" && quote.Name == "Apple Inc." && quote.Detail.StartsWith("+0.83%", StringComparison.Ordinal) && quote.Runs.Count >= 1 && !quote.High,
                 "a quote block shows price, change and trace");
@@ -417,8 +420,32 @@ namespace Visionright
             return s;
         }
 
+        // A long place name shrinks to leave the station and time on the right alone, however narrow the cell.
+        private static void CheckCellHeader()
+        {
+            const int width = 250;
+            using (var bmp = new Bitmap(width, 40))
+            using (var g = Graphics.FromImage(bmp))
+            {
+                g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+                g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
+                Skin skin = Skins[63];
+                var scene = new Scene { G = g, S = skin, W = width, H = 40, M = new Meter[0], Codes = new int[0], Animated = false };
+                g.Clear(skin.Background);
+                const string right = "KNYC  09:51";
+                CellHead(scene, PaletteOf(skin), new RectangleF(0, 0, width, 40), 2, "Now  /  New York, NY", LiveState.Live, right);
+                float start = width - 14 - Span(g, right, 11, LocoMono, FontStyle.Regular);
+                int clear = skin.Background.ToArgb(), crowded = 0;
+                for (int x = (int)start - 24; x < (int)start - 2; x++)
+                    for (int y = 4; y < 24; y++)
+                        if (bmp.GetPixel(x, y).ToArgb() != clear) crowded++;
+                Need(crowded == 0, "a long header label stays clear of the label on the right");
+            }
+        }
+
         private static void CheckLiveDesigns()
         {
+            CheckCellHeader();
             LiveSnapshot loaded = LiveFixtures.Loaded();
             LiveSnapshot stale = WithClock(loaded, LiveFixtures.Now.AddHours(9));
             LiveSnapshot offline = LiveFixtures.Offline();
@@ -544,18 +571,19 @@ namespace Visionright
 
         // Opens the real studio on its Telemetry screen with a live design, waits for the network, and saves a screenshot.
         // A manual check of the whole path: editor, feed, background polling and preview. Needs the network.
-        internal static void RenderStudio(string path, string layout, int design, string place, int seconds)
+        internal static void RenderStudio(string path, string layout, int design, string place, int seconds, string radar)
         {
             using (var form = new MainForm(false, true, true))
             {
-                form.Size = new Size(1500, 1000);
+                form.Size = new Size(1500, 1240);
                 form.StartPosition = System.Windows.Forms.FormStartPosition.Manual;
                 form.Location = new Point(20, 20);
                 var flags = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
                 var editor = (DashboardEditor)typeof(MainForm).GetField("dashboardEditor", flags).GetValue(form);
                 form.Show();
-                editor.LiveValue = new LiveSettings(place, "", false, LiveSettings.DefaultWatchlist);
+                editor.LiveValue = new LiveSettings(place, radar ?? "", false, LiveSettings.DefaultWatchlist);
                 editor.LoadLayout(layout);
+                editor.TitleValue = "Visionright";
                 editor.Theme = design;
                 DateTime until = DateTime.UtcNow.AddSeconds(seconds);
                 while (DateTime.UtcNow < until) { System.Windows.Forms.Application.DoEvents(); System.Threading.Thread.Sleep(50); }
@@ -577,17 +605,7 @@ namespace Visionright
             using (var data = new LiveData())
             {
                 data.Configure(new LiveSettings(place, "", false, LiveSettings.SplitSymbols(symbols)));
-                DateTime deadline = DateTime.UtcNow.AddSeconds(75);
-                LiveSnapshot snap = data.Current;
-                while (DateTime.UtcNow < deadline)
-                {
-                    data.Want(LiveNeed.Weather | LiveNeed.Radar | LiveNeed.Markets);
-                    System.Threading.Thread.Sleep(500);
-                    snap = data.Current;
-                    bool quotes = snap.Quotes.Length > 0;
-                    foreach (QuoteSlot slot in snap.Quotes) quotes &= slot.Data != null || slot.Info.Problem != null;
-                    if (snap.Observation != null && snap.Forecast != null && snap.Hourly != null && snap.Alerts != null && snap.Radar != null && quotes) break;
-                }
+                LiveSnapshot snap = Gather(data);
                 Console.WriteLine(data.Status());
                 Console.WriteLine("place={0} obs={1} forecast={2} hourly={3} alerts={4} radar={5} quotes={6}", snap.Place != null ? snap.Place.Label : "-",
                     snap.Observation != null ? snap.Observation.Station : "-", snap.Forecast != null ? snap.Forecast.Length : 0, snap.Hourly != null ? snap.Hourly.Length : 0,
@@ -608,6 +626,70 @@ namespace Visionright
                             (size.Width > size.Height ? "-landscape" : "-portrait") + ".png"), ImageFormat.Png);
                     }
                 }
+            }
+        }
+
+        // Polls until every source has answered (or failed), or about 75 seconds pass.
+        private static LiveSnapshot Gather(LiveData data)
+        {
+            DateTime deadline = DateTime.UtcNow.AddSeconds(75);
+            LiveSnapshot snap = data.Current;
+            while (DateTime.UtcNow < deadline)
+            {
+                data.Want(LiveNeed.Weather | LiveNeed.Radar | LiveNeed.Markets);
+                System.Threading.Thread.Sleep(500);
+                snap = data.Current;
+                bool quotes = snap.Quotes.Length > 0;
+                foreach (QuoteSlot slot in snap.Quotes) quotes &= slot.Data != null || slot.Info.Problem != null;
+                if (snap.Observation != null && snap.Forecast != null && snap.Hourly != null && snap.Alerts != null && snap.Radar != null && quotes) break;
+            }
+            return snap;
+        }
+
+        // Writes the README screenshots from real, current data: one still per design, the Deck, and the radar loop as
+        // numbered frames (assembled into a GIF outside the app). Needs the network.
+        internal static void RenderDocs(string folder, string place, string radar, string symbols)
+        {
+            using (var data = new LiveData())
+            {
+                data.Configure(new LiveSettings(place, radar, false, LiveSettings.SplitSymbols(symbols)));
+                LiveSnapshot live = Gather(data);
+                Console.WriteLine(data.Status());
+                if (live.Observation == null || live.Forecast == null || live.Radar == null || live.Quotes.Length == 0) throw new InvalidOperationException("The live sources did not all answer.");
+                Directory.CreateDirectory(folder);
+                Sample[] frames = Fixture();
+                Sample last = frames[frames.Length - 1];
+                const string mix = "wx-now,wx-radar,wx-forecast,mk-1,wx-alerts,mk-board";
+                var stills = new[] { new { Id = 58, Name = "sky", Layout = DefaultLayout }, new { Id = 59, Name = "radar", Layout = DefaultLayout },
+                    new { Id = 60, Name = "forecast", Layout = DefaultLayout }, new { Id = 61, Name = "tape", Layout = DefaultLayout },
+                    new { Id = 62, Name = "board", Layout = DefaultLayout }, new { Id = 63, Name = "index", Layout = mix },
+                    new { Id = 64, Name = "noir", Layout = mix }, new { Id = 65, Name = "scroll", Layout = mix } };
+                foreach (var still in stills)
+                using (var frame = new Bitmap(1280, 480))
+                using (var g = Graphics.FromImage(frame))
+                {
+                    Paint(g, frame.Size, Parse(still.Layout), frames, Skins[still.Id], last.At, .3f, "VISIONRIGHT", live, true);
+                    frame.Save(Path.Combine(folder, "live-" + still.Name + ".png"), ImageFormat.Png);
+                }
+                string loopFolder = Path.Combine(folder, "loop");
+                Directory.CreateDirectory(loopFolder);
+                int count = live.Radar.Frames.Length + 1;
+                for (int i = 0; i < count; i++)
+                using (var frame = new Bitmap(1280, 480))
+                using (var g = Graphics.FromImage(frame))
+                {
+                    Paint(g, frame.Size, Parse(DefaultLayout), frames, Skins[59], last.At, i / (2f * count) + .001f, "VISIONRIGHT", live, true);
+                    frame.Save(Path.Combine(loopFolder, "radar-" + i.ToString("00", Inv) + ".png"), ImageFormat.Png);
+                }
+                LinkDeck deck = LinkDeck.Empty
+                    .SetStat(0, "", "wx-temp", Color.FromArgb(24, 52, 112)).SetStat(1, "", "wx-cond", Color.FromArgb(32, 64, 120))
+                    .SetStat(2, "", "wx-wind", Color.FromArgb(44, 76, 124)).SetStat(3, "", "wx-hilo", Color.FromArgb(58, 84, 120))
+                    .SetStat(4, "", "wx-radar", Color.FromArgb(20, 20, 20)).SetStat(5, "", "mk-1", Color.FromArgb(196, 255, 46))
+                    .SetStat(6, "", "mk-2", Color.FromArgb(228, 236, 220)).SetStat(7, "", "mk-4", Color.FromArgb(255, 120, 64))
+                    .Set(8, "NWS New York", "https://www.weather.gov/okx/", Color.FromArgb(24, 120, 96)).Set(9, "Yahoo Finance", "https://finance.yahoo.com/", Color.FromArgb(104, 52, 156));
+                using (var board = deck.Render(new TelemetryDashboard().DeckReadings(live), DeckCaptions(live), live))
+                    board.Save(Path.Combine(folder, "live-deck.png"), ImageFormat.Png);
+                Console.WriteLine("station {0} radar {1} frames, newest {2:u}", live.Observation.Station, live.Radar.Frames.Length, live.Radar.Updated);
             }
         }
 

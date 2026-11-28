@@ -19,7 +19,7 @@ namespace Visionright
             "Temperature, conditions and feels-like from the nearest National Weather Service station",
             "Next 24 hours of temperature and chance of rain from the National Weather Service",
             "Day and night outlook from the National Weather Service",
-            "Looping NOAA radar for the station nearest your place, or the one you choose",
+            "Looping NOAA radar for the site the National Weather Service assigns to your place, or the one you choose",
             "Active National Weather Service warnings, watches and advisories for your place",
             "Wind, gusts, humidity, pressure and visibility from the nearest weather station",
             "Yahoo Finance price and today's chart for the first watchlist symbol",
@@ -153,6 +153,12 @@ namespace Visionright
             return Double.IsNaN(kph) ? "--" : Math.Round(metric ? kph : kph / 1.609344).ToString("0", Inv);
         }
         private static string SpeedUnit(bool metric) { return metric ? "km/h" : "mph"; }
+        // "WSW 10 mph", or "3 mph" when the station reports no direction (calm or variable wind).
+        internal static string WindText(WxObservation o, bool metric)
+        {
+            if (Double.IsNaN(o.WindKph)) return "--";
+            return (Bearing(o.WindDeg) + " " + Speed(o.WindKph, metric) + " " + SpeedUnit(metric)).Trim();
+        }
         private static string TempUnit(bool metric) { return metric ? "\u00B0C" : "\u00B0F"; }
         private static readonly string[] Compass = { "N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW" };
         private static string Bearing(double degrees)

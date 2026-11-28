@@ -75,7 +75,7 @@ namespace Visionright
             library.SetValue(TelemetryDashboard.BlockCount + " blocks");
             liveHeading.SetValue("NWS weather  /  Yahoo markets");
             place.Cue = "ZIP, City ST, or 40.71,-74.01";
-            radar.Cue = "Blank = nearest, or KOKX / CONUS";
+            radar.Cue = "Blank = automatic, or KOKX / CONUS";
             watch.Cue = "^GSPC, AAPL, BTC-USD";
             units.SelectedIndex = 0;
             for (int i = 0; i < TelemetryDashboard.SectionNames.Length; i++)

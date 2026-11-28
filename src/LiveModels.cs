@@ -51,7 +51,7 @@ namespace Visionright
             return place;
         }
 
-        // A RIDGE site such as KOKX or a region such as CONUS or NORTHEAST. Blank (or "auto") means the station nearest the place.
+        // A RIDGE site such as KOKX or a region such as CONUS or NORTHEAST. Blank (or "auto") means the site the National Weather Service assigns to the place.
         internal static string CleanRadar(string text)
         {
             string station = (text ?? "").Trim().ToUpperInvariant();

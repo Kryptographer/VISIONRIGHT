@@ -79,7 +79,7 @@ US National Weather Service (public domain US Government information):
       Resolves a ZIP code or "City, ST" you typed to latitude and
       longitude through the redirect; coordinates you type are not sent.
   https://api.weather.gov/points/<lat>,<lon>
-      Grid, forecast links and nearest radar site for the place.
+      Grid, forecast links and the assigned radar site for the place.
   https://api.weather.gov/gridpoints/<office>/<x>,<y>/stations,
   .../forecast and .../forecast/hourly (links returned by the service,
   accepted only on api.weather.gov), and
