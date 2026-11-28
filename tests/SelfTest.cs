@@ -80,6 +80,7 @@ namespace Visionright
             DeckButtons();
             VideoSources();
             TelemetryTests.Run();
+            LiveTests.Run();
             var layout = new CaptureOptions { Mode = CaptureMode.Telemetry, DashboardLayout = "gpu,cpu", DashboardTheme = 17, DashboardMotion = false,
                 DashboardTitle = "Rig = Alpha 01" };
             var restoredDashboard = SettingsStore.Parse(SettingsStore.Format(layout), new CaptureOptions());

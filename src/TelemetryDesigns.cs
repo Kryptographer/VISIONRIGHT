@@ -21,6 +21,8 @@ namespace Visionright
             internal float Level, Peak;
             internal double Ceiling;
             internal List<PointF[]> Runs;
+            // Live blocks name their own scale; sensors format through their Channel.
+            internal Func<float, string> Scaler;
             internal string Tag { get { return Ordinal.ToString("00", Inv); } }
             internal string Full { get { return Unit.Length == 0 ? Value : Value + " " + Unit; } }
             internal string State { get { return Ready ? (High ? "HIGH" : "OK") : Warming ? "WARMING" : "OFFLINE"; } }
@@ -31,8 +33,10 @@ namespace Visionright
             internal Graphics G;
             internal Skin S;
             internal float W, H, Phase;
-            internal bool Tall, Live;
+            internal bool Tall, Live, Animated = true;
             internal Meter[] M;
+            internal int[] Codes;
+            internal LiveSnapshot Net = LiveSnapshot.Empty;
             internal string Title, Clock, Date;
             // A clock may follow civil time even when a telemetry sample is late or absent.
             internal DateTime Time;
@@ -44,10 +48,11 @@ namespace Visionright
         private static bool UsesWallClock(int id) { return (id >= 47 && id <= 49) || (id >= 54 && id <= 57); }
 
         private static void Compose(Graphics g, float w, float h, int[] channels, Sample last, Sample[] history, Skin skin,
-            float phase, string title, DateTime? localTime = null)
+            float phase, string title, DateTime? localTime = null, LiveSnapshot live = null, bool animated = true)
         {
+            live = live ?? LiveSnapshot.Empty;
             var scene = new Scene { G = g, S = skin, W = w, H = h, Phase = phase, Tall = h > w, Live = last != null,
-                Title = title, M = Meters(channels, last, history) };
+                Title = title, M = Meters(channels, last, history, live), Codes = channels, Net = live, Animated = animated };
             scene.Clock = last == null ? "--:--:--" : last.Clock.ToString("HH:mm:ss", Inv);
             scene.Date = last == null ? "NO SIGNAL" : last.Clock.ToString("ddd dd MMM", Inv).ToUpperInvariant();
             scene.Day = last == null ? 0 : last.Clock.DayOfYear;
@@ -102,15 +107,24 @@ namespace Visionright
                 case 55: ClockDiodeRail(scene); break;
                 case 56: ClockShutterCode(scene); break;
                 case 57: ClockEpochTile(scene); break;
+                case 58: LocoSky(scene); break;
+                case 59: RadarRoom(scene); break;
+                case 60: ForecastLedger(scene); break;
+                case 61: LocoTapeDesign(scene); break;
+                case 62: LedgerBoard(scene); break;
+                case 63: LocoIndex(scene); break;
+                case 64: LocoNoir(scene); break;
+                case 65: LocoScroll(scene); break;
                 default: throw new ArgumentOutOfRangeException("skin");
             }
         }
 
-        private static Meter[] Meters(int[] channels, Sample last, Sample[] history)
+        private static Meter[] Meters(int[] channels, Sample last, Sample[] history, LiveSnapshot live = null)
         {
             var meters = new Meter[channels.Length];
             for (int i = 0; i < channels.Length; i++)
             {
+                if (IsLive(channels[i])) { meters[i] = LiveMeter(channels[i], i + 1, live); continue; }
                 var c = (Channel)channels[i];
                 var m = new Meter { C = c, Ordinal = i + 1, Name = MetricNames[(int)c], Short = ShortNames[(int)c],
                     Runs = new List<PointF[]>() };
@@ -424,6 +438,7 @@ namespace Visionright
         private static string ScaleLabel(Meter m, float fraction)
         {
             if (fraction < 0) return "--";
+            if (m.Scaler != null) return m.Scaler(fraction);
             string value, unit;
             Format(m.C, fraction * m.Ceiling, out value, out unit);
             return unit.Length == 0 ? value : value + " " + unit;

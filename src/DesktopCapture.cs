@@ -15,6 +15,7 @@ namespace Visionright
         internal string Monitor;
         internal string MonitorKey = "", DashboardLayout = TelemetryDashboard.DefaultLayout, DashboardTitle = "";
         internal int DashboardTheme;
+        internal LiveSettings Live = LiveSettings.Default;
         internal bool DashboardMotion = true;
         internal string StandaloneKey = "";
         internal DeckPlacement DeckAnchor;

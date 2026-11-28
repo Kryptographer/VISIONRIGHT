@@ -57,11 +57,23 @@ namespace Visionright
         }
 
 #if TELEMETRY_TEST
+        // A blank or "-" argument means "not given" (PowerShell drops empty arguments).
+        private static string Option(string[] args, int index)
+        {
+            return args.Length > index && args[index].Length > 0 && args[index] != "-" ? args[index] : null;
+        }
+
+        [STAThread]
         private static void Main(string[] args)
         {
             Run();
             if (Array.IndexOf(args, "--stress") >= 0) TelemetryDashboard.CheckCadence();
             if (args.Length == 3 && args[0] == "--sheet") TelemetryDashboard.RenderSheet(args[1], Int32.Parse(args[2]));
+            if (args.Length >= 2 && args[0] == "--contact") TelemetryDashboard.RenderContact(args[1], Option(args, 2));
+            if (args.Length == 6 && args[0] == "--studio") TelemetryDashboard.RenderStudio(args[1], args[2], Int32.Parse(args[3]), args[4], Int32.Parse(args[5]));
+            if (args.Length == 4 && args[0] == "--live-real") TelemetryDashboard.RenderRealSheet(args[1], args[2], args[3]);
+            if (args.Length >= 2 && args[0] == "--live-sheet")
+                TelemetryDashboard.RenderLiveSheet(args[1], Option(args, 2), Option(args, 3), Option(args, 4), Option(args, 5));
             Console.WriteLine("Telemetry tests passed.");
         }
 #endif

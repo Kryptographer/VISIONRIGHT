@@ -26,7 +26,7 @@ namespace Visionright
         {
             BackColor = ConsoleStyle.Surface;
             Controls.AddRange(new Control[] { tileCaption, slot, nameCaption, name, kind, urlCaption, url, metric, colorCaption, hex, swatch, save, clear, open, help });
-            foreach (string sensor in TelemetryDashboard.MetricNames) metric.Add(sensor);
+            for (int index = 0; index < TelemetryDashboard.StatIds.Length; index++) metric.Add(TelemetryDashboard.StatPickerName(index));
             metric.SelectedIndex = 0;
             kind.SelectedIndex = 0;
             url.Cue = "https://example.com";
@@ -54,7 +54,7 @@ namespace Visionright
                 try
                 {
                     SetDeck(kind.SelectedIndex == 1
-                        ? Deck.SetStat(slot.SelectedIndex, name.Value, TelemetryDashboard.MetricIds[metric.SelectedIndex], color)
+                        ? Deck.SetStat(slot.SelectedIndex, name.Value, TelemetryDashboard.StatIds[metric.SelectedIndex], color)
                         : Deck.Set(slot.SelectedIndex, name.Value, url.Value, color));
                 }
                 catch (FormatException error) { help.Text = error.Message; return; }
@@ -85,9 +85,11 @@ namespace Visionright
             metric.Visible = stat; url.Visible = !stat;
             urlCaption.Text = stat ? "Live statistic" : "Web address";
             urlCaption.Invalidate();
-            name.Cue = stat ? TelemetryDashboard.MetricNames[metric.SelectedIndex] : "";
+            name.Cue = stat ? TelemetryDashboard.StatNames[metric.SelectedIndex] : "";
             open.Enabled = !stat && Deck[slot.SelectedIndex] != null && !Deck[slot.SelectedIndex].IsStat;
-            help.Text = stat ? "Uses local Windows counters. Leave the label blank to use the statistic's name."
+            bool live = stat && metric.SelectedIndex >= TelemetryDashboard.MetricIds.Length;
+            help.Text = live ? "Uses live National Weather Service or Yahoo Finance data. Set the place and watchlist under Telemetry > Live data. Leave the label blank to use the name."
+                : stat ? "Uses local Windows counters. Leave the label blank to use the statistic's name."
                 : "Press a saved link in the studio preview to open it in your browser.";
         }
 

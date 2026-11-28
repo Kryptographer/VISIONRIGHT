@@ -73,7 +73,7 @@ namespace Visionright
 
         internal LinkDeck SetStat(int index, string label, string metricId, Color fill)
         {
-            int metric = Array.IndexOf(TelemetryDashboard.MetricIds, metricId);
+            int metric = Array.IndexOf(TelemetryDashboard.StatIds, metricId);
             if (metric < 0) throw new FormatException("Choose a supported live statistic.");
             return SetTile(index, label, null, fill, metric);
         }
@@ -110,7 +110,9 @@ namespace Visionright
             return -1;
         }
 
-        internal Bitmap Render(string[] readings = null)
+        // `captions` are names that depend on settings (a quote tile's symbol); a blank entry falls back to the statistic's name.
+        // A live radar tile draws its picture from `live` once the radar has arrived; until then it shows its reading as text.
+        internal Bitmap Render(string[] readings = null, string[] captions = null, LiveSnapshot live = null)
         {
             var frame = new Bitmap(FrameCodec.Width, FrameCodec.Height, PixelFormat.Format24bppRgb);
             try
@@ -119,6 +121,7 @@ namespace Visionright
                 using (var label = new Font(ConsoleStyle.Display, 34, GraphicsUnit.Pixel))
                 using (var small = new Font(ConsoleStyle.Mono, 23, GraphicsUnit.Pixel))
                 using (var surface = new SolidBrush(Color.Black))
+                using (var plate = new SolidBrush(Color.FromArgb(200, 0, 0, 0)))
                 using (var border = new Pen(Color.FromArgb(85, 85, 85), 2))
                 using (var text = new StringFormat { Alignment = StringAlignment.Near, LineAlignment = StringAlignment.Center,
                     Trimming = StringTrimming.EllipsisCharacter })
@@ -132,13 +135,23 @@ namespace Visionright
                         Brush ink = tile == null ? Brushes.Gray : Ink(tile.Fill) == Color.White ? Brushes.White : Brushes.Black;
                         g.FillRectangle(surface, cell); g.DrawRectangle(border, cell);
                         bool stat = tile != null && tile.IsStat;
+                        bool picture = stat && live != null && live.Radar != null && tile.MetricIndex == TelemetryDashboard.MetricIds.Length + TelemetryDashboard.DeckRadarStat;
                         string tag = (i + 1).ToString("00", CultureInfo.InvariantCulture) + (stat ? " / STAT" : "");
+                        if (picture)
+                        {
+                            TelemetryDashboard.DeckRadar(g, cell, live);
+                            SizeF tagSize = g.MeasureString(tag, small);
+                            g.FillRectangle(plate, cell.X + 8, cell.Y + 8, tagSize.Width + 12, tagSize.Height + 8);
+                            g.DrawString(tag, small, Brushes.White, cell.X + 14, cell.Y + 12);
+                            continue;
+                        }
                         g.DrawString(tag, small, ink, cell.X + 14, cell.Y + 14);
                         Rectangle body = Rectangle.Inflate(cell, -16, -50);
                         if (stat)
                         {
-                            string caption = tile.Label.Length == 0 ? TelemetryDashboard.MetricNames[tile.MetricIndex] : tile.Label;
-                            string value = readings == null ? "Warming up" : readings[tile.MetricIndex];
+                            string named = captions != null && tile.MetricIndex < captions.Length ? captions[tile.MetricIndex] : null;
+                            string caption = tile.Label.Length != 0 ? tile.Label : !String.IsNullOrEmpty(named) ? named : TelemetryDashboard.StatNames[tile.MetricIndex];
+                            string value = readings == null || tile.MetricIndex >= readings.Length ? "Warming up" : readings[tile.MetricIndex];
                             g.DrawString(caption, small, ink, new Rectangle(body.X, body.Y, body.Width, 76), text);
                             g.DrawString(value, label, ink, new Rectangle(body.X, body.Y + 84, body.Width, 80), text);
                         }

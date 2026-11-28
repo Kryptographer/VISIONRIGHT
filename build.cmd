@@ -12,7 +12,7 @@ pushd "%~dp0" || exit /b 1
  /resource:licenses\Microsoft.Web.WebView2\NOTICE.txt,Visionright.licenses/Microsoft.Web.WebView2/NOTICE.txt ^
  /resource:src\Resources\PixelCartridges.png,Visionright.PixelCartridges.png /resource:src\Resources\VideoPlayer.html,Visionright.VideoPlayer.html ^
  /resource:src\Resources\VideoLocal.js,Visionright.VideoLocal.js /resource:src\Resources\VideoYouTube.js,Visionright.VideoYouTube.js ^
- /out:Visionright.exe src\*.cs src\Designs\*.cs tests\SelfTest.cs tests\TelemetryTests.cs
+ /out:Visionright.exe src\*.cs src\Designs\*.cs tests\SelfTest.cs tests\TelemetryTests.cs tests\LiveFixtures.cs tests\LiveTests.cs
 set "result=%errorlevel%"
 popd
 exit /b %result%

@@ -73,6 +73,10 @@ namespace Visionright
                 "DashboardTheme=" + options.DashboardTheme,
                 "DashboardMotion=" + (options.DashboardMotion ? 1 : 0),
                 "DashboardTitle=" + TelemetryDashboard.CleanTitle(options.DashboardTitle),
+                "LivePlace=" + options.Live.Place,
+                "LiveRadar=" + options.Live.Radar,
+                "LiveUnits=" + (options.Live.Metric ? "metric" : "us"),
+                "LiveWatchlist=" + options.Live.WatchlistText,
                 "Mode=" + (int)options.Mode,
                 "VideoKind=" + (clip == null ? "" : clip.IsYouTube ? "youtube" : "file"),
                 "VideoSource=" + (clip == null ? "" : clip.Input),
@@ -109,7 +113,7 @@ namespace Visionright
                 if (tile == null) continue;
                 string key = "Deck" + (i + 1).ToString(CultureInfo.InvariantCulture);
                 lines.Add(key + "Label=" + tile.Label);
-                lines.Add(tile.IsStat ? key + "Metric=" + TelemetryDashboard.MetricIds[tile.MetricIndex] : key + "Url=" + tile.Url.AbsoluteUri);
+                lines.Add(tile.IsStat ? key + "Metric=" + TelemetryDashboard.StatIds[tile.MetricIndex] : key + "Url=" + tile.Url.AbsoluteUri);
                 lines.Add(key + "Color=" + LinkDeck.Hex(tile.Fill));
             }
             return lines.ToArray();
@@ -130,6 +134,14 @@ namespace Visionright
             if (values.TryGetValue("MonitorKey", out text)) options.MonitorKey = text;
             if (values.TryGetValue("Dashboard", out text) && TelemetryDashboard.ValidLayout(text)) options.DashboardLayout = text;
             if (values.TryGetValue("DashboardTitle", out text) && TelemetryDashboard.ValidTitle(text)) options.DashboardTitle = text;
+            string place = defaults.Live.Place, radar = defaults.Live.Radar;
+            bool useMetric = defaults.Live.Metric;
+            string[] symbols = defaults.Live.Watchlist;
+            if (values.TryGetValue("LivePlace", out text) && text.Length <= LiveSettings.PlaceLimit) place = text;
+            if (values.TryGetValue("LiveRadar", out text) && (text.Length == 0 || LiveSettings.CleanRadar(text).Length > 0)) radar = text;
+            if (values.TryGetValue("LiveUnits", out text) && (text == "us" || text == "metric")) useMetric = text == "metric";
+            if (values.TryGetValue("LiveWatchlist", out text)) symbols = LiveSettings.SplitSymbols(text);
+            options.Live = new LiveSettings(place, radar, useMetric, symbols);
             int number;
             if (Integer(values, "DashboardTheme", 0, TelemetryDashboard.ThemeNames.Length - 1, out number)) options.DashboardTheme = number;
             if (Integer(values, "DashboardMotion", 0, 1, out number)) options.DashboardMotion = number == 1;

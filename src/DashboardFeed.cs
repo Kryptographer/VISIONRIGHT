@@ -13,22 +13,28 @@ namespace Visionright
         private const double FailureGraceSeconds = 2;
         private readonly object gate = new object();
         private readonly AutoResetEvent wake = new AutoResetEvent(false);
+        private readonly LiveData net = new LiveData();
         private Thread thread;
         private string layout, error, title = "";
         private LinkDeck deck;
+        private LiveSettings network = LiveSettings.Default;
         private int rotation, theme, generation;
         private bool motion;
         private long revision;
         private bool closing;
         private Bitmap latest;
 
-        internal void Configure(string next, int angle, int design, bool animate, string name, LinkDeck nextDeck)
+        internal void Configure(string next, int angle, int design, bool animate, string name, LinkDeck nextDeck, LiveSettings live = null)
         {
             name = TelemetryDashboard.CleanTitle(name);
+            live = live ?? LiveSettings.Default;
             lock (gate)
             {
-                if (closing || (deck == nextDeck && layout == next && (next == null || (rotation == angle && theme == design && motion == animate && title == name)))) return;
+                if (closing || (deck == nextDeck && network.Same(live) && layout == next &&
+                    (next == null || (rotation == angle && theme == design && motion == animate && title == name)))) return;
                 deck = nextDeck;
+                network = live;
+                net.Configure(live);
                 layout = next; rotation = angle; theme = design; motion = animate; title = name; generation++; error = null;
                 if (latest != null) { latest.Dispose(); latest = null; }
                 if (thread == null)
@@ -39,6 +45,9 @@ namespace Visionright
                 wake.Set();
             }
         }
+
+        // What the live sources are doing, for the studio's Live data note.
+        internal string LiveStatus() { return net.Status(); }
 
         internal Bitmap Copy(string wanted, int angle, ref long seen, LinkDeck wantedDeck = null)
         {
@@ -77,12 +86,14 @@ namespace Visionright
                     try
                     {
                         if (sampler == null) sampler = new TelemetryDashboard();
-                        if (currentDeck != null) frame = currentDeck.Render(sampler.DeckReadings());
+                        net.Want(currentDeck != null ? TelemetryDashboard.DeckNeeds(currentDeck) : TelemetryDashboard.NeedsOf(current, design));
+                        LiveSnapshot snapshot = net.Current;
+                        if (currentDeck != null) frame = currentDeck.Render(sampler.DeckReadings(snapshot), TelemetryDashboard.DeckCaptions(snapshot), snapshot);
                         else
                         {
                             Size size = DesktopCapture.Canvas(angle);
                             frame = new Bitmap(size.Width, size.Height, PixelFormat.Format24bppRgb);
-                            using (Graphics g = Graphics.FromImage(frame)) sampler.Draw(g, size, current, design, animate, name);
+                            using (Graphics g = Graphics.FromImage(frame)) sampler.Draw(g, size, current, design, animate, name, snapshot);
                             FrameRenderer.Rotate(frame, angle);
                         }
                         lock (gate)
@@ -113,6 +124,7 @@ namespace Visionright
         {
             lock (gate) { closing = true; wake.Set(); }
             if (thread != null) thread.Join();
+            net.Dispose();
             if (latest != null) latest.Dispose();
             wake.Dispose();
         }

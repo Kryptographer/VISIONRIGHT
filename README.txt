@@ -29,6 +29,46 @@ adding bars if necessary. Fill crops the edges to fill the panel.
 Signal controls frame rate (1-30 FPS), JPEG quality and rotation where
 available. Actual throughput depends on content, hardware and USB.
 Telemetry uses local Windows counters. A missing reading is not zero.
+Live weather, radar and market blocks and designs are described below.
+
+Live weather, radar and markets
+-------------------------------
+Telemetry can also show weather, a looping radar and market prices.
+Open Telemetry and pick a design from "Weather and radar (NWS)",
+"Markets (Yahoo)" or "Mix and match (live)", or add live blocks to the
+panel: Weather now, Hourly outlook, 7-day forecast, Live radar, Weather
+alerts, Wind and air, Quote 1 to 6 and Watchlist board. Up to six blocks
+of any kind (PC and live) can share one layout. Locomotive Index, Noir
+and Scroll draw every block natively. The weather and market designs
+lay out their own panels; the blocks you add scroll along their tape.
+Every older design shows a live block as a value with a trace.
+
+Under "Live data" set:
+  Weather place   A ZIP code, "City, ST", or latitude,longitude such as
+                  40.71,-74.01. US places only. Nothing is looked up
+                  until you enter one.
+  Radar site      Optional. A NOAA radar site such as KOKX, or a region
+                  such as CONUS or NORTHEAST. Blank uses the site nearest
+                  your place.
+  Market watchlist  Up to six Yahoo Finance symbols separated by commas,
+                  for example ^GSPC, AAPL, BTC-USD, EURUSD=X. Quote 1 to
+                  6 follow this order.
+  Units           US (F, mph) or metric (C, km/h).
+The note under the fields says what is loading, live, stale or offline.
+OFFLINE means the source has not answered yet; STALE means the last good
+data is more than three refreshes old. A failing source never blanks the
+rest of the dashboard.
+
+Weather data come from the US National Weather Service (api.weather.gov)
+and radar images from NOAA's RIDGE service (radar.weather.gov). Market
+data come from Yahoo Finance's public chart endpoint, which is unofficial
+and may change, be delayed or limit requests. Markets are not financial
+advice. Refresh times: observations and radar every 5 minutes, forecasts
+every 30, alerts every 2, quotes every 30 seconds while a market is open
+(3 minutes when closed). A source that errors is retried with longer
+and longer pauses. Deck tiles can show a live temperature, conditions,
+wind, high and low, rain chance, alert, quote or a looping radar picture
+the same way.
 
 For an independent desktop
 --------------------------
@@ -63,8 +103,12 @@ Choose Deck to see ten tiles. Click an empty tile or choose its number
 under Tile to edit. Select Web link for a label and an http:// or https://
 address, or Live stat for a local Windows counter. Live stat offers GPU
 load, dedicated GPU memory, CPU load, RAM, disk and network throughput,
-committed memory and process count. Leave a stat's label blank to use
-its metric name, or give it your own label.
+committed memory and process count. It also offers weather (temperature,
+conditions, wind, high and low, rain chance, alert, and a looping live radar
+picture) and Yahoo quotes 1 to
+6 from the place and watchlist set under Telemetry > Live data; those
+reach the internet as described under Privacy. Leave a stat's label blank
+to use its metric name (a quote shows its symbol), or give it your own label.
 Choose a tile color or type a six-digit hex value (for example #2468AC),
 then select Save tile. Text switches to black or white for contrast.
 Press a saved link in the studio preview to open it in your default
@@ -119,13 +163,29 @@ Privacy and support
 Selected desktop pixels are sent to the connected panel. The studio
 does not upload screenshots, local video files or sensor readings.
 Selecting YouTube connects the official embedded player to YouTube.
+Weather, radar and market blocks and designs connect to public services
+over HTTPS, and only while one is on the panel (in the studio preview,
+on a stream or on the Deck monitor). Nothing is sent when none is shown;
+the default design makes no network request. The services see your IP
+address and a Visionright user agent, and are sent only what they need:
+  api.weather.gov and forecast.weather.gov (US National Weather Service)
+    your place as typed (a ZIP code or city for forecast.weather.gov)
+    and its latitude and longitude;
+  radar.weather.gov (NOAA) the radar site name;
+  query1.finance.yahoo.com (Yahoo Finance) your watchlist symbols.
+No account, key or cookie is used or stored. The place, radar site,
+units and watchlist are saved in settings.ini. Weather and market
+designs may show that location and those symbols on the panel, so set
+them with care before publicly displaying it.
 The app reads the local computer name for its default display title.
 Set a custom title before publicly displaying the panel if preferred.
 
 Local preferences and status live under %LOCALAPPDATA%\Visionright:
   settings.ini       Can contain display identities, the chosen title,
-                     local video path or YouTube link, loop points, and
-                     deck labels and URLs. Avoid saving secret links.
+                     local video path or YouTube link, loop points,
+                     deck labels and URLs, and your weather place,
+                     radar site and market watchlist. Avoid saving
+                     secret links.
   status.txt         Mode, state, build ID, counters and timestamp.
   VideoWebView2\     WebView2's local application data.
   SdkCache\          On first Video use, the app extracts its embedded

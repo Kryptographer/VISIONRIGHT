@@ -76,9 +76,24 @@ In **Deck**, select any tile and choose **Web link** or **Live stat**. For a sta
 
 Visionright uses an already extended Deck where Windows placed it. When attaching one, it restores the last usable edge; on first use it prefers a free spot below the main display. If that space is occupied, it finds another reachable edge without moving your other monitors. To choose another spot, move the Deck in **Windows Settings → System → Display** while it is open. [Setup and troubleshooting](README.txt).
 
+## Live weather, radar and markets
+
+**Telemetry can now show the sky and the market, not only your PC.** The new *Weather and radar (NWS)*, *Markets (Yahoo)* and *Mix and match (live)* design sections draw large, editorial, Locomotive-inspired type with live data:
+
+[![Four live designs: Locomotive Sky, Radar Room, Locomotive Tape and Locomotive Index showing temperature, forecast, NOAA radar, market quotes and a watchlist.](docs/media/live-designs.jpg)](docs/media/live-designs.jpg)
+
+The preview above is rendered by the app's own native renderer from frozen sample responses and one NOAA radar capture; it is not a live view of anyone's location.
+
+- **Weather and radar** use the free [National Weather Service API](https://www.weather.gov/documentation/services-web-api) (no key): current conditions from the nearest station, the 7-day outlook, the next 24 hours, active warnings and watches, and wind and air. **Live radar** loops NOAA's [RIDGE](https://radar.weather.gov/) image for the station nearest your place (or the one you choose) on the panel.
+- **Markets** use Yahoo Finance's public chart data (no key): price, change, session state and today's trace for up to six symbols such as `^GSPC`, `AAPL` or `BTC-USD`.
+- **Mix and match.** In **Telemetry → Panel blocks**, *Block library* now offers *Weather now*, *Hourly outlook*, *7-day forecast*, *Live radar*, *Weather alerts*, *Wind and air*, *Quote 1–6* and a *Watchlist board* beside the PC sensors. Any six can share a layout. The *Locomotive Index*, *Noir* and *Scroll* designs draw each block natively; every older design shows a live block as a value and trace like a sensor. Deck tiles can also show a live temperature, conditions, wind, alert, quote or a looping radar picture.
+- **Set it up.** Under **Live data**, enter a **Weather place** (ZIP code, `City, ST`, or `latitude,longitude`), an optional **Radar site** (`KOKX`, or a region such as `CONUS`; blank picks the nearest) and your **Market watchlist**, and choose US or metric units. The note beneath shows what is loading, live, stale or offline. Nothing is looked up until a live design or block is on the panel.
+
+The weather service covers US places only. Yahoo's endpoint is unofficial and can change or limit requests; a source that fails shows **OFFLINE** or **STALE** instead of blanking the dashboard. Market data may be delayed and is not financial advice. Data come from public services over HTTPS; see [privacy](README.txt) and [credits](THIRD-PARTY-NOTICES.md).
+
 ## Build it yourself
 
-Run `build.bat` from this checkout, or extract the [rc.8 source ZIP](https://github.com/Kryptographer/VISIONRIGHT/releases/download/v1.0.0-rc.8/Visionright-1.0.0-rc.8-source.zip) and run it there to build the published release. `build.cmd` compiles the EXE offline using the 64-bit .NET Framework C# compiler and the pinned WebView2 SDK inputs. `build.bat` also copies just the EXE to a temporary directory and runs its self-test, including studio initialization. No USB panel, administrator session, NuGet restore or cloud credentials are required.
+Run `build.bat` from this checkout, or extract the [rc.8 source ZIP](https://github.com/Kryptographer/VISIONRIGHT/releases/download/v1.0.0-rc.8/Visionright-1.0.0-rc.8-source.zip) and run it there to build the published release. `build.cmd` compiles the EXE offline using the 64-bit .NET Framework C# compiler and the pinned WebView2 SDK inputs. `build.bat` also copies just the EXE to a temporary directory and runs its self-test, including studio initialization. The self-test uses frozen weather and market responses, so it makes no network calls. No USB panel, administrator session, NuGet restore or cloud credentials are required.
 
 To check actual Video playback with an installed, current Microsoft Edge WebView2 Runtime, run `Visionright.exe --video-self-test docs\media\panel-tour.mp4 video-check-data` from the extracted source after building. This checks for changing, muted, decoded panel frames without opening USB; it uses a new disposable data folder. Delete `video-check-data` after the command exits. Neither the browser runtime nor .NET Framework is bundled or installed by Visionright.
 

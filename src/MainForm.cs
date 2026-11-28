@@ -307,6 +307,7 @@ namespace Visionright
                 dashboardEditor.LoadLayout(options.DashboardLayout);
                 dashboardEditor.Theme = options.DashboardTheme; dashboardEditor.Motion = options.DashboardMotion;
                 dashboardEditor.TitleValue = options.DashboardTitle;
+                dashboardEditor.LiveValue = options.Live;
                 lastMode = CurrentMode;
                 customScale = options.ZoneScale;
                 area.SelectedIndex = Array.IndexOf(SettingsStore.Scales, customScale);
@@ -364,6 +365,7 @@ namespace Visionright
             options.DashboardTheme = dashboardEditor.Theme;
             options.DashboardMotion = dashboardEditor.Motion;
             options.DashboardTitle = dashboardEditor.TitleValue;
+            options.Live = dashboardEditor.LiveValue;
             options.StandaloneKey = standaloneKey;
             options.Mode = CurrentMode;
             options.Video = savedVideo;
@@ -525,7 +527,7 @@ namespace Visionright
             var liveDeck = needed && CurrentMode == CaptureMode.Deck && deckEditor.Deck.HasStats ? deckEditor.Deck : null;
             dashboard.Configure(telemetryMode ? dashboardEditor.LayoutValue : null,
                 telemetryMode ? SettingsStore.Rotations[Math.Max(0, rotation.SelectedIndex)] : 0,
-                dashboardEditor.Theme, telemetryMode && dashboardEditor.Motion, dashboardEditor.TitleValue, liveDeck);
+                dashboardEditor.Theme, telemetryMode && dashboardEditor.Motion, dashboardEditor.TitleValue, liveDeck, dashboardEditor.LiveValue);
         }
 
         protected override void OnMove(EventArgs e)
@@ -1618,6 +1620,7 @@ namespace Visionright
             }
             UpdateFeedPreview();
             bool second = ++statusTicks % (1000 / timer.Interval) == 0, busy = worker.IsBusy;
+            if (second && CurrentMode == CaptureMode.Telemetry && dashboardEditor.Visible) dashboardEditor.SetLiveStatus(dashboard.LiveStatus());
             if (second && busy) UpdateRates();
             if (notice != null && DateTime.UtcNow < noticeUntil) status.Message = notice;
             else

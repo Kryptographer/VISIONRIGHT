@@ -39,19 +39,17 @@ namespace Visionright
 
         private static int[] Parse(string layout)
         {
-            if (String.IsNullOrEmpty(layout) || layout.Length > 80) return null;
+            if (String.IsNullOrEmpty(layout) || layout.Length > 96) return null;
             string[] ids = layout.Split(',');
-            if (ids.Length > 6) return null;
-            int[] channels = new int[ids.Length];
-            int seen = 0;
+            if (ids.Length > MaxBlocks) return null;
+            int[] blocks = new int[ids.Length];
             for (int i = 0; i < ids.Length; i++)
             {
-                int k = Array.IndexOf(MetricIds, ids[i]);
-                if (k < 0 || (seen & (1 << k)) != 0) return null;
-                channels[i] = k;
-                seen |= 1 << k;
+                int k = BlockCode(ids[i]);
+                if (k < 0 || Array.IndexOf(blocks, k, 0, i) >= 0) return null;
+                blocks[i] = k;
             }
-            return channels;
+            return blocks;
         }
 
         internal static bool ValidLayout(string layout) { return Parse(layout) != null; }
@@ -392,8 +390,26 @@ namespace Visionright
 
         internal string[] DeckReadings()
         {
+            return DeckReadings((LiveSnapshot)null);
+        }
+
+        // One reading per deck stat: the PC counters first, then any weather and market stats.
+        internal string[] DeckReadings(LiveSnapshot live)
+        {
             Sample[] history = GetTrail();
-            return DeckReadings(history.Length == 0 ? null : history[history.Length - 1], Seconds());
+            string[] pc = DeckReadings(history.Length == 0 ? null : history[history.Length - 1], Seconds());
+            var all = new string[StatIds.Length];
+            pc.CopyTo(all, 0);
+            for (int i = 0; i < DeckLiveIds.Length; i++) all[MetricIds.Length + i] = DeckLiveReading(i, live);
+            return all;
+        }
+
+        // Captions that depend on settings, such as a quote tile's symbol; blank entries use the stat name.
+        internal static string[] DeckCaptions(LiveSnapshot live)
+        {
+            var captions = new string[StatIds.Length];
+            for (int i = 0; i < DeckLiveIds.Length; i++) captions[MetricIds.Length + i] = DeckLiveCaption(i, live);
+            return captions;
         }
 
         private static string[] DeckReadings(Sample latest, double now)
@@ -425,13 +441,18 @@ namespace Visionright
         }
         internal void Draw(Graphics graphics, Size canvas, string layout, int theme, bool motion, string title)
         {
+            Draw(graphics, canvas, layout, theme, motion, title, null);
+        }
+        // `live` is the latest weather and market snapshot; null draws live widgets in their waiting state.
+        internal void Draw(Graphics graphics, Size canvas, string layout, int theme, bool motion, string title, LiveSnapshot live)
+        {
             if (graphics == null) throw new ArgumentNullException("graphics");
             if (canvas.Width <= 0 || canvas.Height <= 0) return;
             Sample[] history = GetTrail();
             int[] channels = Parse(layout) ?? Parse(DefaultLayout);
             Skin skin = Skins[theme >= 0 && theme < Skins.Length ? theme : 0];
             double now = Seconds();
-            Paint(graphics, canvas, channels, history, skin, now, motion ? (float)((now % 12) / 12) : .25f, DisplayTitle(title));
+            Paint(graphics, canvas, channels, history, skin, now, motion ? (float)((now % 12) / 12) : .25f, DisplayTitle(title), live, motion);
         }
 
         internal const int TitleLimit = 32;
@@ -466,7 +487,7 @@ namespace Visionright
         }
 
         private static void Paint(Graphics graphics, Size canvas, int[] channels, Sample[] history, Skin skin, double now, float phase,
-            string title)
+            string title, LiveSnapshot live = null, bool animated = true)
         {
             GraphicsState state = graphics.Save();
             try
@@ -482,10 +503,11 @@ namespace Visionright
                 if (last != null && now - last.At > 5) last = null;
                 if (skin.Id >= FirstComposition)
                 {
-                    Compose(graphics, w, h, channels, last, history, skin, phase, title);
+                    Compose(graphics, w, h, channels, last, history, skin, phase, title, null, live, animated);
                     return;
                 }
                 const float margin = 18, gap = 10, top = 73, bottom = 32;
+                bool mixed = Array.Exists(channels, IsLive);
                 Header(graphics, w, channels.Length, last, skin, phase, title);
                 int columns = w < 680 ? 1 : channels.Length <= 2 ? channels.Length : channels.Length == 4 ? 2 : 3;
                 if (columns == 1 && h < 760 && channels.Length >= 4) columns = 2;
@@ -495,11 +517,12 @@ namespace Visionright
                 {
                     int row = i / columns, col = i % columns, n = Math.Min(columns, channels.Length - row * columns);
                     float rw = (w - 2 * margin - gap * (n - 1)) / n;
-                    Tile(graphics, new RectangleF(margin + col * (rw + gap), top + row * (rh + gap), rw, rh),
-                        (Channel)channels[i], i + 1, last, history, skin, phase);
+                    var cell = new RectangleF(margin + col * (rw + gap), top + row * (rh + gap), rw, rh);
+                    if (IsLive(channels[i])) LiveTile(graphics, cell, LiveMeter(channels[i], i + 1, live), skin, phase);
+                    else Tile(graphics, cell, (Channel)channels[i], i + 1, last, history, skin, phase);
                 }
-                Text(graphics, "VISIONRIGHT   /   LOCAL INSTRUMENTS", margin, h - 23, 11, skin.Label, false, true);
-                RightText(graphics, "60 s  /  HISTORY", w - margin, h - 23, 11, skin.Label);
+                Text(graphics, mixed ? "VISIONRIGHT   /   LOCAL + LIVE DATA" : "VISIONRIGHT   /   LOCAL INSTRUMENTS", margin, h - 23, 11, skin.Label, false, true);
+                RightText(graphics, mixed ? "LIVE  /  TRACE" : "60 s  /  HISTORY", w - margin, h - 23, 11, skin.Label);
             }
             finally { graphics.Restore(state); }
         }

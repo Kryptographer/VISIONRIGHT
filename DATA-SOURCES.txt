@@ -66,3 +66,43 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+Live data at run time (nothing below is bundled)
+------------------------------------------------
+Weather, radar and market blocks and designs request public data over
+HTTPS only while one is shown. Requests carry no account, key or cookie.
+They identify the app with a Visionright user agent, as the National
+Weather Service asks every client to do, and disclose your IP address.
+
+US National Weather Service (public domain US Government information):
+  https://forecast.weather.gov/zipcity.php?inputstring=<place>
+      Resolves a ZIP code or "City, ST" you typed to latitude and
+      longitude through the redirect; coordinates you type are not sent.
+  https://api.weather.gov/points/<lat>,<lon>
+      Grid, forecast links and nearest radar site for the place.
+  https://api.weather.gov/gridpoints/<office>/<x>,<y>/stations,
+  .../forecast and .../forecast/hourly (links returned by the service,
+  accepted only on api.weather.gov), and
+  https://api.weather.gov/stations/<id>/observations/latest
+      Observed conditions, the daily outlook and the next 24 hours.
+  https://api.weather.gov/alerts/active?point=<lat>,<lon>
+      Active warnings and watches for the place.
+NOAA RIDGE radar (public domain):
+  https://radar.weather.gov/ridge/standard/<SITE>_loop.gif
+      The animated reflectivity loop for one radar site (about 1 MB,
+      refreshed at most every 5 minutes with a conditional request).
+      The banner and colour-scale strips of the picture are not shown.
+Yahoo Finance (property of Yahoo and its data providers; unofficial):
+  https://query1.finance.yahoo.com/v8/finance/chart/<symbol>?range=1d&interval=5m
+      Price, previous close, day range, volume, session times and a
+      one-day trace for each watchlist symbol. Data may be delayed.
+
+Refresh intervals: observations and radar 5 minutes, forecasts 30
+minutes, alerts 2 minutes, quotes 30 seconds while the market is open
+and 3 minutes otherwise. Failures back off from 30 or 60 seconds up to 5
+minutes (at least 2 minutes after a rate limit, 15 minutes for a symbol
+Yahoo does not know), and a source that has
+not answered for three intervals is shown as stale. Nothing is written
+to disk except the settings you entered (place, radar site, units and
+watchlist). The self-test uses frozen, hand-built responses shaped like
+these services' replies and makes no network request.
