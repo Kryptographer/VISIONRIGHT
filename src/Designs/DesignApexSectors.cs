@@ -80,7 +80,8 @@ namespace Visionright
             CircuitMap(sc, new RectangleF(20, 124, split - 40, deck - 260));
             Meter lead = sc.M[0];
             FittedLabel(g, "CHANNEL 01   /   " + lead.Name.ToUpperInvariant(), new RectangleF(22, deck - 129, split - 40, 24), 16, s.Label, "Consolas", FontStyle.Bold);
-            FittedLabel(g, ReadingLabel(lead), new RectangleF(16, deck - 105, split * .55f - 16, 80), 78, s.Secondary, Condensed, FontStyle.Bold | FontStyle.Italic);
+            Readout(g, lead, new RectangleF(20, deck - 103, split * .55f - 22, 80), 94, s.Secondary, s.Ink, Condensed,
+                StringAlignment.Near, FontStyle.Bold | FontStyle.Italic);
             var history = new RectangleF(split * .57f, deck - 88, split * .39f, 47);
             PointF head;
             Spark(g, lead, history, s.Secondary, 2, Fade(s.Secondary, 26), out head);
@@ -91,13 +92,14 @@ namespace Visionright
             FittedLabel(g, sc.Live ? sc.Clock : "NO SIGNAL", new RectangleF(x0 + width * .62f, top, width * .38f - 12, 48),
                 18, s.Background, "Consolas", FontStyle.Bold, StringAlignment.Far);
             string[] headers = { "S1", "S2", "S3", "NOW" };
-            float nameW = width * .255f, col = (width - nameW) / 4;
+            float nameW = width * .19f, col = (width - nameW) / 4.4f;
             for (int j = 0; j < 4; j++)
             {
                 float x = x0 + nameW + j * col;
-                FittedLabel(g, headers[j], new RectangleF(x, top + 50, col, 28), 17, j < 3 ? SectorColors[j] : s.Ink,
+                float span = j == 3 ? col * 1.4f : col;
+                FittedLabel(g, headers[j], new RectangleF(x, top + 50, span, 28), 19, j < 3 ? SectorColors[j] : s.Ink,
                     "Consolas", FontStyle.Bold, StringAlignment.Center);
-                Fill(g, new RectangleF(x + 2, top + 79, col - 4, 3), j < 3 ? SectorColors[j] : s.Ink);
+                Fill(g, new RectangleF(x + 2, top + 79, span - 4, 3), j < 3 ? SectorColors[j] : s.Ink);
             }
             RectangleF[] rows = Cells(RectangleF.FromLTRB(x0, top + 88, w - 16, h - 54), sc.Count, 1, 3);
             for (int i = 0; i < rows.Length; i++)
@@ -105,12 +107,19 @@ namespace Visionright
                 Meter m = sc.M[i]; RectangleF r = rows[i]; float[] means = SectorMeans(m);
                 Fill(g, r, i % 2 == 0 ? s.Panel : Hex(0x191C29));
                 FittedLabel(g, m.Short, new RectangleF(x0 + 6, r.Y, nameW - 10, r.Height), 22, s.Ink, Condensed, FontStyle.Bold);
-                for (int j = 0; j < 4; j++)
-                    FittedLabel(g, j < 3 ? ScaleLabel(m, means[j]) : ReadingLabel(m),
-                        new RectangleF(x0 + nameW + j * col + 2, r.Y, col - 4, r.Height), j < 3 ? 17 : 23,
-                        j < 3 ? s.Label : m.Ready ? s.Ink : s.Label, "Consolas", FontStyle.Bold, StringAlignment.Center);
+                for (int j = 0; j < 3; j++)
+                {
+                    float x = x0 + nameW + j * col + 3;
+                    FittedLabel(g, ScaleLabel(m, means[j]), new RectangleF(x, r.Y, col - 6, r.Height - 6), 23,
+                        s.Ink, Condensed, FontStyle.Bold, StringAlignment.Center);
+                    if (means[j] >= 0) Fill(g, new RectangleF(x, r.Bottom - 7, (col - 6) * means[j], 4), SectorColors[j]);
+                }
+                var now = new RectangleF(x0 + nameW + 3 * col, r.Y, col * 1.4f, r.Height);
+                Fill(g, now, m.High ? s.Primary : s.Secondary);
+                Readout(g, m, RectangleF.Inflate(now, -5, -4), 40, s.Background, s.Background, Condensed, StringAlignment.Center);
             }
-            FittedLabel(g, "60 S HISTORY    /    3 x 20 S SAMPLE MEANS", new RectangleF(x0, h - 43, width, 33), 15, s.Label, "Consolas", FontStyle.Regular);
+            string window = Array.Exists(sc.Codes, IsLive) ? "TRACE    /    3 SECTOR MEANS" : "60 S HISTORY    /    3 x 20 S SAMPLE MEANS";
+            FittedLabel(g, window, new RectangleF(x0, h - 43, width, 33), 17, s.Label, "Consolas", FontStyle.Bold);
         }
     }
 }

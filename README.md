@@ -2,11 +2,29 @@
 
 Put a music player, a clock, live weather and radar, market quotes, or a muted video on the little screen in your PC. Visionright works with the **Thermalright Trofeo Vision 6.86-inch USB LCD (1280 × 480)**. You don't need to change the screen's built-in software.
 
-[![Download standalone Visionright.exe for Windows x64](docs/media/download-windows.svg)](https://github.com/Kryptographer/VISIONRIGHT/releases/download/v1.0.0-rc.10/Visionright.exe)
+[![Download standalone Visionright.exe for Windows x64](docs/media/download-windows.svg)](https://github.com/Kryptographer/VISIONRIGHT/releases/download/v1.0.0-rc.11/Visionright.exe)
 
-**The EXE runs on its own.** No ZIP or adjacent DLLs are needed. If an older copy is running, right-click its tray icon and choose **Exit Visionright** first. After launching the new EXE, double-click the red tray icon to open the studio. The [portable Windows ZIP](https://github.com/Kryptographer/VISIONRIGHT/releases/download/v1.0.0-rc.10/Visionright-1.0.0-rc.10-win-x64.zip) contains the same EXE plus the guide and notices.
+**The EXE runs on its own.** No ZIP or adjacent DLLs are needed. If an older copy is running, right-click its tray icon and choose **Exit Visionright** first. After launching the new EXE, double-click the red tray icon to open the studio. The [portable Windows ZIP](https://github.com/Kryptographer/VISIONRIGHT/releases/download/v1.0.0-rc.11/Visionright-1.0.0-rc.11-win-x64.zip) contains the same EXE plus the guide and notices.
 
-[Release notes](https://github.com/Kryptographer/VISIONRIGHT/releases/tag/v1.0.0-rc.10) · [SHA-256 checksums](https://github.com/Kryptographer/VISIONRIGHT/releases/download/v1.0.0-rc.10/SHA256SUMS.txt) · [See the app](#inside-the-windows-app) · [Live weather and markets](#live-weather-radar-and-markets) · [Check your screen](#is-this-my-screen)
+[Release notes](https://github.com/Kryptographer/VISIONRIGHT/releases/tag/v1.0.0-rc.11) · [SHA-256 checksums](https://github.com/Kryptographer/VISIONRIGHT/releases/download/v1.0.0-rc.11/SHA256SUMS.txt) · [See the app](#inside-the-windows-app) · [Live weather and markets](#live-weather-radar-and-markets) · [Check your screen](#is-this-my-screen)
+
+## Bold and clear
+
+In **Telemetry → Dashboard design**, choose **Bold and clear** in the section picker. The three new designs in rc.11 use the same blocks as your existing dashboard. Your saved design and block order stay in place until you change them.
+
+[![Color Press with six oversized readings, contrasting units and a HIGH label on GPU load.](docs/media/color-press.png)](docs/media/color-press.png)
+
+**Color Press** gives each reading its own solid color and large type. The thin mark on a PC sensor's bar shows its peak over the last minute.
+
+| [![Front Row prioritizes CPU load and its history next to five other readings.](docs/media/front-row.png)](docs/media/front-row.png) | [![Beacon uses blue and orange arcs on white with the current values centered inside.](docs/media/beacon.png)](docs/media/beacon.png) |
+|---|---|
+| **Front Row** puts the first block and its trace in the spotlight. Select a block under **Panel blocks** and use **Earlier** to move it to the front. | **Beacon** puts the number inside a daylight dial. In portrait, the extra room below the dials shows status and history. |
+
+[See the three portrait layouts](docs/media/bold-portrait.png) · [How to choose blocks and read the meters](README.txt)
+
+All **66 existing designs** have also been reworked for the 1280 × 480 and 480 × 1280 views. The examples below show Neon drift, Equalizer, Flip clock, Frogwater Farm, Island Relay and Forecast Ledger. These previews use fixed sample data, not current readings or alerts.
+
+[![A large lead reading with neon traces, six LED meters, a split-flap clock and calendar, a pixel farm, an island with signal buoys and a seven-day forecast.](docs/media/telemetry-gallery.png)](docs/media/telemetry-gallery.png)
 
 ## Why I built it
 
@@ -26,7 +44,9 @@ This is a generated preview, not a recording of someone's desktop or a camera po
 
 ## Live weather, radar and markets
 
-**New in rc.9: Telemetry can show the sky and the market, not only your PC.** The *Weather and radar (NWS)*, *Markets (Yahoo)* and *Mix and match (live)* designs use large type, hairline grids and indexed labels inspired by [Locomotive](https://www.awwwards.com/locomotive/). Every picture in this section is a real capture from Visionright's own renderer, made on **28 November 2026 at about 10:45 a.m. Eastern** for **New York, NY**: current conditions from the National Weather Service's Central Park station (KNYC), its forecasts, the NOAA radar at Upton, NY (KOKX) and Yahoo Finance quotes. The CPU, memory, disk and network readings in the scrolling tapes are sample numbers.
+The *Weather and radar (NWS)*, *Markets (Yahoo)* and *Mix and match (live)* designs use large type, ruled grids and indexed labels inspired by [Locomotive](https://www.awwwards.com/locomotive/). In rc.11 the forecast shows larger lows and rain chances, the watchlist has bolder signed changes, and the Noir and Scroll lists show readings alongside their labels.
+
+The live captures in this section show the earlier **rc.10** layout on **28 November 2026 at about 10:45 a.m. Eastern** for **New York, NY**: current conditions from the National Weather Service's Central Park station (KNYC), its forecasts, the NOAA radar at Upton, NY (KOKX) and Yahoo Finance quotes. The CPU, memory, disk and network readings in the scrolling tapes are sample numbers.
 
 [![Locomotive Sky for New York: 47 °F and cloudy at Central Park, feels like 46°, wind 3 mph, humidity 63%, high 52° and low 42°, a six-day outlook, a NOAA radar window for KOKX and the next 24 hours.](docs/media/live-sky.png)](docs/media/live-sky.png)
 
@@ -75,7 +95,7 @@ This is a generated preview, not a recording of someone's desktop or a camera po
 
 - **Weather and radar** use the free [National Weather Service API](https://www.weather.gov/documentation/services-web-api) (no key): current conditions from the nearest observation station, the 7-day outlook, the next 24 hours, active warnings and watches, and wind and air. **Live radar** loops NOAA's [RIDGE](https://radar.weather.gov/) image for the radar site the Weather Service assigns to your place, or the one you choose.
 - **Markets** use Yahoo Finance's public chart data (no key): price, change, session state and today's trace for up to six symbols such as `^GSPC`, `AAPL` or `BTC-USD`.
-- **Mix and match.** In **Telemetry → Panel blocks**, *Block library* offers *Weather now*, *Hourly outlook*, *7-day forecast*, *Live radar*, *Weather alerts*, *Wind and air*, *Quote 1–6* and a *Watchlist board* beside the PC sensors. Any six can share a layout. The *Locomotive Index*, *Noir* and *Scroll* designs draw each block natively; every older design shows a live block as a value and trace like a sensor. Deck tiles can also show a live temperature, conditions, wind, alert, quote or a looping radar picture.
+- **Mix and match.** In **Telemetry → Panel blocks**, *Block library* offers *Weather now*, *Hourly outlook*, *7-day forecast*, *Live radar*, *Weather alerts*, *Wind and air*, *Quote 1–6* and a *Watchlist board* beside the PC sensors. Any six can share a layout. Use *Locomotive Index*, *Noir* or *Scroll* for native widgets. Sensor layouts, including *Bold and clear*, show live blocks as readings rather than maps or full forecasts. Deck tiles can also show a live temperature, conditions, wind, alert, quote or a looping radar picture.
 - **Set it up.** Under **Live data**, enter a **Weather place** (ZIP code, `City, ST`, or `latitude,longitude`), an optional **Radar site** (`KOKX`, or a region such as `CONUS`) and your **Market watchlist**, and choose US or metric units. Blank radar uses the site the Weather Service assigns, which for New York City is KDIX in New Jersey; the pictures above choose KOKX, which is centered on Long Island. The note beneath shows what is loading, live, stale or offline. Nothing is looked up until a live design or block is on the panel.
 
 The weather service covers US places only. Yahoo's endpoint is unofficial and can change or limit requests; a source that fails shows **OFFLINE** or **STALE** instead of blanking the dashboard. Market data may be delayed and is not financial advice. Data come from public services over HTTPS; see [privacy](README.txt) and [credits](THIRD-PARTY-NOTICES.md).
@@ -134,7 +154,7 @@ Visionright uses an already extended Deck where Windows placed it. When attachin
 
 ## Build it yourself
 
-Run `build.bat` from this checkout, or extract the [rc.10 source ZIP](https://github.com/Kryptographer/VISIONRIGHT/releases/download/v1.0.0-rc.10/Visionright-1.0.0-rc.10-source.zip) and run it there to build the published release. `build.cmd` compiles the EXE offline using the 64-bit .NET Framework C# compiler and the pinned WebView2 SDK inputs. `build.bat` also copies just the EXE to a temporary directory and runs its self-test, including studio initialization. The self-test uses frozen weather and market responses, so it makes no network calls. No USB panel, administrator session, NuGet restore or cloud credentials are required.
+Run `build.bat` from this checkout, or extract the [rc.11 source ZIP](https://github.com/Kryptographer/VISIONRIGHT/releases/download/v1.0.0-rc.11/Visionright-1.0.0-rc.11-source.zip) and run it there to build the published release. `build.cmd` compiles the EXE offline using the 64-bit .NET Framework C# compiler and the pinned WebView2 SDK inputs. `build.bat` also copies just the EXE to a temporary directory and runs its self-test, including studio initialization. The self-test uses frozen weather and market responses, so it makes no network calls. No USB panel, administrator session, NuGet restore or cloud credentials are required.
 
 To check actual Video playback with an installed, current Microsoft Edge WebView2 Runtime, run `Visionright.exe --video-self-test docs\media\panel-tour.mp4 video-check-data` from the extracted source after building. This checks for changing, muted, decoded panel frames without opening USB; it uses a new disposable data folder. Delete `video-check-data` after the command exits. Neither the browser runtime nor .NET Framework is bundled or installed by Visionright.
 

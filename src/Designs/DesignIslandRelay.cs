@@ -313,8 +313,15 @@ namespace Visionright
                 for (int i = 0; i < sc.Count; i++)
                 {
                     Meter m = sc.M[i]; PointF pos = IslandTrack((i + .5f) / sc.Count), p = v.P(pos.X, .012f, pos.Y).P;
-                    using (var dot = new Pen(Hex(0xFCF2CF, 176), 1)) g.DrawEllipse(dot, p.X - 2.2f, p.Y - 1.2f, 4.4f, 2.4f);
-                    if (m.Ready) Dot(g, Hex(0xFFEBB8), p.X, p.Y, .8f + m.Level * 1.9f);
+                    float ripple = 3 + Loop(t, 3, i * .21f) * 8;
+                    using (var dot = new Pen(Hex(0xFCF2CF, 180), 1.3f))
+                        g.DrawEllipse(dot, p.X - ripple, p.Y - ripple * .5f, ripple * 2, ripple);
+                    if (m.Ready)
+                    {
+                        float mast = 5 + 17 * m.Level;
+                        Line(g, sc.S.Ink, 2, p.X, p.Y, p.X, p.Y - mast);
+                        Dot(g, m.High ? sc.S.Primary : Hex(0xFFEBB8), p.X, p.Y - mast, 4);
+                    }
                 }
                 IslandCanoe(v, sc, t); v.Paint(g);
                 float fx = r.X + 17, fy = r.Bottom - 37;
@@ -345,13 +352,21 @@ namespace Visionright
                 sc.Count <= 3 ? 1 : 2, sc.Count > 6 ? 4 : 8);
             for (int i = 0; i < cards.Length; i++)
             {
-                RectangleF r = cards[i]; Meter m = sc.M[i]; float hh = r.Height * .37f;
+                RectangleF r = cards[i]; Meter m = sc.M[i]; float hh = Math.Min(40, r.Height * .34f);
                 Fill(g, r, s.Panel);
-                Line(g, s.Rule, 1, r.X, r.Y, r.Right, r.Y);
-                FittedLabel(g, m.Tag + "   " + m.Short, new RectangleF(r.X + 6, r.Y + 1, r.Width - 12, hh), 17,
-                    s.Secondary, "Consolas", FontStyle.Bold);
-                FittedLabel(g, ReadingLabel(m), RectangleF.FromLTRB(r.X + 4, r.Y + hh, r.Right - 5, r.Bottom - 3),
-                    53, m.Ready ? s.Ink : s.Label, "Georgia,Cambria", FontStyle.Regular);
+                Color signal = m.High ? s.Primary : s.Secondary;
+                Fill(g, new RectangleF(r.X, r.Y, r.Width, 4), s.Rule);
+                if (m.Ready) Fill(g, new RectangleF(r.X, r.Y, r.Width * m.Level, 4), signal);
+                FittedLabel(g, m.Tag + "   " + m.Short, new RectangleF(r.X + 6, r.Y + 4, r.Width - 12, hh), 20,
+                    signal, "Consolas", FontStyle.Bold);
+                bool trace = r.Height > 125 && m.Runs.Count > 0;
+                Readout(g, m, RectangleF.FromLTRB(r.X + 8, r.Y + hh + 5, r.Right - 8, r.Bottom - (trace ? 51 : 7)),
+                    56, m.Ready ? s.Ink : s.Label, signal, "Georgia,Cambria");
+                if (trace)
+                {
+                    PointF tip;
+                    Spark(g, m, new RectangleF(r.X + 8, r.Bottom - 41, r.Width - 16, 33), signal, 2.3f, Fade(signal, 36), out tip);
+                }
             }
             FittedLabel(g, "PLATE 03", new RectangleF(left, h - 32, (right - left) / 2, 25), 13, s.Label,
                 "Consolas", FontStyle.Bold);

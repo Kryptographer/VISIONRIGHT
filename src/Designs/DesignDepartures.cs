@@ -19,8 +19,8 @@ namespace Visionright
             Fill(g, ticker, s.Primary);
             var text = new System.Text.StringBuilder();
             text.Append(sc.Title.ToUpperInvariant()).Append("   ///   ");
-            foreach (Meter m in sc.M) text.Append(m.Short).Append(' ').Append(m.Full).Append("   ///   ");
-            Marquee(g, RectangleF.Inflate(ticker, -4, 0), text.ToString(), 15, Hex(0x111111), Flap, FontStyle.Regular, p, 1);
+            foreach (Meter m in sc.M) text.Append(m.Short).Append(' ').Append(ReadingLabel(m)).Append("   ///   ");
+            Marquee(g, RectangleF.Inflate(ticker, -4, 0), text.ToString(), 20, Hex(0x111111), Flap, FontStyle.Bold, p, 1);
 
             int n = sc.Count, slots = Math.Max(n, 6);
             const string blank = "          ";
@@ -30,11 +30,11 @@ namespace Visionright
                 float rowH = Math.Min(62, room / slots), cellH = rowH - 10, cellW = Math.Min(30, cellH * .68f);
                 float x = 20, step = cellW + 3, gate = x, sensor = gate + 2 * step + 16, reading = sensor + 10 * step + 16;
                 float trend = reading + 10 * step + 16, remarks = w - 20 - 160, trendW = remarks - 16 - trend;
-                Write(g, "GATE", gate, 74, 11, s.Label, "Consolas", FontStyle.Bold, StringAlignment.Near);
-                Write(g, "SENSOR", sensor, 74, 11, s.Label, "Consolas", FontStyle.Bold, StringAlignment.Near);
-                Write(g, "READING", reading, 74, 11, s.Label, "Consolas", FontStyle.Bold, StringAlignment.Near);
-                Write(g, "TREND  60 S", trend, 74, 11, s.Label, "Consolas", FontStyle.Bold, StringAlignment.Near);
-                Write(g, "REMARKS", remarks, 74, 11, s.Label, "Consolas", FontStyle.Bold, StringAlignment.Near);
+                Write(g, "GATE", gate, 71, 16, s.Primary, "Consolas", FontStyle.Bold, StringAlignment.Near);
+                Write(g, "SENSOR", sensor, 71, 16, s.Label, "Consolas", FontStyle.Bold, StringAlignment.Near);
+                Write(g, "READING", reading, 71, 16, s.Primary, "Consolas", FontStyle.Bold, StringAlignment.Near);
+                Write(g, "TREND", trend, 71, 16, s.Label, "Consolas", FontStyle.Bold, StringAlignment.Near);
+                Write(g, "REMARKS", remarks, 71, 16, s.Label, "Consolas", FontStyle.Bold, StringAlignment.Near);
                 for (int i = 0; i < slots; i++)
                 {
                     float y = top + i * rowH;
@@ -51,7 +51,7 @@ namespace Visionright
                     float f = FlipProgress(p, i);
                     Flaps(g, s, m.Tag, gate, y, cellW, cellH, flip, f);
                     Flaps(g, s, Pad(m.Short, 10, false), sensor, y, cellW, cellH, flip - 2, f);
-                    Flaps(g, s, Pad(m.Ready ? m.Full : "--", 10, true), reading, y, cellW, cellH, flip - 12, f);
+                    Flaps(g, s, Pad(ReadingLabel(m), 10, true), reading, y, cellW, cellH, flip - 12, f, true);
                     if (trendW > 40)
                     {
                         var plot = new RectangleF(trend, y + 6, trendW, cellH - 10);
@@ -86,7 +86,7 @@ namespace Visionright
                 float f = FlipProgress(p, i);
                 Flaps(g, s, m.Tag, x, y, cw, ch, flip, f);
                 Flaps(g, s, Pad(m.Short, 10, false), x + 2 * step + 12, y, cw, ch, flip - 2, f);
-                Flaps(g, s, Pad(m.Ready ? m.Full : "--", 10, true), x, y + ch + 8, cw, ch, flip - 12, f);
+                Flaps(g, s, Pad(ReadingLabel(m), 10, true), x, y + ch + 8, cw, ch, flip - 12, f, true);
                 float rx = x + 10 * step + 12;
                 Remark(sc, m, rx, y + ch + 8 + ch / 2, card.Right - 12 - rx);
                 var plot = RectangleF.FromLTRB(card.X + 14, y + 2 * ch + 22, card.Right - 14, card.Bottom - 10);
@@ -131,19 +131,22 @@ namespace Visionright
 
         private static string Pad(string text, int cells, bool right)
         {
-            if (text.Length > cells) text = text.Substring(0, cells);
+            if (right && text.Length > cells) text = text.Replace(" ", "").Replace(",", "");
+            if (!right && text.Length > cells) text = text.Substring(0, cells);
             return right ? text.PadLeft(cells) : text.PadRight(cells);
         }
 
-        private static void Flaps(Graphics g, Skin s, string text, float x, float y, float cw, float ch, int flipping, float f)
+        private static void Flaps(Graphics g, Skin s, string text, float x, float y, float cw, float ch, int flipping, float f, bool reading = false)
         {
+            if (text.Length > 10) cw = (cw + 3) * 10 / text.Length - 3;
             for (int i = 0; i < text.Length; i++)
             {
                 var cell = new RectangleF(x + i * (cw + 3), y, cw, ch);
                 using (var brush = new LinearGradientBrush(RectangleF.Inflate(cell, 0, 1), Hex(0x2A2A2A), Hex(0x161616), LinearGradientMode.Vertical))
                 using (var path = Rounded(cell, 3)) g.FillPath(brush, path);
                 if (text[i] != ' ')
-                    Center(g, text[i].ToString(), new RectangleF(cell.X - 4, cell.Y + 1, cell.Width + 8, cell.Height), ch * .66f, s.Ink, Flap, FontStyle.Regular);
+                    Center(g, text[i].ToString(), new RectangleF(cell.X - 4, cell.Y, cell.Width + 8, cell.Height), Math.Min(ch * .79f, cw * 1.26f),
+                        reading ? s.Primary : s.Ink, Flap, FontStyle.Bold);
                 float mid = cell.Y + ch / 2;
                 Line(g, Hex(0x050505), 1.6f, cell.X, mid, cell.Right, mid);
                 Fill(g, new RectangleF(cell.X - 1, mid - 3, 2, 6), Hex(0x3A3A3A));
@@ -152,7 +155,7 @@ namespace Visionright
                 float k = Math.Abs(1 - 2 * f), half = ch / 2 * k;
                 RectangleF leaf = f < .5f ? new RectangleF(cell.X, mid - half, cw, half) : new RectangleF(cell.X, mid, cw, half);
                 if (leaf.Height < 1) continue;
-                Fill(g, leaf, Fade(Hex(0x262626), (int)(150 + 90 * (1 - k))));
+                Fill(g, leaf, Fade(Hex(0x262626), (int)(65 + 55 * (1 - k))));
                 float edge = f < .5f ? leaf.Y : leaf.Bottom;
                 Line(g, Fade(Color.White, 70), 1, leaf.X, edge, leaf.Right, edge);
             }
@@ -165,13 +168,13 @@ namespace Visionright
             string text;
             Color color;
             int alpha = 255;
-            if (m.High) { text = "BUSY"; color = Hex(0xFFB020); }
+            if (m.Stale) { text = "DELAYED"; color = s.Primary; }
+            else if (m.High) { text = "BUSY"; color = Hex(0xFFB020); }
             else if (m.Ready) { text = "ON TIME"; color = s.Secondary; }
-            else if (m.Warming) { text = "BOARDING"; color = s.Primary; alpha = Pulse(sc.Phase, 6, 0) > .5f ? 255 : 70; }
+            else if (m.Warming) { text = "BOARDING"; color = s.Primary; alpha = Pulse(sc.Phase, 6, 0) > .5f ? 255 : 190; }
             else { text = "CANCELLED"; color = Hex(0xFF3B30); }
             Dot(g, Fade(color, alpha), x + 6, cy, 5);
-            float size = Fit(g, ref text, Flap, FontStyle.Regular, 22, 11, width - 18);
-            Write(g, text, x + 18, cy - size * .46f, size, Fade(color, alpha), Flap, FontStyle.Regular, StringAlignment.Near);
+            FittedLabel(g, text, new RectangleF(x + 18, cy - 19, width - 18, 38), 26, Fade(color, alpha), Flap, FontStyle.Bold);
         }
     }
 }

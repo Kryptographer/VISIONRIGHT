@@ -181,10 +181,10 @@ namespace Visionright
                 float start = cx + 30, length = chartW - 41;
                 for (int i = 0; i < 2; i++)
                 {
-                    float row = cy + 34 + i * 19;
-                    FittedLabel(g, i == 0 ? "A" : "B", new RectangleF(cx + 9, row - 9, 15, 19), 12,
-                        sc.S.Label, "Consolas", FontStyle.Bold);
-                    Fill(g, new RectangleF(start, row - 3, length, 6), Hex(0x517274));
+                    float row = cy + 35 + i * 23;
+                    FittedLabel(g, i == 0 ? "A" : "B", new RectangleF(cx + 7, row - 10, 19, 21), 16,
+                        sc.S.Ink, "Consolas", FontStyle.Bold);
+                    Fill(g, new RectangleF(start, row - 4, length, 8), Hex(0x517274));
                     if (i == 0)
                     {
                         Fill(g, new RectangleF(start, row - 3, length * .13f, 6), sc.S.Secondary);
@@ -201,7 +201,7 @@ namespace Visionright
             Graphics g = sc.G; Skin s = sc.S; float w = sc.W, h = sc.H;
             bool narrow = sc.Tall || w < 850;
             float header = narrow ? 111 : 64;
-            float cut = sc.Tall ? h * (sc.Count > 6 ? .53f : .60f) : h - (sc.Count > 6 ? 139 : 106);
+            float cut = sc.Tall ? h * (sc.Count > 6 ? .53f : .60f) : h - (sc.Count > 6 ? 153 : 133);
             Fill(g, new RectangleF(0, 0, w, header), s.Background);
             for (int i = 0; i < 3; i++)
             {
@@ -229,15 +229,19 @@ namespace Visionright
                 RectangleF r = tickets[m.Ordinal - 1]; float x = r.X + 9;
                 Line(g, s.Rule, 1, r.X, r.Y + 2, r.X, r.Bottom - 2);
                 Color signal = m.Ready ? m.High ? s.Primary : s.Secondary : s.Label;
-                float nameH = Math.Min(25, r.Height * .33f);
+                float nameH = Math.Min(32, r.Height * .32f);
                 FittedLabel(g, m.Tag + "  /  " + m.Short, new RectangleF(x, r.Y, r.Width - 15, nameH),
-                    16, s.Label, "Consolas", FontStyle.Bold);
-                FittedLabel(g, ReadingLabel(m), RectangleF.FromLTRB(x - 1, r.Y + nameH, r.Right - 4, r.Bottom - 6),
-                    sc.Tall ? 54 : 39, m.Ready ? s.Ink : s.Label, "Bahnschrift,Segoe UI", FontStyle.Bold);
-                float pitch = Math.Min(15, (r.Width - 15) / 12);
+                    20, s.Ink, "Consolas", FontStyle.Bold);
+                Readout(g, m, RectangleF.FromLTRB(x, r.Y + nameH, r.Right - 8, r.Bottom - 18),
+                    62, m.Ready ? s.Ink : s.Label, signal, Numeral);
+                float pitch = (r.Width - 15) / 12;
                 for (int j = 0; j < 12; j++)
-                    Fill(g, new RectangleF(x + j * pitch, r.Bottom - 4, pitch - 2, 3),
-                        m.Ready && j + .5f < m.Level * 12 ? signal : s.Rule);
+                {
+                    float xx = x + j * pitch;
+                    bool loaded = m.Ready && j + .5f <= m.Level * 12;
+                    Fill(g, new RectangleF(xx, r.Bottom - 11, pitch - 3, 9), loaded ? signal : s.Rule);
+                    if (loaded) Line(g, s.Panel, 1, xx + 4, r.Bottom - 10, xx + 4, r.Bottom - 3);
+                }
             }
         }
     }

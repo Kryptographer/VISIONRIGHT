@@ -86,7 +86,7 @@ namespace Visionright
             for (int i = 0; i < 12; i++)
             {
                 var r = new RectangleF(x + i * (w + gap), y, w, height);
-                if (i <= step && sc.Live) FillRound(sc.G, r, 2, i == step ? sc.S.Primary : Fade(sc.S.Primary, 90));
+                if (i <= step) FillRound(sc.G, r, 2, i == step ? sc.S.Primary : Fade(sc.S.Primary, 90));
                 else FillRound(sc.G, r, 2, sc.S.Rule);
             }
         }
@@ -121,7 +121,7 @@ namespace Visionright
                 else Dot(g, s.Rule, corners[i].X, corners[i].Y, 3.5f);
             }
 
-            // Soft glow behind the lit letters, then every letter.
+            // Join adjacent lit letters into a single piece of type.
             float letterPx = Math.Min(ch * .78f, cw * .92f);
             float sweep = Loop(sc.Phase, 1, 0);
             using (var font = Type(Numeral, letterPx, FontStyle.Regular))
@@ -132,36 +132,24 @@ namespace Visionright
                 {
                     int row = i / ClockWordCols, col = i % ClockWordCols;
                     var cell = new RectangleF(gx + col * cw, gy + row * ch + letterPx * .02f, cw, ch);
-                    Color c;
                     if (lit[i])
                     {
                         float breath = Pulse(sc.Phase, 6, Hash(col, row, 29));
-                        c = Mix(s.Primary, Color.White, .12f + .38f * breath);
-                        using (var path = new GraphicsPath())
-                        {
-                            path.AddString(ClockWordLetters[i].ToString(), font.FontFamily, (int)font.Style, letterPx, cell, fmt);
-                            using (var wide = new Pen(Fade(s.Primary, 10 + (int)(14 * breath)), letterPx * .5f) { LineJoin = LineJoin.Round })
-                                g.DrawPath(wide, path);
-                            using (var near = new Pen(Fade(s.Primary, 22 + (int)(30 * breath)), letterPx * .24f) { LineJoin = LineJoin.Round })
-                                g.DrawPath(near, path);
-                            using (var brush = new SolidBrush(c)) g.FillPath(brush, path);
-                        }
+                        Fill(g, RectangleF.Inflate(cell, 0, -2), Mix(s.Primary, Color.White, .14f * breath));
+                        Center(g, ClockWordLetters[i].ToString(), cell, letterPx, s.Background, Numeral, FontStyle.Bold);
                         continue;
                     }
-                    else
-                    {
-                        float d = ((col + .5f) * cw + (row + .5f) * ch) / (gw + gh);
-                        float dist = Math.Abs(d - sweep);
-                        dist = Math.Min(dist, 1 - dist);
-                        float band = Math.Max(0, 1 - dist / .09f);
-                        c = Mix(s.Label, s.Ink, band * .28f);
-                    }
+                    float d = ((col + .5f) * cw + (row + .5f) * ch) / (gw + gh);
+                    float dist = Math.Abs(d - sweep);
+                    dist = Math.Min(dist, 1 - dist);
+                    float band = Math.Max(0, 1 - dist / .09f);
+                    Color c = Mix(s.Label, s.Ink, .1f + band * .18f);
                     using (var brush = new SolidBrush(c)) g.DrawString(ClockWordLetters[i].ToString(), font, brush, cell, fmt);
                 }
             }
 
             string title = sc.Title;
-            string date = sc.Live ? sc.Time.ToString("dddd d MMMM", Inv).ToUpperInvariant() : "NO SIGNAL";
+            string date = sc.Time.ToString("dddd d MMMM", Inv).ToUpperInvariant();
             int step = sc.Time.Minute / 5;
             if (!sc.Tall)
             {

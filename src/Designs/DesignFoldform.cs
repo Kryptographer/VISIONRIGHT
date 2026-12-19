@@ -106,18 +106,20 @@ namespace Visionright
             Graphics g = sc.G; Skin s = sc.S;
             float nameH = Math.Min(32, r.Height * .30f);
             Line(g, s.Rule, 1, r.X, r.Y + 2, r.Right, r.Y + 2);
-            Fill(g, new RectangleF(r.X, r.Y, 18, 4), s.Primary);
-            FittedLabel(g, m.Tag, new RectangleF(r.X, r.Y + 6, 24, nameH), 16, s.Primary, "Consolas", FontStyle.Bold);
-            FittedLabel(g, m.Short, new RectangleF(r.X + 29, r.Y + 6, r.Width - 29, nameH), 17,
-                s.Label, "Segoe UI", FontStyle.Bold);
-            float bottom = r.Bottom - 7;
-            FittedLabel(g, ReadingLabel(m), RectangleF.FromLTRB(r.X - 2, r.Y + nameH + 6, r.Right, bottom - 6),
-                64, m.Ready ? s.Ink : s.Label, "Georgia,Cambria", FontStyle.Regular);
-            Line(g, s.Rule, 1, r.X, bottom, r.Right, bottom);
-            if (m.Ready)
+            FittedLabel(g, m.Tag, new RectangleF(r.X, r.Y + 4, 27, nameH), 18, s.Primary, "Consolas", FontStyle.Bold);
+            FittedLabel(g, m.Short, new RectangleF(r.X + 31, r.Y + 4, r.Width - 31, nameH), 20, s.Label, Semibold, FontStyle.Bold);
+            float fold = Math.Min(34, r.Height * .16f);
+            Readout(g, m, RectangleF.FromLTRB(r.X, r.Y + nameH + 4, r.Right, r.Bottom - fold - 5),
+                68, m.Ready ? s.Ink : s.Label, s.Primary, "Georgia,Cambria");
+            float step = r.Width / 12;
+            for (int j = 0; j < 12; j++)
             {
-                float x = r.X + m.Level * (r.Width - 6) + 3;
-                Shape(g, s.Primary, new PointF(x - 3, bottom - 3), new PointF(x + 3, bottom - 3), new PointF(x, bottom + 2));
+                Color paper = m.Ready && m.Level * 12 > j + .5f ? s.Primary : s.Rule;
+                float x = r.X + j * step;
+                PointF ridge = new PointF(x + step * .68f, r.Bottom - fold);
+                PointF foot = new PointF(x + step * .45f, r.Bottom);
+                Shape(g, paper, new PointF(x, r.Bottom), ridge, foot);
+                Shape(g, Mix(paper, s.Panel, .48f), foot, ridge, new PointF(x + step, r.Bottom));
             }
         }
         private static void Foldform(Scene sc)
@@ -134,11 +136,17 @@ namespace Visionright
             FittedLabel(g, sc.Title, new RectangleF(pad - 4, 53, titleW, titleH), 72, s.Ink,
                 "Georgia,Cambria", FontStyle.Italic);
             float legendY = sc.Tall ? 136 : deck - 89;
+            if (legendY > 210)
+            {
+                PointF tip;
+                var plot = new RectangleF(pad + 2, 151, titleW - 12, legendY - 165);
+                if (Spark(g, sc.M[0], plot, s.Primary, 3, Fade(s.Primary, 28), out tip)) Dot(g, s.Primary, tip.X, tip.Y, 4);
+            }
             Line(g, s.Ink, 1.4f, pad, legendY, pad + titleW - 8, legendY);
             FittedLabel(g, "Pleated span", new RectangleF(pad - 1, legendY + 3, titleW, 36), 28, s.Ink,
                 "Georgia,Cambria", FontStyle.Regular);
-            FittedLabel(g, "SECTION A-A     /     FOLDED PLATE", new RectangleF(pad, legendY + 40, titleW, 25), 14,
-                s.Label, "Consolas", FontStyle.Regular);
+            FittedLabel(g, sc.M[0].Short + "   /   " + MeterNote(sc, 0), new RectangleF(pad, legendY + 40, titleW, 25), 17,
+                s.Label, "Consolas", FontStyle.Bold);
             RectangleF pavilion = sc.Tall ? RectangleF.FromLTRB(9, legendY + 77, w - 9, deck - 10) :
                 RectangleF.FromLTRB(pad + titleW + 26, 10, w - pad + 6, deck - 14);
             FoldPavilion(sc, pavilion);

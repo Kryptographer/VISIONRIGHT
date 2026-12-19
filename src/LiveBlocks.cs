@@ -42,6 +42,7 @@ namespace Visionright
 
         // Designs that arrange their own live panels rather than flowing the layout's blocks.
         internal static bool OwnsLayout(int design) { return design >= 58 && design <= 62; }
+        private static bool LiveDesign(int design) { return OwnsLayout(design) || (design >= 63 && design <= 65); }
 
         // Deck tiles can also show one live reading. The PC metrics come first so saved tiles keep their meaning.
         // The first DeckWeatherStats entries are weather (the last of them the radar picture); the rest are quotes.
@@ -210,6 +211,7 @@ namespace Visionright
                 case 12: BoardMeter(m, live, now); break;
                 default: QuoteMeter(m, live, k - 6, now); break;
             }
+            m.Stale = m.Ready && CellState(live, k) == LiveState.Stale;
             return m;
         }
 
@@ -217,10 +219,17 @@ namespace Visionright
         private static void Missing(Meter m, string waiting, FeedInfo info, DateTime now, bool needsPlace)
         {
             m.Ready = false;
-            if (needsPlace) { m.Detail = "Set a place"; return; }
+            if (needsPlace) { m.Notice = "SET PLACE"; m.Detail = "Set a place"; return; }
             LiveState state = info.StateAt(now);
             m.Warming = state == LiveState.Waiting;
+            if (m.Warming) m.Notice = "LOADING";
             m.Detail = state == LiveState.Offline ? "Offline" : waiting;
+        }
+
+        private static void NoMeasurement(Meter m, string reason)
+        {
+            m.Notice = "NO DATA";
+            m.Detail = reason;
         }
 
         private static float Unit01(double v, double min, double max)
@@ -246,6 +255,7 @@ namespace Visionright
         {
             WxObservation o = live.Observation;
             if (!live.HasPlace || o == null) { Missing(m, "Loading", live.ObservationInfo.Problem != null ? live.ObservationInfo : live.PlaceInfo, now, !live.HasPlace); return; }
+            if (Double.IsNaN(o.TempC)) { NoMeasurement(m, "Temperature unavailable"); return; }
             m.Ready = true;
             m.Value = Degrees(o.TempC, metric); m.Unit = TempUnit(metric);
             m.Detail = o.Text.Length > 0 ? o.Text : "Observed";
@@ -275,10 +285,10 @@ namespace Visionright
         private static void HourlyMeter(Meter m, LiveSnapshot live, bool metric, DateTime now)
         {
             if (!live.HasPlace || live.Hourly == null) { Missing(m, "Loading", live.HourlyInfo.Problem != null ? live.HourlyInfo : live.PlaceInfo, now, !live.HasPlace); return; }
-            double[] pop = HourlySeries(live, delegate(WxPeriod p) { return Double.IsNaN(p.Pop) ? 0 : p.Pop; });
-            if (pop.Length == 0) { Missing(m, "Loading", live.HourlyInfo, now, false); return; }
-            double peak = 0; int at = 0;
+            double[] pop = HourlySeries(live, delegate(WxPeriod p) { return p.Pop; });
+            double peak = -1; int at = 0;
             for (int i = 0; i < pop.Length; i++) if (pop[i] > peak) { peak = pop[i]; at = i; }
+            if (peak < 0) { NoMeasurement(m, "Rain chance unavailable"); return; }
             m.Ready = true;
             m.Name = "Rain chance";
             m.Value = Math.Round(peak).ToString("0", Inv); m.Unit = "%";
@@ -296,10 +306,11 @@ namespace Visionright
             WxDay[] days = live.Days();
             if (!live.HasPlace || days.Length == 0) { Missing(m, "Loading", live.ForecastInfo.Problem != null ? live.ForecastInfo : live.PlaceInfo, now, !live.HasPlace); return; }
             WxDay first = days[0];
+            if (Double.IsNaN(first.HighF) && Double.IsNaN(first.LowF)) { NoMeasurement(m, "Temperature unavailable"); return; }
             m.Ready = true;
-            m.Name = "Forecast high";
+            m.Name = Double.IsNaN(first.HighF) ? "Forecast low" : "Forecast high";
             m.Value = DegreesF(Double.IsNaN(first.HighF) ? first.LowF : first.HighF, metric); m.Unit = TempUnit(metric);
-            m.Detail = first.Short + (Double.IsNaN(first.LowF) ? "" : "  /  Low " + DegreesF(first.LowF, metric) + "\u00B0");
+            m.Detail = first.Short + (Double.IsNaN(first.HighF) || Double.IsNaN(first.LowF) ? "" : "  /  Low " + DegreesF(first.LowF, metric) + "\u00B0");
             var highs = new List<double>();
             double min = Double.MaxValue, max = Double.MinValue;
             foreach (WxDay d in days)
@@ -349,12 +360,14 @@ namespace Visionright
         private static void WindMeter(Meter m, LiveSnapshot live, bool metric, DateTime now)
         {
             WxObservation o = live.Observation;
-            if (!live.HasPlace || o == null || Double.IsNaN(o.WindKph)) { Missing(m, "Loading", live.ObservationInfo.Problem != null ? live.ObservationInfo : live.PlaceInfo, now, !live.HasPlace); return; }
+            if (!live.HasPlace || o == null) { Missing(m, "Loading", live.ObservationInfo.Problem != null ? live.ObservationInfo : live.PlaceInfo, now, !live.HasPlace); return; }
+            if (Double.IsNaN(o.WindKph)) { NoMeasurement(m, "Wind speed unavailable"); return; }
             m.Ready = true;
             m.Name = "Wind";
             m.Value = Speed(o.WindKph, metric); m.Unit = SpeedUnit(metric);
-            m.Detail = (Bearing(o.WindDeg) + "  " + (Double.IsNaN(o.GustKph) ? "" : "Gust " + Speed(o.GustKph, metric) + "  /  ") +
-                (Double.IsNaN(o.Humidity) ? "" : "Humidity " + Math.Round(o.Humidity).ToString("0", Inv) + "%")).Trim();
+            m.Detail = (Bearing(o.WindDeg) + "  " + (Double.IsNaN(o.GustKph) ? "" : "Gust " + Speed(o.GustKph, metric) + " " + m.Unit)).Trim();
+            if (!Double.IsNaN(o.Humidity))
+                m.Detail += (m.Detail.Length == 0 ? "" : "  /  ") + "Humidity " + Math.Round(o.Humidity).ToString("0", Inv) + "%";
             double mph = o.WindKph / 1.609344, top = Math.Max(30, Math.Ceiling(mph / 10) * 10);
             m.Level = Unit01(mph, 0, top);
             double[] series = HourlySeries(live, delegate(WxPeriod p) { return p.WindMph; });
@@ -368,7 +381,7 @@ namespace Visionright
         private static void QuoteMeter(Meter m, LiveSnapshot live, int slotIndex, DateTime now)
         {
             QuoteSlot slot = live.Slot(slotIndex);
-            if (slot == null) { m.Detail = "Add a symbol"; return; }
+            if (slot == null) { m.Notice = "ADD SYMBOL"; m.Detail = "Add a symbol"; return; }
             Quote q = slot.Data;
             if (q == null) { Missing(m, "Loading", slot.Info, now, false); return; }
             m.Ready = true;
@@ -391,25 +404,30 @@ namespace Visionright
 
         private static void BoardMeter(Meter m, LiveSnapshot live, DateTime now)
         {
-            int total = 0, up = 0, down = 0;
+            int up = 0, down = 0, reported = 0;
             var line = new System.Text.StringBuilder();
             foreach (QuoteSlot slot in live.Quotes)
             {
-                total++;
                 if (slot.Data == null) continue;
                 double pct = slot.Data.Percent;
+                if (!Double.IsNaN(pct)) reported++;
                 if (pct > 0) up++; else if (pct < 0) down++;
                 if (line.Length < 60) line.Append(slot.Symbol).Append(' ').Append(Percent2(pct)).Append("  ");
             }
-            if (total == 0) { m.Detail = "Add a symbol"; return; }
-            if (up + down == 0) { Missing(m, "Loading", live.Quotes[0].Info, now, false); return; }
+            if (live.Quotes.Length == 0) { m.Notice = "ADD SYMBOL"; m.Detail = "Add a symbol"; return; }
+            if (reported == 0)
+            {
+                if (Array.Exists(live.Quotes, q => q.Data != null)) NoMeasurement(m, "No previous close");
+                else Missing(m, "Loading", live.Quotes[0].Info, now, false);
+                return;
+            }
             m.Ready = true;
-            m.Value = up + " / " + total; m.Unit = "UP";
+            m.Value = up + " / " + reported; m.Unit = "UP";
             m.Detail = line.ToString().Trim();
-            m.Level = up / (float)total;
-            m.Ceiling = total; m.Scale = total + " SYMBOLS";
-            m.Scaler = delegate(float f) { return Math.Round(f * total).ToString("0", Inv); };
-            Trace(m, new double[] { up, up }, 0, total);
+            m.Level = up / (float)reported;
+            m.Ceiling = reported; m.Scale = reported + " SYMBOLS";
+            m.Scaler = delegate(float f) { return Math.Round(f * reported).ToString("0", Inv); };
+            Trace(m, new double[] { up, up }, 0, reported);
             m.High = down > up;
         }
 

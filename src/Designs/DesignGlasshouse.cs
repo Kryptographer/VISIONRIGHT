@@ -69,13 +69,18 @@ namespace Visionright
                 int next = (k + 1) % cuts;
                 double normal = Math.PI * 2 * (k + .5) / cuts + index * .41 + turn;
                 float key = (float)(.5 + .5 * Math.Cos(normal - .44));
-                Color blue = Mix(Hex(0x276387), s.Primary, key);
-                Color refract = Mix(blue, s.Secondary, .08f + .53f * (float)Math.Pow(.5 + .5 * Math.Sin(normal + .3), 3));
+                Color tint = CrystalTint(s, m);
+                Color blue = Mix(s.Panel, tint, .20f + key * .8f);
+                Color refract = Mix(blue, m.High ? Hex(0xFC85AD) : s.Secondary, .08f + .53f * (float)Math.Pow(.5 + .5 * Math.Sin(normal + .3), 3));
                 GlassTriangle(facets, tip, belt[k], belt[next], Mix(refract, s.Ink, key * key * .83f));
                 GlassTriangle(facets, belt[k], heel[k], belt[next], Mix(refract, s.Ink, .26f + .42f * (1 - key)));
                 GlassTriangle(facets, belt[next], heel[k], heel[next], Mix(s.Panel, refract, .29f + .51f * key));
                 GlassTriangle(facets, heel[k], foot, heel[next], Mix(s.Panel, refract, .37f + .59f * (1 - key)));
             }
+        }
+        private static Color CrystalTint(Skin s, Meter m)
+        {
+            return !m.Ready ? s.Rule : m.High ? Hex(0xFFCB8B) : Mix(s.Secondary, s.Primary, m.Level);
         }
         private static void GlassCase(Scene sc, RectangleF r)
         {
@@ -152,15 +157,14 @@ namespace Visionright
             Fill(g, desk, s.Panel);
             float left = desk.X + 25, right = desk.Right - 25, width = right - left, y = desk.Y + 15;
             FittedLabel(g, "SPECIMEN RECORD", new RectangleF(left, y, width, 19), 13, s.Primary, "Consolas", FontStyle.Bold);
-            FittedLabel(g, sc.Title, new RectangleF(left - 2, y + 22, width, 55), 46, s.Ink, "Segoe UI Semilight,Segoe UI", FontStyle.Regular);
+            FittedLabel(g, sc.Title, new RectangleF(left - 2, y + 22, width, 55), 46, s.Ink, Semibold, FontStyle.Bold);
             y += 87;
             Line(g, s.Rule, 1, left, y, right, y);
             Meter lead = sc.M[0];
             FittedLabel(g, "01  /  " + lead.Name.ToUpperInvariant(), new RectangleF(left, y + 6, width, 26), 17,
                 s.Label, "Consolas", FontStyle.Bold);
             float heroH = sc.Count == 1 ? 111 : sc.Tall ? 100 : 77;
-            FittedLabel(g, ReadingLabel(lead), new RectangleF(left - 3, y + 31, width, heroH), heroH * .8f,
-                lead.Ready ? s.Primary : s.Label, "Segoe UI", FontStyle.Bold);
+            Readout(g, lead, new RectangleF(left, y + 31, width, heroH), heroH, lead.Ready ? CrystalTint(s, lead) : s.Label, s.Ink, Semibold);
             y += 35 + heroH;
             int others = sc.Count - 1;
             if (others == 0)
@@ -176,12 +180,17 @@ namespace Visionright
             RectangleF[] cells = Cells(RectangleF.FromLTRB(left, y + 7, right, desk.Bottom - 18), others, others > 6 ? 2 : 1, 5);
             for (int i = 0; i < others; i++)
             {
-                Meter m = sc.M[i + 1]; RectangleF r = cells[i]; float split = r.Width * .49f;
+                Meter m = sc.M[i + 1]; RectangleF r = cells[i];
+                Color tint = CrystalTint(s, m);
                 Line(g, s.Rule, 1, r.X, r.Y, r.Right, r.Y);
-                FittedLabel(g, m.Tag + " / " + m.Short, new RectangleF(r.X, r.Y + 2, split, r.Height - 2),
-                    19, s.Label, "Consolas", FontStyle.Regular);
-                FittedLabel(g, ReadingLabel(m), new RectangleF(r.X + split, r.Y + 2, r.Width - split, r.Height - 2),
-                    37, m.Ready ? s.Ink : s.Label, "Segoe UI", FontStyle.Bold, StringAlignment.Far);
+                float cy = r.Y + r.Height / 2;
+                Shape(g, tint, new PointF(r.X, cy), new PointF(r.X + 8, cy - 12), new PointF(r.X + 16, cy), new PointF(r.X + 8, cy + 12));
+                FittedLabel(g, m.Short, new RectangleF(r.X + 21, r.Y, r.Width * .30f - 21, r.Height), 21, s.Ink, Semibold, FontStyle.Bold);
+                PointF tip;
+                if (Spark(g, m, new RectangleF(r.X + r.Width * .31f, r.Y + 9, r.Width * .21f, r.Height - 18), tint,
+                    2, Fade(tint, 45), out tip)) Dot(g, tint, tip.X, tip.Y, 3);
+                Readout(g, m, new RectangleF(r.X + r.Width * .54f, r.Y + 4, r.Width * .46f, r.Height - 8),
+                    46, m.Ready ? s.Ink : s.Label, tint, Numeral, StringAlignment.Far);
             }
         }
     }

@@ -21,7 +21,7 @@ namespace Visionright
             int rows = (n + columns - 1) / Math.Max(1, columns);
             float legendGap = 12;
             float maxLegend = tall ? h * .4f : h * .34f;
-            float chipH = Math.Max(30, Math.Min(tall ? 74 : 76, (maxLegend - legendGap * (rows - 1)) / Math.Max(1, rows)));
+            float chipH = Math.Max(30, Math.Min(tall ? 130 : 111, (maxLegend - legendGap * (rows - 1)) / Math.Max(1, rows)));
             float legendH = rows * chipH + (rows - 1) * legendGap;
             var legend = new RectangleF(24, h - 18 - legendH, w - 48, legendH);
             float headH = tall ? 204 : 104;
@@ -204,31 +204,23 @@ namespace Visionright
                 Meter m = sc.M[i];
                 RectangleF r = cells[i];
                 Color c = AuroraColor(s, i, n);
-                FillRound(g, r, 14, Fade(s.Panel, 196));
+                FillRound(g, r, 14, Mix(s.Panel, c, m.High ? .14f : .05f));
                 using (var path = Rounded(r, 14))
                 using (var brush = new LinearGradientBrush(RectangleF.Inflate(r, 1, 1), Fade(Color.White, 34), Fade(Color.White, 4), LinearGradientMode.Vertical))
                 using (var pen = new Pen(brush, 1.2f))
                     g.DrawPath(pen, path);
-                Fill(g, new RectangleF(r.X + 14, r.Y + 1, Math.Max(2, r.Width - 28), 1.5f), Fade(c, 150));
-                float pad = Math.Min(12, r.Height * .16f);
-                float nameSize = r.Height >= 60 ? 12.5f : 10.5f;
-                float x = r.X + pad + 4;
-                Dot(g, Fade(c, 70), x + 4, r.Y + pad + nameSize * .7f, 7);
-                Dot(g, c, x + 4, r.Y + pad + nameSize * .7f, 3.8f);
-                string name = m.Short;
-                float ns = Fit(g, ref name, "Consolas", FontStyle.Bold, nameSize, 8, r.Width - pad * 2 - 20);
-                Write(g, name, x + 14, r.Y + pad, ns, m.Ready ? s.Label : Fade(s.Label, 150), "Consolas", FontStyle.Bold, StringAlignment.Near);
-                float vs = Math.Min(34, (r.Height - pad * 2 - nameSize * 1.3f) / 1.28f);
-                float vy = r.Y + pad + nameSize * 1.3f;
-                float avail = r.Width - pad * 2 - 6;
-                string unit = m.Ready ? m.Unit : "";
-                float us = Math.Max(9, vs * .42f);
-                float uw = unit.Length > 0 ? Measure(g, unit, "Consolas", FontStyle.Bold, us) + 4 : 0;
-                string value = m.Value;
-                float fs = Fit(g, ref value, Numeral, FontStyle.Regular, vs, 10, Math.Max(10, avail - uw));
-                float vw = Write(g, value, x, vy + (vs - fs) * .5f, fs, m.High ? s.Secondary : m.Ready ? s.Ink : s.Label, Numeral, FontStyle.Regular, StringAlignment.Near);
-                if (unit.Length > 0 && vw + uw <= avail + 4)
-                    Write(g, unit, x + vw, vy + (vs - fs) * .5f + fs * .72f - us * .6f, us, c, "Consolas", FontStyle.Bold, StringAlignment.Near);
+                float x = r.X + 12, width = r.Width - 24, head = r.Height * .36f;
+                Dot(g, Fade(c, 65), x + 7, r.Y + head * .56f, 9);
+                Dot(g, m.Ready ? c : s.Label, x + 7, r.Y + head * .56f, 5);
+                FittedLabel(g, m.Short, new RectangleF(x + 18, r.Y + 2, width - 18, head), 20, s.Ink, "Consolas", FontStyle.Bold);
+                Readout(g, m, new RectangleF(x, r.Y + head, width, r.Height - head - 17), 63, m.Ready ? s.Ink : s.Label,
+                    Mix(c, Color.White, .30f), Numeral);
+                FillRound(g, new RectangleF(x, r.Bottom - 11, width, 4), 2, s.Rule);
+                if (m.Ready)
+                {
+                    FillRound(g, new RectangleF(x, r.Bottom - 11, width * m.Level, 4), 2, c);
+                    Dot(g, c, x + width * m.Level, r.Bottom - 9, 4);
+                }
             }
         }
     }

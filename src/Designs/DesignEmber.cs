@@ -65,7 +65,7 @@ namespace Visionright
                 string name = hot.Name;
                 float ns = Fit(g, ref name, Semibold, FontStyle.Regular, 15, 10, hw);
                 Write(g, name, hx, hy + 18, ns, s.Ink, Semibold, FontStyle.Regular, StringAlignment.Near);
-                Write(g, hot.Full, hx, hy + 40, 34, hot.High ? s.Secondary : s.Primary, Numeral, FontStyle.Regular, StringAlignment.Near);
+                Readout(g, hot, new RectangleF(hx, hy + 40, hw, 40), 41, hot.High ? s.Secondary : s.Primary, s.Ink, Numeral);
                 var bar = new RectangleF(hx, hy + 88, hw, 6);
                 FillRound(g, bar, 3, s.Rule);
                 FillRound(g, new RectangleF(bar.X, bar.Y, Math.Max(6, bar.Width * hot.Level), 6), 3, Heat(s, hot.Level));
@@ -84,12 +84,12 @@ namespace Visionright
             Skin s = sc.S;
             float p = sc.Phase;
             if (r.Width < 50 || r.Height < 140) return;
-            float valueSize = Math.Min(34, r.Width * .22f);
-            Center(g, m.Value, new RectangleF(r.X, r.Y, r.Width, valueSize * 1.3f), valueSize, m.High ? s.Secondary : m.Ready ? s.Ink : s.Label,
-                Numeral, FontStyle.Regular);
-            string unit = m.Ready ? m.Unit : m.Detail.ToUpperInvariant();
-            Center(g, unit, new RectangleF(r.X, r.Y + valueSize * 1.2f, r.Width, 16), 11, s.Primary, "Consolas", FontStyle.Bold);
-            float tw = Math.Min(86, r.Width * .5f), top = r.Y + valueSize * 1.2f + 24, bottom = r.Bottom - 50;
+            float head = Math.Min(84, r.Height * .20f);
+            FittedLabel(g, m.Ready ? m.Value : m.State, new RectangleF(r.X, r.Y, r.Width, head * .68f),
+                54, m.High ? s.Secondary : m.Ready ? s.Ink : s.Label, Numeral, FontStyle.Bold, StringAlignment.Center);
+            FittedLabel(g, m.Ready ? m.Unit : "", new RectangleF(r.X, r.Y + head * .66f, r.Width, head * .32f),
+                20, s.Secondary, "Consolas", FontStyle.Bold, StringAlignment.Center);
+            float tw = Math.Min(86, r.Width * .5f), top = r.Y + head + 6, bottom = r.Bottom - 54;
             if (bottom - top < 40) return;
             var tube = new RectangleF(r.X + (r.Width - tw) / 2, top, tw, bottom - top);
             float radius = tw / 2;
@@ -103,7 +103,7 @@ namespace Visionright
             try
             {
                 using (var clip = Rounded(inner, radius - 5)) g.SetClip(clip, CombineMode.Intersect);
-                if (m.Ready)
+                if (m.Ready && m.Level > 0)
                 {
                     float level = Math.Max(.02f, m.Level), surface = inner.Bottom - level * inner.Height;
                     var pts = new PointF[26];
@@ -137,7 +137,12 @@ namespace Visionright
             finally { g.Restore(state); }
             StrokeRound(g, tube, radius, s.Rule, 2);
             Line(g, Fade(Color.White, 30), 3, tube.X + tw * .26f, tube.Y + radius, tube.X + tw * .26f, tube.Bottom - radius);
-            using (var pen = new Pen(s.Label, 1))
+            if (m.Ready && !IsLive(sc.Codes[index]))
+            {
+                float py = inner.Bottom - inner.Height * m.Peak;
+                Shape(g, s.Secondary, new PointF(tube.X - 3, py), new PointF(tube.X - 13, py - 6), new PointF(tube.X - 13, py + 6));
+            }
+            using (var pen = new Pen(s.Label, 1.6f))
                 for (int k = 0; k <= 10; k++)
                 {
                     float ty = inner.Bottom - inner.Height * k / 10;
@@ -147,9 +152,7 @@ namespace Visionright
             float sw = Math.Min(r.Width - 8, 180), sx = r.X + (r.Width - sw) / 2, cell = sw / 20;
             for (int k = 0; k < 20; k++)
                 Fill(g, new RectangleF(sx + k * cell, bottom + 10, cell - 1.5f, 10), Heat(s, buckets[k]));
-            string name = m.Name.ToUpperInvariant();
-            float size = Fit(g, ref name, Semibold, FontStyle.Regular, 12, 9, r.Width);
-            Center(g, name, new RectangleF(r.X - 10, bottom + 24, r.Width + 20, 20), size, s.Label, Semibold, FontStyle.Regular);
+            FittedLabel(g, m.Short, new RectangleF(r.X, bottom + 25, r.Width, 27), 21, s.Ink, Semibold, FontStyle.Bold, StringAlignment.Center);
         }
     }
 }

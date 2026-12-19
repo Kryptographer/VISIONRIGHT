@@ -33,7 +33,8 @@ namespace Visionright
                 ClockDigitalPair(g, cx + 44, y, dw, dh, dt, gap, t.Minute, s.Primary, s.Rule, glow);
 
                 float sw = 104, sh = 184, st = 21, sg = 18, sx = w - m - (2 * sw + sg), sy = y + dh - sh;
-                Write(g, "SECONDS", w - m, y + 2, 15, s.Label, "Consolas", FontStyle.Bold, StringAlignment.Far);
+                ClockDigitalWeek(sc, sx - 8, y, 242);
+                Write(g, "SECONDS", w - m, y + 67, 20, s.Label, "Consolas", FontStyle.Bold, StringAlignment.Far);
                 ClockDigitalPair(g, sx, sy, sw, sh, st, sg, t.Second, s.Secondary, s.Rule, glow);
 
                 ClockDigitalBaseline(g, s, m, w - m, 392, p);
@@ -52,13 +53,26 @@ namespace Visionright
                 float sw = 100, sh = 176, st = 20, sg = 16, sy = by + 34;
                 ClockDigitalPair(g, m + 6, sy, sw, sh, st, sg, t.Second, s.Secondary, s.Rule, glow);
                 float tx = m + 6 + 2 * sw + sg + 34;
-                Write(g, "SECONDS", tx, sy + 4, 15, s.Label, "Consolas", FontStyle.Bold, StringAlignment.Near);
+                Write(g, "SECONDS", tx, sy + 4, 19, s.Label, "Consolas", FontStyle.Bold, StringAlignment.Near);
                 string day = t.ToString("dddd", Inv).ToUpperInvariant();
                 float dp = Fit(g, ref day, Numeral, FontStyle.Regular, 40, 20, w - m - tx);
                 Write(g, day, tx, sy + 60, dp, s.Ink, Numeral, FontStyle.Regular, StringAlignment.Near);
-                Write(g, t.ToString("d MMMM yyyy", Inv).ToUpperInvariant(), tx, sy + 60 + dp * 1.25f, 17, s.Label, "Consolas",
-                    FontStyle.Bold, StringAlignment.Near);
+                FittedLabel(g, t.ToString("d MMMM yyyy", Inv).ToUpperInvariant(), new RectangleF(tx, sy + 60 + dp * 1.25f, w - m - tx, 36),
+                    20, s.Label, "Consolas", FontStyle.Bold);
                 ClockDigitalRuler(g, s, t.Second, m, w - m, sy + sh + 30, 34, 30);
+                ClockDigitalWeek(sc, m, sc.H - 63, w - m * 2);
+            }
+        }
+
+        private static void ClockDigitalWeek(Scene sc, float x, float y, float width)
+        {
+            float pitch = width / 7;
+            int today = ((int)sc.Time.DayOfWeek + 6) % 7;
+            for (int i = 0; i < 7; i++)
+            {
+                var r = new RectangleF(x + i * pitch, y, pitch - 4, 38);
+                FillRound(sc.G, r, 4, i == today ? sc.S.Primary : sc.S.Rule);
+                Center(sc.G, "MTWTFSS"[i].ToString(), r, 23, i == today ? sc.S.Background : sc.S.Ink, "Consolas", FontStyle.Bold);
             }
         }
 
@@ -66,18 +80,18 @@ namespace Visionright
         {
             Graphics g = sc.G;
             Skin s = sc.S;
-            float live = sc.Live ? .6f + .4f * Pulse(sc.Phase, 3, 0) : 1;
-            Color tone = sc.Live ? s.Primary : s.Secondary;
+            float live = .6f + .4f * Pulse(sc.Phase, 3, 0);
+            Color tone = s.Primary;
             Dot(g, Fade(tone, (int)(70 * live)), m + 8, 33, 9);
             Dot(g, tone, m + 8, 33, 4);
             string title = sc.Title;
             float limit = (sc.Tall ? sc.W - 2 * m - 24 : sc.W * .5f - m - 24);
-            float px = Fit(g, ref title, "Consolas", FontStyle.Bold, 20, 11, limit);
+            float px = Fit(g, ref title, "Consolas", FontStyle.Bold, 28, 12, limit);
             Write(g, title, m + 26, 33 - px * .62f, px, s.Ink, "Consolas", FontStyle.Bold, StringAlignment.Near);
             if (!sc.Tall)
             {
-                string date = sc.Live ? sc.Time.ToString("ddd d MMM yyyy", Inv).ToUpperInvariant() : "NO SIGNAL  " + sc.Time.ToString("d MMM", Inv).ToUpperInvariant();
-                Write(g, date, sc.W - m, 22, 20, s.Label, "Consolas", FontStyle.Bold, StringAlignment.Far);
+                string date = sc.Time.ToString("ddd d MMM yyyy", Inv).ToUpperInvariant();
+                Write(g, date, sc.W - m, 18, 25, s.Ink, "Consolas", FontStyle.Bold, StringAlignment.Far);
             }
         }
 
@@ -196,6 +210,8 @@ namespace Visionright
                     FillRound(g, new RectangleF(x, ty - 4, tw, tall + 4), 1.5f, s.Secondary);
                 }
                 else FillRound(g, r, 1.5f, i < second ? s.Primary : s.Rule);
+                if (perRow == 60 && i % 10 == 0)
+                    Write(g, i.ToString("00", Inv), x, ty + tall + 4, 16, s.Label, "Consolas", FontStyle.Bold, StringAlignment.Near);
             }
         }
     }

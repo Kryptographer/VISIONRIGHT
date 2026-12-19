@@ -60,10 +60,11 @@ namespace Visionright
                         p.Tile(x, y, 4, h - y, Hex(0xA03B4D)); p.Tile(x, y, 4, 2, Hex(0xFFAB54));
                         if (x % 12 == 0) p.Tile(x + 1, y + 4 + (int)(4 * Pulse(sc.Phase, 1, x * .04f)), 3, 1, Hex(0xD25A55));
                     }
-                for (int i = 0; i < 18; i++)
+                int embers = lead.Ready ? 6 + (int)(32 * lead.Level) : 0;
+                for (int i = 0; i < embers; i++)
                 {
                     float t = Loop(sc.Phase, 1 + i % 2, Hash(i, 1, 43));
-                    int x = (int)(w * Hash(i, 2, 43) + 2 * Pulse(t, 1, i * .1f)), y = bridge + 6 - (int)(t * 38);
+                    int x = (int)(w * Hash(i, 2, 43) + 4 * Pulse(t, 1, i * .1f)), y = lava - (int)(t * 50);
                     p.Tile(x, y, 1, 2, Mix(Hex(0xFFC77C), Hex(0x4D3548), t));
                 }
             }
@@ -79,7 +80,7 @@ namespace Visionright
             VaultChamber(sc, RectangleF.FromLTRB(10, 103, left - 10, bottom - 92));
             Meter lead = sc.M[0];
             FittedLabel(g, "LAVA LEVEL  /  " + lead.Short, new RectangleF(18, bottom - 80, left * .55f, 52), 19, s.Label, "Consolas", FontStyle.Bold);
-            FittedLabel(g, ReadingLabel(lead), new RectangleF(left * .56f, bottom - 85, left * .44f - 17, 62), 53, s.Primary, Condensed, FontStyle.Bold, StringAlignment.Far);
+            Readout(g, lead, new RectangleF(left * .56f, bottom - 85, left * .44f - 17, 62), 63, s.Primary, s.Ink, Numeral, StringAlignment.Far);
             float x = sc.Tall ? 15 : left + 15, y = sc.Tall ? bottom + 15 : 14;
             FittedLabel(g, "RELIC INVENTORY", new RectangleF(x, y, w - x - 20, 40), 30, s.Ink, Condensed, FontStyle.Bold);
             var slots = Cells(RectangleF.FromLTRB(x, y + 50, w - 14, h - 14), sc.Count, (sc.Count > 6) ? 2 : 1, 4);
@@ -91,9 +92,18 @@ namespace Visionright
                 int scale = Math.Max(1, (int)(icon / 16));
                 using (var p = new PixelStage(g, box, 1)) p.Stamp(VaultRelics[i % 6], (p.W - scale * 16) / 2, (p.H - scale * 16) / 2, scale);
                 float nameX = box.Right + 7, width = r.Right - 10 - nameX;
-                FittedLabel(g, m.Short, new RectangleF(nameX, r.Y, width * .5f, r.Height - 5), 21, s.Label, "Consolas", FontStyle.Bold);
-                FittedLabel(g, ReadingLabel(m), new RectangleF(nameX + width * .50f, r.Y, width * .50f, r.Height - 5), 33, s.Ink, Condensed, FontStyle.Bold, StringAlignment.Far);
-                if (m.Ready) Fill(g, new RectangleF(nameX, r.Bottom - 5, width * m.Level, 2), s.Secondary);
+                Color magic = m.High ? s.Primary : s.Secondary;
+                FittedLabel(g, m.Short, new RectangleF(nameX, r.Y, width * .4f, r.Height - 14), 23, s.Ink, "Consolas", FontStyle.Bold);
+                Readout(g, m, new RectangleF(nameX + width * .41f, r.Y + 2, width * .59f, r.Height - 17), 51,
+                    m.Ready ? s.Ink : s.Label, magic, Numeral, StringAlignment.Far);
+                float step = width / 20;
+                for (int j = 0; j < 20; j++)
+                {
+                    bool on = m.Ready && j + .5f <= m.Level * 20;
+                    float xx = nameX + j * step;
+                    Fill(g, new RectangleF(xx, r.Bottom - 12, step - 3, 8), on ? magic : s.Rule);
+                    if (on) Fill(g, new RectangleF(xx, r.Bottom - 12, step - 3, 2), s.Ink);
+                }
             }
         }
     }

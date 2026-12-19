@@ -74,29 +74,28 @@ namespace Visionright
                     for (int i = 0; i < 420; i++) g.FillRectangle(brush, Hash(i, 3, 58) * w, Hash(i, 4, 58) * h, 1.3f, 1.3f);
             string title = Upper(sc.Title);
             float room = w * (sc.Tall ? .5f : .34f);
-            float size = Shrink(g, ref title, LocoDisplay, FontStyle.Regular, sc.Tall ? 26 : 30, 14, room);
+            float size = Shrink(g, ref title, LocoDisplay, FontStyle.Regular, sc.Tall ? 29 : 35, 15, room);
             float cap = CapOf(LocoDisplay, FontStyle.Regular)[1];
             float top = 12 + (30 - cap * size) / 2;
             float tw = Print(g, title, 18, top, size, k.Ink, LocoDisplay, FontStyle.Regular, StringAlignment.Near);
-            Print(g, "\u00AE", 18 + tw + 3, top - 1, 11, k.Hot, LocoText, FontStyle.Regular, StringAlignment.Near);
-            if (!sc.Tall) Print(g, "/  " + Upper(kind), 18 + tw + 26, 24, 11, k.Dim, LocoMono, FontStyle.Regular, StringAlignment.Near);
+            if (!sc.Tall) Print(g, "/  " + Upper(kind), 18 + tw + 21, 21, 17, k.Hot, LocoMono, FontStyle.Bold, StringAlignment.Near);
             DateTime shown = ShownTime(sc, need);
             float right = w - 18;
-            float clockW = Print(g, shown.ToString("HH:mm", Inv), right, top, size * .9f, k.Ink, LocoDisplay, FontStyle.Regular, StringAlignment.Far);
+            float clockW = Print(g, shown.ToString("HH:mm", Inv), right, 15, 32, k.Ink, LocoDisplay, FontStyle.Regular, StringAlignment.Far);
             right -= clockW + 16;
             if (!sc.Tall)
             {
-                float dateW = Print(g, shown.ToString("ddd dd MMM", Inv).ToUpperInvariant(), right, 24, 11, k.Dim, LocoMono, FontStyle.Regular, StringAlignment.Far);
+                float dateW = Print(g, shown.ToString("ddd dd MMM", Inv).ToUpperInvariant(), right, 20, 17, k.Dim, LocoMono, FontStyle.Bold, StringAlignment.Far);
                 right -= dateW + 18;
             }
             LiveState state = Overall(sc, need);
-            string word = StateWord(sc, need, state);
-            float chipW = Span(g, word, 10.5f, LocoMono, FontStyle.Bold) + 26;
-            var chip = new RectangleF(right - chipW, 19, chipW, 20);
+            string word = need == LiveNeed.None ? "LOCAL" : StateWord(sc, need, state);
+            float chipW = Span(g, word, 15, LocoMono, FontStyle.Bold) + 30;
+            var chip = new RectangleF(right - chipW, 13, chipW, 27);
             Color tone = state == LiveState.Live ? k.Up : state == LiveState.Stale ? k.Hot : state == LiveState.Offline ? k.Down : k.Dim;
             using (var pen = new Pen(tone, 1)) g.DrawRectangle(pen, chip.X, chip.Y, chip.Width, chip.Height);
-            StateDot(sc, k, chip.X + 11, chip.Y + 10, state);
-            Print(g, word, chip.X + 20, chip.Y + (20 - CapOf(LocoMono, FontStyle.Bold)[1] * 10.5f) / 2, 10.5f, tone, LocoMono, FontStyle.Bold, StringAlignment.Near);
+            StateDot(sc, k, chip.X + 12, chip.Y + 13, state);
+            Print(g, word, chip.X + 22, chip.Y + (chip.Height - CapOf(LocoMono, FontStyle.Bold)[1] * 15) / 2, 15, tone, LocoMono, FontStyle.Bold, StringAlignment.Near);
             Line(g, k.Ink, 1, 18, 50.5f, w - 18, 50.5f);
             float progress = sc.Animated ? Loop(sc.Phase, 1, 0) : 1;
             Fill(g, new RectangleF(18, 49, (w - 36) * progress, 3), k.Hot);
@@ -110,9 +109,9 @@ namespace Visionright
             Graphics g = sc.G;
             Line(g, k.Rule, 1, strip.X, strip.Y - 4.5f, strip.Right, strip.Y - 4.5f);
             string text = TapeText(sc, need);
-            float span = Span(g, text, 15, LocoMono, FontStyle.Regular);
+            float span = Span(g, text, 17, LocoMono, FontStyle.Bold);
             int cycles = Math.Max(1, (int)Math.Round(90 * 12 / Math.Max(1, span)));
-            Marquee(g, strip, text, 15, k.Ink, LocoMono, FontStyle.Regular, sc.Animated ? sc.Phase : 0, cycles);
+            Marquee(g, strip, text, 17, k.Ink, LocoMono, FontStyle.Bold, sc.Animated ? sc.Phase : 0, cycles);
         }
 
         private static string TapeText(Scene sc, LiveNeed need)
@@ -126,15 +125,15 @@ namespace Visionright
                 if (o != null)
                 {
                     parts.Add("NOW " + Degrees(o.TempC, metric) + TempUnit(metric) + " " + Upper(o.Text));
-                    parts.Add("WIND " + (Bearing(o.WindDeg) + " " + Speed(o.WindKph, metric)).Trim() + " " + SpeedUnit(metric).ToUpperInvariant());
+                    parts.Add("WIND " + WindText(o, metric));
                 }
                 WxDay[] days = live.Days();
                 if (days.Length > 0 && !Double.IsNaN(days[0].HighF)) parts.Add("TODAY H " + DegreesF(days[0].HighF, metric) + "\u00B0 L " + DegreesF(days[0].LowF, metric) + "\u00B0");
                 if (live.Hourly != null && live.Hourly.Length > 0)
                 {
-                    double peak = 0;
+                    double peak = -1;
                     for (int i = 0; i < Math.Min(12, live.Hourly.Length); i++) if (!Double.IsNaN(live.Hourly[i].Pop)) peak = Math.Max(peak, live.Hourly[i].Pop);
-                    parts.Add("RAIN CHANCE " + Math.Round(peak).ToString("0", Inv) + "%");
+                    if (peak >= 0) parts.Add("RAIN CHANCE " + Math.Round(peak).ToString("0", Inv) + "%");
                 }
                 if (live.Alerts != null) parts.Add(live.Alerts.Length == 0 ? "NO ACTIVE ALERTS" : "ALERT " + Upper(live.Alerts[0].Event));
                 if (!live.HasPlace) parts.Add("SET A PLACE IN STUDIO > TELEMETRY > LIVE DATA");
@@ -143,7 +142,7 @@ namespace Visionright
                 foreach (QuoteSlot slot in live.Quotes)
                     if (slot.Data != null) parts.Add(slot.Symbol + " " + Price(slot.Data.Price) + " " + Percent2(slot.Data.Percent));
             foreach (Meter m in sc.M)
-                if (m.Ready && !IsLive(sc.Codes[m.Ordinal - 1])) parts.Add(m.Short + " " + m.Full.ToUpperInvariant());
+                if (!IsLive(sc.Codes[m.Ordinal - 1])) parts.Add(m.Short + " " + ReadingLabel(m));
             if (parts.Count == 0) parts.Add("VISIONRIGHT LIVE DESIGNS");
             string joined = String.Join("   \u2022   ", parts.ToArray());
             return joined + "   \u2022   ";
@@ -271,11 +270,11 @@ namespace Visionright
             float gap = 22;
             if (sc.Tall)
             {
-                float y = body.Y, nowH = 360, radarH = Math.Min(body.Width * .86f, body.Height * .32f);
+                float y = body.Y, nowH = 287, radarH = Math.Min(body.Width * .77f, body.Height * .29f), hourlyH = 177;
                 WxNowCell(sc, k, new RectangleF(body.X, y, body.Width, nowH), 1, true); y += nowH + gap;
-                float forecastH = body.Bottom - y - radarH - gap;
                 WxRadarCell(sc, k, new RectangleF(body.X, y, body.Width, radarH), 2); y += radarH + gap;
-                WxForecastCell(sc, k, new RectangleF(body.X, y, body.Width, Math.Max(120, forecastH)), 3);
+                WxForecastCell(sc, k, RectangleF.FromLTRB(body.X, y, body.Right, body.Bottom - hourlyH - gap), 3);
+                WxHourlyCell(sc, k, new RectangleF(body.X, body.Bottom - hourlyH, body.Width, hourlyH), 4);
                 return;
             }
             float heroW = body.Width * .43f;
@@ -283,7 +282,7 @@ namespace Visionright
             float midX = body.X + heroW + gap, midW = body.Width * .24f;
             WxForecastCell(sc, k, new RectangleF(midX, body.Y, midW, body.Height), 2);
             float rx = midX + midW + gap, rw = body.Right - rx;
-            float radarHeight = body.Height * .6f;
+            float radarHeight = body.Height * .55f;
             WxRadarCell(sc, k, new RectangleF(rx, body.Y, rw, radarHeight), 3);
             WxHourlyCell(sc, k, new RectangleF(rx, body.Y + radarHeight + 14, rw, body.Height - radarHeight - 14), 4);
         }
@@ -332,11 +331,10 @@ namespace Visionright
             {
                 WxAlert top = live.Alerts[0];
                 string label = Upper(top.Event);
-                float size = Shrink(g, ref label, LocoMono, FontStyle.Bold, 12, 8, view.Width * .5f);
+                float size = Shrink(g, ref label, LocoMono, FontStyle.Bold, 17, 12, view.Width * .49f);
                 float lw = Span(g, label, size, LocoMono, FontStyle.Bold) + 22;
-                var tag = new RectangleF(view.Right - lw - 8, view.Y + 8, lw, 24);
-                Fill(g, tag, AlertColor(k, top.Rank));
-                Print(g, label, tag.X + 11, tag.Y + (24 - CapOf(LocoMono, FontStyle.Bold)[1] * size) / 2, size, Color.White, LocoMono, FontStyle.Bold, StringAlignment.Near);
+                var tag = new RectangleF(view.Right - lw - 8, view.Y + 8, lw, 32);
+                Chip(g, tag, label, Color.Black, AlertColor(k, top.Rank), size);
             }
             using (var pen = new Pen(k.Rule, 1)) g.DrawRectangle(pen, view.X, view.Y, view.Width - 1, view.Height - 1);
         }
@@ -387,7 +385,7 @@ namespace Visionright
             }
             if (sc.Tall)
             {
-                float heroH = Math.Min(body.Height * .45f, 560);
+                float heroH = others == 0 ? body.Height : Math.Min(body.Height * .45f, 560);
                 QuoteCell(sc, k, 0, new RectangleF(body.X, body.Y, body.Width, heroH), 1);
                 RectangleF rest = RectangleF.FromLTRB(body.X, body.Y + heroH + gap, body.Right, body.Bottom);
                 for (int i = 0; i < others; i++)
@@ -418,9 +416,9 @@ namespace Visionright
             Color tone = Move(k, q.Change);
             float u = Math.Max(.6f, Math.Min(1.4f, Math.Min(c.Width / 240f, c.Height / 120f)));
             RectangleF p = Big(g, Price(q.Price), c.X, c.Y + 6, Math.Min(c.Height * .34f, 34 * u), c.Width * .95f, k.Ink, LocoDisplay, FontStyle.Regular, StringAlignment.Near);
-            Triangle(g, tone, c.X, p.Bottom + 12 * u, 9 * u, q.Change >= 0);
-            Print(g, Percent2(q.Percent), c.X + 14 * u, p.Bottom + 10 * u, 13 * u, tone, LocoText, FontStyle.Regular, StringAlignment.Near);
-            RectangleF plot = RectangleF.FromLTRB(c.X, p.Bottom + 34 * u, c.Right, c.Bottom - 2);
+            if (!Double.IsNaN(q.Percent) && q.Change != 0) Triangle(g, tone, c.X, p.Bottom + 12, 12, q.Change > 0);
+            Print(g, Percent2(q.Percent), c.X + 19, p.Bottom + 11, 20, tone, LocoText, FontStyle.Bold, StringAlignment.Near);
+            RectangleF plot = RectangleF.FromLTRB(c.X, p.Bottom + 37, c.Right, c.Bottom - 3);
             if (plot.Height > 12) MiniTrace(sc, k, q, plot, tone);
         }
 
@@ -456,7 +454,7 @@ namespace Visionright
             Palette k = PaletteOf(sc.S);
             LiveNeed need = SceneNeeds(sc);
             RectangleF body = LocoFrame(sc, k, need, "Index");
-            Mosaic(sc, k, body, 22);
+            Mosaic(sc, k, body, 16);
         }
 
         // ---- 64: Locomotive Noir (hero and index list) ----
@@ -466,7 +464,7 @@ namespace Visionright
             Graphics g = sc.G;
             Palette k = PaletteOf(sc.S);
             LiveNeed need = SceneNeeds(sc);
-            RectangleF body = LocoFrame(sc, k, need, "Index");
+            RectangleF body = LocoFrame(sc, k, need, "Noir");
             int n = sc.Codes.Length;
             float gap = 22;
             if (n == 1) { BlockCell(sc, k, 0, body); return; }
@@ -478,7 +476,7 @@ namespace Visionright
             }
             else
             {
-                hero = new RectangleF(body.X, body.Y, body.Width * .56f, body.Height);
+                hero = new RectangleF(body.X, body.Y, body.Width * .51f, body.Height);
                 rail = RectangleF.FromLTRB(hero.Right + gap, body.Y, body.Right, body.Bottom);
             }
             BlockCell(sc, k, 0, hero);
@@ -491,7 +489,23 @@ namespace Visionright
                 try
                 {
                     g.SetClip(row, CombineMode.Intersect);
-                    MeterCell(sc, k, sc.M[i], row, i + 1);
+                    Meter m = sc.M[i];
+                    Color signal = m.Stale ? k.Cool : m.Ready ? k.Hot : k.Dim;
+                    Fill(g, row, k.Panel);
+                    Fill(g, new RectangleF(row.X, row.Y, 4, row.Height), signal);
+                    float x = row.X + 13, width = row.Width - 26;
+                    float h = Math.Min(36, row.Height * .39f);
+                    string label = m.Tag + "  " + m.Short + (m.Stale ? "  /  STALE" : "");
+                    FittedLabel(g, label, new RectangleF(x, row.Y, width * .50f, h), 19, signal, LocoMono, FontStyle.Bold);
+                    Readout(g, m, new RectangleF(x + 2, row.Y + h, width * .43f, row.Height - h - 6), 68,
+                        k.Ink, signal, LocoDisplay, StringAlignment.Near, FontStyle.Regular);
+                    float graphX = x + width * .46f;
+                    var caption = RectangleF.FromLTRB(x + width * .51f, row.Y, row.Right - 9, row.Y + h);
+                    string detail = m.Detail;
+                    float size = Shrink(g, ref detail, LocoText, FontStyle.Regular, 18, 15, caption.Width);
+                    Print(g, detail, caption.Right, caption.Y + (h - size * CapOf(LocoText, FontStyle.Regular)[1]) / 2,
+                        size, k.Dim, LocoText, FontStyle.Regular, StringAlignment.Far);
+                    Sparkline(sc, k, m, RectangleF.FromLTRB(graphX, row.Y + h + 2, row.Right - 13, row.Bottom - 6), signal);
                 }
                 finally { g.Restore(state); }
             }
@@ -511,8 +525,10 @@ namespace Visionright
                 Mosaic(sc, k, body, 22);
                 return;
             }
-            float railW = sc.Tall ? 0 : 150;
-            RectangleF stage = RectangleF.FromLTRB(body.X + (sc.Tall ? 0 : railW + 18), body.Y + (sc.Tall ? 44 : 0), body.Right, body.Bottom);
+            RectangleF rail = sc.Tall ? RectangleF.FromLTRB(body.Left, body.Bottom - Math.Min(520, n * 96), body.Right, body.Bottom)
+                : new RectangleF(body.Left, body.Top, 238, body.Height);
+            RectangleF stage = sc.Tall ? RectangleF.FromLTRB(body.X, body.Y, body.Right, rail.Top - 18)
+                : RectangleF.FromLTRB(rail.Right + 18, body.Y, body.Right, body.Bottom);
             float t = sc.Phase * n;
             int current = Math.Min(n - 1, (int)t);
             float local = t - current;
@@ -529,7 +545,7 @@ namespace Visionright
                 if (slide > 0) ScrollPane(sc, k, next, stage, stage.Width - shift);
             }
             finally { g.Restore(state); }
-            ScrollRail(sc, k, body, railW, current, local, slide);
+            ScrollRail(sc, k, rail, current, local);
         }
 
         private static void ScrollPane(Scene sc, Palette k, int index, RectangleF stage, float dx)
@@ -547,35 +563,24 @@ namespace Visionright
             finally { g.Restore(state); }
         }
 
-        private static void ScrollRail(Scene sc, Palette k, RectangleF body, float railW, int current, float local, float slide)
+        private static void ScrollRail(Scene sc, Palette k, RectangleF body, int current, float local)
         {
             Graphics g = sc.G;
             int n = sc.Codes.Length;
-            if (sc.Tall)
-            {
-                float cw = body.Width / n;
-                for (int i = 0; i < n; i++)
-                {
-                    float x = body.X + i * cw;
-                    Fill(g, new RectangleF(x + 2, body.Y + 20, cw - 4, 3), Fade(k.Rule, 200));
-                    float fill = i < current ? 1 : i == current ? Math.Min(1, local / .78f) : 0;
-                    Fill(g, new RectangleF(x + 2, body.Y + 20, (cw - 4) * fill, 3), k.Hot);
-                    Print(g, (i + 1).ToString("00", Inv), x + 2, body.Y, 11, i == current ? k.Hot : k.Dim, LocoMono, FontStyle.Bold, StringAlignment.Near);
-                }
-                return;
-            }
-            float rowH = Math.Min(60, (body.Height - 10) / n);
+            float railW = body.Width, rowH = Math.Min(96, body.Height / n);
             for (int i = 0; i < n; i++)
             {
                 float y = body.Y + i * rowH;
                 bool on = i == current;
-                Line(g, k.Rule, 1, body.X, y + .5f, body.X + railW, y + .5f);
-                Print(g, (i + 1).ToString("00", Inv), body.X, y + 9, 12, on ? k.Hot : k.Dim, LocoMono, FontStyle.Bold, StringAlignment.Near);
-                string name = Upper(BlockName(sc.Codes[i], sc.Net.Settings));
-                float ns = Shrink(g, ref name, LocoDisplay, FontStyle.Regular, on ? 20 : 15, 9, railW - 38);
-                Print(g, name, body.X + 32, y + (on ? 7 : 10), ns, on ? k.Ink : k.Dim, LocoDisplay, FontStyle.Regular, StringAlignment.Near);
+                Meter m = sc.M[i];
+                Fill(g, new RectangleF(body.X, y, railW, rowH - 4), on ? k.Hot : k.Panel);
+                Color ink = on ? k.Bg : k.Ink;
+                FittedLabel(g, m.Tag + "  " + m.Short, new RectangleF(body.X + 5, y, railW * .50f, rowH - 5), sc.Tall ? 23 : 17,
+                    on ? ink : k.Dim, LocoMono, FontStyle.Bold);
+                Readout(g, m, new RectangleF(body.X + railW * .51f, y + 3, railW * .49f - 7, rowH - 14), sc.Tall ? 51 : 31,
+                    ink, on ? ink : k.Hot, Condensed, StringAlignment.Far);
                 float fill = i < current ? 1 : on ? Math.Min(1, local / .78f) : 0;
-                Fill(g, new RectangleF(body.X + 32, y + rowH - 8, (railW - 38) * fill, 2), k.Hot);
+                Fill(g, new RectangleF(body.X, y + rowH - 7, railW * fill, 3), on ? k.Ink : k.Hot);
             }
         }
     }

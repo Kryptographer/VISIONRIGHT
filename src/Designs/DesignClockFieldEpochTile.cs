@@ -188,14 +188,17 @@ namespace Visionright
                 RectangleF r = rows[i];
                 Meter m = sc.M[i];
                 Line(g, s.Rule, 1, r.X, r.Y, r.Right, r.Y);
-                float split = r.Width * .46f;
+                float split = r.Width * .5f;
                 bool plot = r.Height > 99 && m.Ready && m.Runs.Count > 0;
                 float info = plot ? r.Height * .60f : r.Height;
-                Color ink = !sc.Live || !m.Ready ? s.Label : m.High ? s.Primary : s.Secondary;
-                FittedLabel(g, m.Tag, new RectangleF(r.X, r.Y, 28, info), 12, s.Primary, FieldMono, FontStyle.Bold);
-                FittedLabel(g, m.Short, new RectangleF(r.X + 32, r.Y, split - 32, info), 17, s.Ink, FieldNarrow, FontStyle.Bold);
-                FittedLabel(g, FieldValue(sc, m), new RectangleF(r.X + split + 3, r.Y, r.Width - split - 3, info),
-                    23, ink, FieldMono, FontStyle.Bold, StringAlignment.Far);
+                Color ink = !m.Ready ? s.Label : m.High ? s.Primary : s.Ink;
+                FittedLabel(g, m.Tag, new RectangleF(r.X, r.Y, 28, info), 16, s.Primary, FieldMono, FontStyle.Bold);
+                FittedLabel(g, m.Short, new RectangleF(r.X + 32, r.Y, split - 98, info), 22, s.Ink, FieldNarrow, FontStyle.Bold);
+                for (int k = 0; k < 5; k++)
+                    Fill(g, new RectangleF(r.X + split - 62 + k * 12, r.Y + info / 2 - 6, 7, 12),
+                        m.Ready && k < m.Level * 5 ? ink : s.Rule);
+                Readout(g, m, new RectangleF(r.X + split + 3, r.Y + 4, r.Width - split - 3, info - 8),
+                    36, ink, s.Secondary, FieldMono, StringAlignment.Far);
                 if (plot)
                 {
                     var band = new RectangleF(r.X + 32, r.Y + info, r.Width - 34, Math.Min(88, r.Height - info - 8));

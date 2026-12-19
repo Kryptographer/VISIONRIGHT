@@ -48,7 +48,7 @@ namespace Visionright
                 cx = w / 2;
                 cy = head.Bottom + gap + diameter / 2;
                 list = new RectangleF(18, cy + diameter / 2 + gap, w - 36, listH);
-                ReactorHeader(sc, head, average);
+                ReactorHeader(sc, head, average, ready > 0);
             }
             ReactorCore(sc, cx, cy, diameter / 2, hot);
             ReactorList(sc, list);
@@ -183,9 +183,9 @@ namespace Visionright
             Line(g, s.Rule, 1, x, y + 186, x + width, y + 186);
 
             Tracked(g, "AVG LOAD", x, y + 198, 11, s.Label, "Consolas", FontStyle.Bold, 2, StringAlignment.Near);
-            string pct = ((int)Math.Round(average * 100)).ToString(Inv);
+            string pct = hot == null ? "--" : ((int)Math.Round(average * 100)).ToString(Inv);
             float vw = Write(g, pct, x - 1, y + 212, 56, hot != null && hot.High ? s.Secondary : s.Ink, Numeral, FontStyle.Regular, StringAlignment.Near);
-            Write(g, "%", x + vw, y + 240, 20, s.Primary, Numeral, FontStyle.Regular, StringAlignment.Near);
+            if (hot != null) Write(g, "%", x + vw, y + 235, 28, s.Primary, Numeral, FontStyle.Bold, StringAlignment.Near);
             int cells = 18;
             float cw = width / cells;
             for (int k = 0; k < cells; k++)
@@ -193,11 +193,19 @@ namespace Visionright
                 bool on = (k + .5f) / cells <= average;
                 Fill(g, new RectangleF(x + k * cw, y + 280, cw - 2.5f, 12), on ? Mix(sc.S.Primary, sc.S.Secondary, k / (float)(cells - 1)) : s.Rule);
             }
-            Tracked(g, sc.Blocks, x, r.Bottom - 40, 12, s.Label, "Consolas", FontStyle.Bold, 2, StringAlignment.Near);
+            if (hot != null && r.Height > 382)
+            {
+                var plot = RectangleF.FromLTRB(x, y + 310, x + width, r.Bottom - 61);
+                PointF end;
+                if (Spark(g, hot, plot, s.Secondary, 2.5f, Fade(s.Secondary, 35), out end))
+                    Dot(g, s.Ink, end.X, end.Y, 4);
+            }
+            FittedLabel(g, hot == null ? "NO SIGNAL" : "CORE  /  " + hot.Short, new RectangleF(x, r.Bottom - 49, width - 18, 34),
+                18, s.Label, "Consolas", FontStyle.Bold);
             Dot(g, sc.Live ? s.Primary : s.Secondary, r.Right - 30, r.Bottom - 32, 5 + 1.5f * Pulse(sc.Phase, 3, 0));
         }
 
-        private static void ReactorHeader(Scene sc, RectangleF r, float average)
+        private static void ReactorHeader(Scene sc, RectangleF r, float average, bool ready)
         {
             Graphics g = sc.G;
             Skin s = sc.S;
@@ -211,7 +219,8 @@ namespace Visionright
             Write(g, sc.Clock, x - 2, r.Y + 72, 62, s.Primary, Numeral, FontStyle.Regular, StringAlignment.Near);
             Tracked(g, sc.Date, r.Right - 20, r.Y + 78, 15, s.Label, "Consolas", FontStyle.Bold, 2, StringAlignment.Far);
             Tracked(g, sc.Blocks, r.Right - 20, r.Y + 102, 11, s.Label, "Consolas", FontStyle.Bold, 2, StringAlignment.Far);
-            Tracked(g, "AVG " + ((int)Math.Round(average * 100)).ToString(Inv) + "%", r.Right - 20, r.Y + 124, 14, s.Secondary, "Consolas", FontStyle.Bold, 2, StringAlignment.Far);
+            string load = ready ? "AVG " + ((int)Math.Round(average * 100)).ToString(Inv) + "%" : "AVG --";
+            Tracked(g, load, r.Right - 20, r.Y + 124, 14, s.Secondary, "Consolas", FontStyle.Bold, 2, StringAlignment.Far);
         }
 
         private static void ReactorList(Scene sc, RectangleF area)
@@ -234,31 +243,18 @@ namespace Visionright
             FillRound(g, r, 10, Fade(s.Panel, 190));
             FillRound(g, new RectangleF(r.X, r.Y + 6, 5, r.Height - 12), 2.5f, m.Ready ? c : Fade(c, 90));
             float x = r.X + 18, right = r.Right - 14;
-            float vs = Math.Min(36, r.Height * (roomy ? .5f : .62f));
-            string unit = m.Ready ? m.Unit : "";
-            float us = Math.Max(10, vs * .38f);
-            float uw = unit.Length > 0 ? Measure(g, unit, "Consolas", FontStyle.Bold, us) + 4 : 0;
-            string value = m.Value;
             float maxValue = (right - x) * .5f;
-            float fs = Fit(g, ref value, Numeral, FontStyle.Regular, vs, 12, Math.Max(20, maxValue - uw));
-            float vy = r.Y + (roomy ? 5 : (r.Height - fs * 1.25f) / 2 - 1);
             Color tone = m.High ? s.Secondary : m.Ready ? s.Ink : s.Label;
-            float vw = Measure(g, value, Numeral, FontStyle.Regular, fs);
-            Write(g, value, right - uw, vy, fs, tone, Numeral, FontStyle.Regular, StringAlignment.Far);
-            if (unit.Length > 0)
-                Write(g, unit, right + 2, vy + fs * .78f - us * .62f, us, c, "Consolas", FontStyle.Bold, StringAlignment.Far);
-
-            float nameW = Math.Max(30, right - x - vw - uw - 12);
-            string name = m.Name;
-            float nsize = roomy ? 16 : Math.Min(15, r.Height * .42f);
-            float ns = Fit(g, ref name, Semibold, FontStyle.Regular, nsize, 9, nameW);
-            Write(g, name, x, r.Y + (roomy ? 8 : (r.Height - ns * 1.3f) / 2 - 1), ns, m.Ready ? s.Ink : s.Label, Semibold, FontStyle.Regular, StringAlignment.Near);
+            Readout(g, m, new RectangleF(right - maxValue, r.Y + 4, maxValue, r.Height - (roomy ? 21 : 12)),
+                45, tone, c, Numeral, StringAlignment.Far);
+            float nameW = maxValue - 6;
+            FittedLabel(g, m.Short, new RectangleF(x, r.Y + 2, nameW, roomy ? (r.Height - 17) * .54f : r.Height - 8),
+                22, s.Ink, Semibold, FontStyle.Bold);
             if (roomy)
             {
-                string detail = m.State + (m.Ready ? "  /  MAX " + m.Scale : "");
-                string d2 = detail;
-                float ds = Fit(g, ref d2, "Consolas", FontStyle.Bold, 11, 8, nameW);
-                Write(g, d2, x, r.Y + 8 + ns * 1.3f, ds, m.High ? s.Secondary : s.Label, "Consolas", FontStyle.Bold, StringAlignment.Near);
+                string detail = m.High || m.Stale ? m.State : MeterNote(sc, m.Ordinal - 1);
+                FittedLabel(g, detail, new RectangleF(x, r.Y + 2 + (r.Height - 17) * .54f, nameW, (r.Height - 17) * .46f),
+                    15, m.High ? s.Secondary : s.Label, "Consolas", FontStyle.Bold);
                 var bar = new RectangleF(x, r.Bottom - 14, right - x, 5);
                 FillRound(g, bar, 2.5f, s.Rule);
                 if (m.Ready)

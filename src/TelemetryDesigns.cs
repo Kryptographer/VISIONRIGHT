@@ -16,8 +16,8 @@ namespace Visionright
         {
             internal Channel C;
             internal int Ordinal;
-            internal string Name, Short, Value, Unit, Detail, Scale;
-            internal bool Ready, Warming, High;
+            internal string Name, Short, Value, Unit, Detail, Scale, Notice;
+            internal bool Ready, Warming, High, Stale;
             internal float Level, Peak;
             internal double Ceiling;
             internal List<PointF[]> Runs;
@@ -25,7 +25,14 @@ namespace Visionright
             internal Func<float, string> Scaler;
             internal string Tag { get { return Ordinal.ToString("00", Inv); } }
             internal string Full { get { return Unit.Length == 0 ? Value : Value + " " + Unit; } }
-            internal string State { get { return Ready ? (High ? "HIGH" : "OK") : Warming ? "WARMING" : "OFFLINE"; } }
+            internal string State
+            {
+                get
+                {
+                    if (!Ready) return Notice ?? (Warming ? "WARMING" : "OFFLINE");
+                    return Stale ? "STALE" : High ? "HIGH" : "OK";
+                }
+            }
         }
 
         private sealed class Scene
@@ -45,7 +52,8 @@ namespace Visionright
             internal string Blocks { get { return M.Length.ToString("00", Inv) + (M.Length == 1 ? " BLOCK" : " BLOCKS"); } }
         }
 
-        private static bool UsesWallClock(int id) { return (id >= 47 && id <= 49) || (id >= 54 && id <= 57); }
+        private static bool ClockOnly(int id) { return id >= 26 && id <= 31; }
+        private static bool UsesWallClock(int id) { return ClockOnly(id) || (id >= 47 && id <= 49) || (id >= 54 && id <= 57); }
 
         private static void Compose(Graphics g, float w, float h, int[] channels, Sample last, Sample[] history, Skin skin,
             float phase, string title, DateTime? localTime = null, LiveSnapshot live = null, bool animated = true)
@@ -115,6 +123,9 @@ namespace Visionright
                 case 63: LocoIndex(scene); break;
                 case 64: LocoNoir(scene); break;
                 case 65: LocoScroll(scene); break;
+                case 66: ColorPress(scene); break;
+                case 67: FrontRow(scene); break;
+                case 68: Beacon(scene); break;
                 default: throw new ArgumentOutOfRangeException("skin");
             }
         }
@@ -128,7 +139,7 @@ namespace Visionright
                 var c = (Channel)channels[i];
                 var m = new Meter { C = c, Ordinal = i + 1, Name = MetricNames[(int)c], Short = ShortNames[(int)c],
                     Runs = new List<PointF[]>() };
-                Reading reading = last == null ? Reading.Warm : last[c];
+                Reading reading = last != null ? last[c] : history.Length == 0 ? Reading.Warm : new Reading();
                 double ceiling = Ceiling(c, last, history);
                 m.Ceiling = ceiling;
                 string number, unit;
@@ -444,6 +455,33 @@ namespace Visionright
             return unit.Length == 0 ? value : value + " " + unit;
         }
         private static string ReadingLabel(Meter m) { return m.Ready ? m.Full : m.State; }
+        private static string MeterNote(Scene sc, int index)
+        {
+            Meter m = sc.M[index];
+            if (m.Stale) return "STALE";
+            if (!m.Ready || IsLive(sc.Codes[index])) return m.Detail;
+            return "PEAK  " + ScaleLabel(m, m.Peak);
+        }
+        // Fit the number and its suffix as a pair. Never ellipsize a unit or let it drift onto another baseline.
+        private static void Readout(Graphics g, Meter m, RectangleF box, float px, Color ink, Color unit, string family,
+            StringAlignment align = StringAlignment.Near, FontStyle style = FontStyle.Bold)
+        {
+            if (box.Width < 2 || box.Height < 2) return;
+            string value = m.Ready ? m.Value : m.State;
+            string suffix = m.Ready ? m.Unit : "";
+            float cap = CapOf(family, style)[1];
+            px = Math.Min(px, box.Height * .84f / cap);
+            float small = Math.Min(px, Math.Max(20, px * .52f));
+            float gap = suffix.Length == 0 ? 0 : px * (suffix == "%" ? .07f : .12f);
+            float number = Span(g, value, px, family, style);
+            float total = number + gap + Span(g, suffix, small, family, style);
+            float fit = Math.Min(1, (box.Width - 2) / Math.Max(1, total));
+            float x = box.X + (box.Width - total * fit) * (align == StringAlignment.Far ? 1 : align == StringAlignment.Center ? .5f : 0);
+            float baseline = box.Y + (box.Height + cap * px * fit) / 2;
+            Print(g, value, x, baseline - cap * px * fit, px * fit, ink, family, style, StringAlignment.Near);
+            if (suffix.Length > 0)
+                Print(g, suffix, x + (number + gap) * fit, baseline - cap * small * fit, small * fit, unit, family, style, StringAlignment.Near);
+        }
         private static void Shape(Graphics g, Color color, params PointF[] points)
         {
             using (var brush = new SolidBrush(color)) g.FillPolygon(brush, points);

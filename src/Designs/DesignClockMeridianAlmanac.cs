@@ -25,14 +25,16 @@ namespace Visionright
             float titleH = sc.Tall ? 69 : 46;
             FittedLabel(g, sc.Title, new RectangleF(x, y + 38, width, titleH), 42, s.Ink, "Palatino Linotype,Georgia", FontStyle.Bold | FontStyle.Italic);
             y += titleH + 38;
-            string day = sc.Time.ToString("ddd  /  dd MMM", Inv).ToUpperInvariant();
-            FittedLabel(g, day, new RectangleF(x, y, width, 27), 17, s.Secondary, "Consolas", FontStyle.Bold);
+            string day = sc.Time.ToString("dddd  /  dd MMMM", Inv).ToUpperInvariant();
+            FittedLabel(g, day, new RectangleF(x, y, width, 27), 20, s.Secondary, "Consolas", FontStyle.Bold);
             y += 25;
             float timeH = sc.Tall ? 128 : 116;
             float secWidth = sc.Tall ? 61 : 84;
             PressTime(g, sc.Time.ToString("HH:mm", Inv), new RectangleF(x - 2, y + 4, width - secWidth - 12, timeH - 8), s);
             RectangleF tab = new RectangleF(x + width - secWidth, y + timeH * .21f, secWidth, timeH * .55f);
             Fill(g, tab, s.Primary);
+            Fill(g, new RectangleF(tab.X, tab.Bottom + 4, tab.Width, 4), s.Rule);
+            Fill(g, new RectangleF(tab.X, tab.Bottom + 4, tab.Width * sc.Time.Second / 60, 4), s.Ink);
             Center(g, sc.Time.ToString("ss", Inv), new RectangleF(tab.X, tab.Y + 1, tab.Width, tab.Height * .68f),
                 35, s.Background, "Consolas", FontStyle.Bold);
             Center(g, "SEC", new RectangleF(tab.X, tab.Y + tab.Height * .65f, tab.Width, tab.Height * .32f),

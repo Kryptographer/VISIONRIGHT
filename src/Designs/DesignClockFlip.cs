@@ -16,7 +16,6 @@ namespace Visionright
             int hour = t.Hour % 12 == 0 ? 12 : t.Hour % 12;
             bool pm = t.Hour >= 12, colon = Loop(sc.Phase, 6, 0) < .5f;
             string hh = hour.ToString("00", Inv), mm = t.Minute.ToString("00", Inv), ss = t.Second.ToString("00", Inv);
-            if (hour < 10) hh = " " + hour.ToString(Inv);
 
             if (!sc.Tall)
             {
@@ -29,6 +28,7 @@ namespace Visionright
                 ClockFlipPair(sc, mm, mx, y, fw, fh, pad, gap, s.Ink, 2);
                 ClockFlipColon(g, s, x0 + big + between / 2, y + (fh + 2 * pad) / 2, 62, 9, colon);
                 float sx = mx + big + sgap;
+                FlipCalendar(sc, new RectangleF(sx + 6, y + 6, small - 12, 129));
                 ClockFlipPair(sc, ss, sx, y + fh + 2 * pad - (sh + 2 * pad), sw, sh, pad, 6, s.Primary, 4);
                 float ly = y + fh + 2 * pad + 12;
                 ClockFlipPlate(g, s, new RectangleF(x0 + 6, ly, 70, 30), "AM", !pm ? s.Background : s.Label, 15, !pm);
@@ -50,8 +50,19 @@ namespace Visionright
                 float tx = x0 + small + 22, tw = x0 + big - tx;
                 ClockFlipPlate(g, s, new RectangleF(tx, sy + 6, tw, 34), "AM", !pm ? s.Background : s.Label, 17, !pm);
                 ClockFlipPlate(g, s, new RectangleF(tx, sy + 50, tw, 34), "PM", pm ? s.Background : s.Label, 17, pm);
+                FlipCalendar(sc, new RectangleF(tx, sy + 98, tw, 112));
                 ClockFlipPlate(g, s, new RectangleF(tx, sy + sh + 2 * pad - 30, tw, 30), "SECONDS", s.Label, 12, false);
             }
+        }
+
+        private static void FlipCalendar(Scene sc, RectangleF r)
+        {
+            FillRound(sc.G, r, 10, sc.S.Panel);
+            FillRound(sc.G, new RectangleF(r.X, r.Y, r.Width, 33), 8, sc.S.Primary);
+            Center(sc.G, sc.Time.ToString("MMM", Inv).ToUpperInvariant(), new RectangleF(r.X, r.Y, r.Width, 33),
+                22, sc.S.Background, "Consolas", FontStyle.Bold);
+            FittedLabel(sc.G, sc.Time.Day.ToString("00", Inv), new RectangleF(r.X, r.Y + 33, r.Width, r.Height - 33),
+                76, sc.S.Ink, Heavy, FontStyle.Regular, StringAlignment.Center);
         }
 
         private static void ClockFlipHeader(Scene sc, float left, float right, float y)
@@ -59,14 +70,14 @@ namespace Visionright
             Graphics g = sc.G;
             Skin s = sc.S;
             DateTime t = sc.Time;
-            string date = sc.Live ? t.ToString(sc.Tall ? "ddd d MMM" : "dddd d MMMM yyyy", Inv).ToUpperInvariant() : "NO SIGNAL";
+            string date = t.ToString(sc.Tall ? "ddd d MMM" : "dddd d MMMM yyyy", Inv).ToUpperInvariant();
             string title = sc.Title;
             float dateW = Measure(g, date, "Consolas", FontStyle.Bold, 17) + 56;
             float room = right - left - dateW - 16;
             float px = Fit(g, ref title, "Consolas", FontStyle.Bold, 20, 11, room - 56);
             float titleW = Math.Min(room, Measure(g, title, "Consolas", FontStyle.Bold, px) + 56);
             ClockFlipPlate(g, s, new RectangleF(left, y, titleW, 36), title, s.Ink, px, false);
-            ClockFlipPlate(g, s, new RectangleF(right - dateW, y, dateW, 36), date, sc.Live ? s.Secondary : s.Primary, 17, false);
+            ClockFlipPlate(g, s, new RectangleF(right - dateW, y, dateW, 36), date, s.Secondary, 17, false);
         }
 
         // Engraved plate with screws; `lit` turns it into an illuminated tab.
@@ -117,9 +128,9 @@ namespace Visionright
                 Fill(g, r, s.Panel);
                 using (var gloss = new LinearGradientBrush(top, Fade(Color.White, 26), Fade(Color.White, 4), LinearGradientMode.Vertical))
                     g.FillRectangle(gloss, top);
-                if (digit.Trim().Length > 0)
-                    Center(g, digit, new RectangleF(r.X, r.Y + r.Height * .26f, r.Width, r.Height), r.Height * 1.08f, ink, Flap, FontStyle.Regular);
-                Fill(g, bottom, Fade(Color.Black, 44));
+                Big(g, digit, r.X + r.Width / 2, r.Y + r.Height * .105f, r.Height * .79f, r.Width * .87f, ink, Flap,
+                    FontStyle.Regular, StringAlignment.Center);
+                Fill(g, bottom, Fade(Color.Black, 28));
                 g.Restore(state);
                 state = g.Save();
                 g.SetClip(shape);
@@ -132,7 +143,7 @@ namespace Visionright
                 float band = Pulse(phase, 6, index * .1f) * r.Height / 2;
                 if (band > 2)
                     for (int i = 0; i < 16; i++)
-                        Fill(g, new RectangleF(r.X, mid, r.Width, band * (1 - i / 16f)), Fade(Color.Black, 8));
+                        Fill(g, new RectangleF(r.X, mid, r.Width, band * (1 - i / 16f)), Fade(Color.Black, 4));
                 g.Restore(state);
                 StrokeRound(g, RectangleF.Inflate(r, -.5f, -.5f), 16, Fade(Color.White, 32), 1);
             }

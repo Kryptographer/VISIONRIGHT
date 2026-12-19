@@ -28,13 +28,13 @@ namespace Visionright
             }
             else
             {
-                float left = (w - 36 - 12) * .56f, mapH = (bottom - top - 10) * .6f;
+                float left = (w - 36 - 12) * .49f, mapH = (bottom - top - 10) * .6f;
                 GroundTrack(sc, new RectangleF(18, top, left, mapH));
                 Strip(sc, RectangleF.FromLTRB(18, top + mapH + 10, 18 + left, bottom));
                 Board(sc, RectangleF.FromLTRB(18 + left + 12, top, w - 18, bottom));
             }
             int go = 0;
-            foreach (Meter m in sc.M) if (m.Ready && !m.High) go++;
+            foreach (Meter m in sc.M) if (m.Ready && !m.High && !m.Stale) go++;
             string call = go == sc.Count ? "ALL STATIONS GO" : go + " OF " + sc.Count + " GO";
             Write(g, "CAPCOM  >  " + call, 18, h - 22, 12, go == sc.Count ? Go : Caution, "Consolas", FontStyle.Bold, StringAlignment.Near);
             Write(g, sc.Date + "  /  " + sc.Blocks, w - 18, h - 22, 12, s.Label, "Consolas", FontStyle.Regular, StringAlignment.Far);
@@ -164,11 +164,11 @@ namespace Visionright
                     g.FillPolygon(brush, new[] { new PointF(craft.X, craft.Y - 7), new PointF(craft.X + 7, craft.Y), new PointF(craft.X, craft.Y + 7), new PointF(craft.X - 7, craft.Y) });
                 Dot(g, s.Primary, craft.X, craft.Y, 2.5f);
                 Meter lead = sc.M[0];
-                string tag = "VR-1  " + lead.Short + "  " + lead.Full;
-                float tw = Measure(g, tag, "Consolas", FontStyle.Bold, 11) + 12;
+                string tag = "VR-1  " + lead.Short + "  " + ReadingLabel(lead);
+                float tw = Measure(g, tag, "Consolas", FontStyle.Bold, 14) + 12;
                 float lx = craft.X + 14 + tw > map.Right ? craft.X - 14 - tw : craft.X + 14, ly = craft.Y < map.Y + 30 ? craft.Y + 12 : craft.Y - 26;
-                Fill(g, new RectangleF(lx, ly, tw, 18), Fade(s.Background, 210));
-                Write(g, tag, lx + 6, ly + 2, 11, s.Ink, "Consolas", FontStyle.Bold, StringAlignment.Near);
+                Fill(g, new RectangleF(lx, ly, tw, 22), s.Background);
+                Write(g, tag, lx + 6, ly + 2, 14, s.Ink, "Consolas", FontStyle.Bold, StringAlignment.Near);
             }
             finally { g.Restore(state); }
         }
@@ -195,8 +195,8 @@ namespace Visionright
             {
                 Meter m = sc.M[i];
                 PointF head;
-                if (Spark(g, m, plot, colors[i], 2, Color.Transparent, out head)) Dot(g, colors[i], head.X, head.Y, 3.5f);
-                float used = Write(g, m.Short, legend, r.Y + 6, 10, s.Ink, "Consolas", FontStyle.Bold, StringAlignment.Far);
+                if (Spark(g, m, plot, colors[i], 3, Color.Transparent, out head)) Dot(g, colors[i], head.X, head.Y, 4.5f);
+                float used = Write(g, m.Short, legend, r.Y + 4, 13, s.Ink, "Consolas", FontStyle.Bold, StringAlignment.Far);
                 Fill(g, new RectangleF(legend - used - 18, r.Y + 11, 12, 3), colors[i]);
                 legend -= used + 28;
             }
@@ -213,40 +213,46 @@ namespace Visionright
             Skin s = sc.S;
             float p = sc.Phase;
             Station(sc, r, "SUBSYSTEM STATUS");
-            float pillX = r.Right - 84, valueRight = pillX - 14, nameX = r.X + 50, nameRight = valueRight - 140;
+            float pillX = r.Right - 92, valueRight = pillX - 14, nameX = r.X + 48, nameRight = valueRight - r.Width * .32f;
             Write(g, "ID", r.X + 12, r.Y + 26, 10, s.Label, "Consolas", FontStyle.Regular, StringAlignment.Near);
             Write(g, "SUBSYSTEM / LEVEL", nameX, r.Y + 26, 10, s.Label, "Consolas", FontStyle.Regular, StringAlignment.Near);
             Write(g, "VALUE", valueRight, r.Y + 26, 10, s.Label, "Consolas", FontStyle.Regular, StringAlignment.Far);
             Write(g, "STATUS", pillX + 36, r.Y + 26, 10, s.Label, "Consolas", FontStyle.Regular, StringAlignment.Center);
-            float rowsTop = r.Y + 46, rowH = Math.Min(70, (r.Bottom - 8 - rowsTop) / sc.Count);
+            float rowsTop = r.Y + 46, rowH = (r.Bottom - 8 - rowsTop) / sc.Count;
             for (int i = 0; i < sc.Count; i++)
             {
                 Meter m = sc.M[i];
-                float y = rowsTop + i * rowH, mid = y + rowH / 2;
+                float readH = Math.Min(94, rowH);
+                float y = rowsTop + i * rowH, mid = y + readH / 2;
                 Line(g, s.Rule, 1, r.X + 8, y, r.Right - 8, y);
                 string word;
                 Color tone;
                 if (!m.Ready && !m.Warming) { word = "NO-GO"; tone = s.Primary; }
                 else if (m.Warming) { word = "STBY"; tone = Caution; }
+                else if (m.Stale) { word = "STALE"; tone = Caution; }
                 else if (m.High) { word = "HOLD"; tone = Caution; }
                 else { word = "GO"; tone = Go; }
                 Write(g, m.Tag, r.X + 12, mid - 9, 14, s.Secondary, "Consolas", FontStyle.Bold, StringAlignment.Near);
-                string name = m.Name;
-                float nameSize = Fit(g, ref name, Semibold, FontStyle.Regular, Math.Min(16, rowH * .3f), 10, nameRight - nameX);
-                Write(g, name, nameX, mid - nameSize * 1.25f, nameSize, s.Ink, Semibold, FontStyle.Regular, StringAlignment.Near);
-                var bar = new RectangleF(nameX, mid + 5, nameRight - nameX, 5);
+                FittedLabel(g, m.Name, new RectangleF(nameX, y + 1, nameRight - nameX, readH * .62f), 24, s.Ink, Semibold, FontStyle.Bold);
+                var bar = new RectangleF(nameX, y + readH * .7f, nameRight - nameX, 6);
                 Fill(g, bar, s.Rule);
-                if (m.Ready) Fill(g, new RectangleF(bar.X, bar.Y, Math.Max(2, bar.Width * m.Level), bar.Height), tone);
-                float valueSize = Math.Min(22, rowH * .42f);
-                float unitW = m.Unit.Length == 0 ? 0 : Write(g, m.Unit, valueRight, mid - valueSize * .5f + 3, 11, s.Label, "Consolas",
-                    FontStyle.Regular, StringAlignment.Far) + 2;
-                Write(g, m.Value, valueRight - unitW, mid - valueSize * .66f, valueSize, m.Ready ? s.Ink : s.Label, "Consolas",
-                    FontStyle.Bold, StringAlignment.Far);
-                bool show = word != "STBY" || Pulse(p, 6, 0) > .4f;
-                var pill = new RectangleF(pillX, mid - 11, 72, 22);
-                FillRound(g, pill, 4, Fade(tone, show ? 52 : 18));
-                StrokeRound(g, pill, 4, Fade(tone, show ? 230 : 70), 1.2f);
-                Center(g, word, pill, 11, Fade(tone, show ? 255 : 90), "Consolas", FontStyle.Bold);
+                if (m.Ready)
+                {
+                    Fill(g, new RectangleF(bar.X, bar.Y, bar.Width * m.Level, bar.Height), tone);
+                    if (!IsLive(sc.Codes[i])) Fill(g, new RectangleF(bar.X + bar.Width * m.Peak - 1, bar.Y - 2, 3, 10), s.Ink);
+                }
+                if (rowH - readH > 40)
+                {
+                    var trace = RectangleF.FromLTRB(nameX, y + readH, valueRight, y + rowH - 12);
+                    PointF tip;
+                    if (Spark(g, m, trace, tone, 3, Fade(tone, 35), out tip)) Dot(g, s.Ink, tip.X, tip.Y, 4);
+                }
+                Readout(g, m, new RectangleF(nameRight + 8, y + 4, valueRight - nameRight - 8, readH - 8), 43,
+                    m.Ready ? s.Ink : s.Label, s.Label, Numeral, StringAlignment.Far);
+                float ph = Math.Min(30, rowH - 4);
+                var pill = new RectangleF(pillX, mid - ph / 2, 80, ph);
+                FillRound(g, pill, 4, word == "STBY" ? Mix(tone, s.Ink, Pulse(p, 3, 0) * .25f) : tone);
+                Center(g, word, pill, Math.Min(17, ph * .65f), s.Background, "Consolas", FontStyle.Bold);
             }
         }
     }

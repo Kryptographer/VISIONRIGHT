@@ -231,25 +231,11 @@ namespace Visionright
             var chip = new RectangleF(row.X + 12, tagY, Math.Min(38, tagH * 1.5f), tagH);
             FillRound(g, chip, 5, c);
             Center(g, m.Tag, chip, Math.Max(9, tagH * .5f), s.Background, "Consolas", FontStyle.Bold);
-            float vs = two ? 32 : Math.Max(12, Math.Min(44, row.Height * .58f));
-            string value = m.Ready ? m.Value : "--";
-            string unit = m.Ready ? m.Unit : "";
-            float us = Math.Max(9, vs * .42f);
-            float uw = Measure(g, unit, Semibold, FontStyle.Regular, us);
-            float maxValue = row.Width * (two ? .42f : .3f);
-            float vsz = Fit(g, ref value, Numeral, FontStyle.Regular, vs, 9, maxValue - uw);
-            float usz = Math.Min(us, vsz * .6f);
-            float ux = row.Right - 12;
-            float vy = two ? row.Y + 6 : row.Y + (row.Height - vsz * 1.2f) / 2;
-            if (unit.Length > 0)
-            {
-                Write(g, unit, ux, vy + .93f * (vsz - usz), usz, s.Label, Semibold, FontStyle.Regular, StringAlignment.Far);
-                ux -= Measure(g, unit, Semibold, FontStyle.Regular, usz) - 4;
-            }
-            Write(g, value, ux, vy, vsz, m.High ? s.Secondary : s.Ink, Numeral, FontStyle.Regular, StringAlignment.Far);
-            float vwidth = Measure(g, value, Numeral, FontStyle.Regular, vsz) + uw + 16;
+            float vwidth = row.Width * (two ? .48f : .30f);
+            Readout(g, m, new RectangleF(row.Right - vwidth, row.Y + 5, vwidth - 12, row.Height - (two ? 37 : 10)),
+                46, m.High ? s.Secondary : s.Ink, c, Numeral, StringAlignment.Far);
             float nx = chip.Right + 12;
-            string name = m.Name.ToUpperInvariant();
+            string name = m.Short;
             string range = m.Ready ? "RNG " + Math.Round(m.Level * 100).ToString("00", Inv) : "RNG --";
             string brg = "BRG " + ((int)Math.Round(bearing)).ToString("000", Inv);
             if (two)
@@ -257,7 +243,7 @@ namespace Visionright
                 float ns = Fit(g, ref name, Semibold, FontStyle.Regular, 20, 11, row.Right - vwidth - 12 - nx);
                 Write(g, name, nx, row.Y + 8 + (20 - ns) * .5f, ns, s.Ink, Semibold, FontStyle.Regular, StringAlignment.Near);
                 float ly = row.Bottom - 28;
-                Write(g, brg + "\u00B0   " + range, nx, ly, 13, s.Label, "Consolas", FontStyle.Regular, StringAlignment.Near);
+                Write(g, brg + "\u00B0   " + range, nx, ly, 16, s.Label, "Consolas", FontStyle.Bold, StringAlignment.Near);
                 float bx = nx + 190, bw = row.Right - 14 - bx;
                 if (bw > 30)
                 {
@@ -267,7 +253,7 @@ namespace Visionright
             }
             else
             {
-                float fsz = Math.Max(9, Math.Min(18, row.Height * .5f));
+                float fsz = Math.Max(9, Math.Min(16, row.Height * .48f));
                 bool wide = row.Width >= 600;
                 float colW = fsz * 6.8f;
                 float cols = wide ? colW * 2 + 24 : colW + 12;
@@ -277,7 +263,13 @@ namespace Visionright
                 Write(g, name, nx, ty, ns, s.Ink, Semibold, FontStyle.Regular, StringAlignment.Near);
                 float cy = row.Y + (row.Height - fsz * 1.2f) / 2;
                 float rx = row.Right - vwidth - colW - 8;
-                Write(g, range, rx, cy, fsz, s.Label, "Consolas", FontStyle.Regular, StringAlignment.Near);
+                if (m.Ready && row.Height >= 34)
+                {
+                    PointF tip;
+                    var trace = new RectangleF(rx, row.Y + 9, colW - 8, row.Height - 18);
+                    if (Spark(g, m, trace, c, 2, Fade(c, 35), out tip)) Dot(g, c, tip.X, tip.Y, 3);
+                }
+                else Write(g, range, rx, cy, fsz, s.Label, "Consolas", FontStyle.Regular, StringAlignment.Near);
                 if (wide) Write(g, brg + "\u00B0", rx - colW - 12, cy, fsz, s.Label, "Consolas", FontStyle.Regular, StringAlignment.Near);
             }
         }

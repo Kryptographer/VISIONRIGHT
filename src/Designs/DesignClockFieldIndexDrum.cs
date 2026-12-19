@@ -144,13 +144,15 @@ namespace Visionright
             Dot(g, s.Ink, pin.X, pin.Y, 3);
             Fill(g, new RectangleF(end - 3, cy - 5, 6, 10), s.Primary);
             float tx = r.X + 112;
-            FittedLabel(g, "LOCAL  /  24 H", new RectangleF(tx, cy - 22, r.Width - 116, 20), 14, s.Label, FieldMono, FontStyle.Bold);
+            FittedLabel(g, "LOCAL  /  24 H", new RectangleF(tx, cy - 26, r.Width - 116, 23), 17, s.Label, FieldMono, FontStyle.Bold);
             FittedLabel(g, sc.Time.ToString("ddd, dd MMM yyyy", Inv).ToUpperInvariant(),
                 new RectangleF(tx, cy, r.Width - 116, 28), 21, s.Ink, FieldNarrow, FontStyle.Bold);
             if (!sc.Tall && r.Width > 630)
             {
                 float start = r.Right - 207;
-                FittedLabel(g, "SECTION  A:A", new RectangleF(start, cy - 25, 207, 16), 11, s.Label, FieldMono, FontStyle.Regular);
+                for (int k = 0; k < 24; k++)
+                    Fill(g, new RectangleF(start + k * 8.6f, cy - 26, 6, k % 6 == 0 ? 15 : 10),
+                        k == sc.Time.Hour ? s.Primary : k < sc.Time.Hour ? s.Secondary : s.Rule);
                 float ay = cy + 10;
                 using (var edge = new Pen(s.Label, 1.15f))
                 {

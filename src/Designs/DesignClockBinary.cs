@@ -17,7 +17,6 @@ namespace Visionright
                 Dot(g, Fade(color, 16 + (int)(20 * breath + 30 * near)), x, y, r * 1.9f);
                 Dot(g, Fade(color, 34 + (int)(26 * breath + 40 * near)), x, y, r * 1.4f);
                 Dot(g, Mix(color, Color.White, .1f + .25f * breath + .3f * near), x, y, r);
-                Dot(g, Fade(Color.White, 70 + (int)(60 * breath)), x - r * .28f, y - r * .3f, r * .3f);
             }
             else
             {
@@ -35,7 +34,7 @@ namespace Visionright
             int h = sc.Time.Hour, m = sc.Time.Minute, sec = sc.Time.Second;
             int[] digits = { h / 10, h % 10, m / 10, m % 10, sec / 10, sec % 10 };
             string title = sc.Title;
-            string date = sc.Live ? sc.Time.ToString("dddd d MMMM", Inv).ToUpperInvariant() : "NO SIGNAL";
+            string date = sc.Time.ToString("dddd d MMMM", Inv).ToUpperInvariant();
 
             float pitchX, pitchY, r, gap, labelW, valuePx, left, top;
             if (sc.Tall) { pitchX = 60; pitchY = 70; r = 22; gap = 20; labelW = 28; valuePx = 34; }
@@ -52,12 +51,12 @@ namespace Visionright
             if (sc.Tall)
             {
                 Write(g, title, sc.W / 2, 22, tp, s.Ink, Semibold, FontStyle.Regular, StringAlignment.Center);
-                Tracked(g, date, sc.W / 2, 68, 22, s.Label, Semibold, FontStyle.Regular, 3, StringAlignment.Center);
+                FittedLabel(g, date, new RectangleF(24, 61, hw, 37), 23, s.Ink, Semibold, FontStyle.Bold, StringAlignment.Center);
             }
             else
             {
                 Write(g, title, 40, 22, tp, s.Ink, Semibold, FontStyle.Regular, StringAlignment.Near);
-                Tracked(g, date, sc.W - 24, 26, 22, s.Label, Semibold, FontStyle.Regular, 3, StringAlignment.Far);
+                Tracked(g, date, sc.W - 24, 26, 22, s.Ink, Semibold, FontStyle.Regular, 3, StringAlignment.Far);
                 Line(g, s.Rule, 1.5f, 40, 62, sc.W - 24, 62);
             }
 
@@ -66,6 +65,7 @@ namespace Visionright
             for (int k = 0; k < 3; k++)
             {
                 float cx = (colX(k * 2) + colX(k * 2 + 1)) / 2;
+                FillRound(g, new RectangleF(cx - pitchX, top - r - 8, 2 * pitchX, 3 * pitchY + 2 * r + 16), 18, s.Panel);
                 Tracked(g, caps[k], cx, top - r - (sc.Tall ? 38 : 34), 16, k == 2 ? s.Secondary : s.Primary, Semibold,
                     FontStyle.Regular, 3, StringAlignment.Center);
                 if (k > 0)
@@ -78,7 +78,7 @@ namespace Visionright
             // Row labels.
             string[] weights = { "1", "2", "4", "8" };
             for (int b = 0; b < 4; b++)
-                Write(g, weights[b], left - 14, bottom - b * pitchY - 14, 26, Fade(s.Label, 200), Numeral, FontStyle.Regular, StringAlignment.Far);
+                Write(g, weights[b], left - 14, bottom - b * pitchY - 14, 26, s.Ink, Numeral, FontStyle.Bold, StringAlignment.Far);
 
             // LEDs with the sweeping scan.
             float scan = left + Loop(sc.Phase, 1, 0) * gridW;
@@ -92,6 +92,8 @@ namespace Visionright
                     bool on = ((digits[c] >> b) & 1) != 0;
                     ClockBinaryLed(sc, x, bottom - b * pitchY, r, on, c >= 4 ? s.Secondary : s.Primary, near,
                         Pulse(sc.Phase, 6, c * .11f + b * .07f));
+                    if (on) Center(g, weights[b], new RectangleF(x - r, bottom - b * pitchY - r, 2 * r, 2 * r),
+                        r, s.Background, Numeral, FontStyle.Bold);
                 }
                 Center(g, digits[c].ToString(Inv), new RectangleF(x - pitchX / 2, bottom + r + 8, pitchX, valuePx * 1.5f), valuePx,
                     c >= 4 ? s.Secondary : s.Ink, Numeral, FontStyle.Regular);

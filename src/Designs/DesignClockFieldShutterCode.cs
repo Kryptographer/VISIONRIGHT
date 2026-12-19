@@ -70,10 +70,12 @@ namespace Visionright
             }
             float track = face.Bottom - 19, trackW = Math.Min(240, face.Width * .39f);
             Fill(g, new RectangleF(x, track - 3, trackW, 6), Mix(s.Primary, s.Background, .69f));
-            float jaw = x + (trackW - 25) * ClockShuttle(sc.Phase);
+            float jaw = x + (trackW - 25) * sc.Time.Second / 59;
+            for (int i = 0; i < 12; i++)
+                Line(g, s.Background, 2, x + trackW * i / 12, track - 9, x + trackW * i / 12, track - 5);
             Fill(g, new RectangleF(jaw, track - 5, 25, 10), s.Ink);
             Line(g, s.Background, 1.3f, jaw + 12, track - 4, jaw + 12, track + 3);
-            Write(g, "BLADE / REGISTER", right - 10, track - 9, 12, s.Background, FieldMono, FontStyle.Bold, StringAlignment.Far);
+            Write(g, "SECONDS / 60", right - 10, track - 10, 16, s.Background, FieldMono, FontStyle.Bold, StringAlignment.Far);
 
             float ty = face.Bottom + (sc.Tall ? 20 : 13), tw = sc.Tall ? w - 42 : w * .27f;
             Tracked(g, "STATION", 21, ty, 12, s.Secondary, FieldMono, FontStyle.Bold, 2.4f, StringAlignment.Near);

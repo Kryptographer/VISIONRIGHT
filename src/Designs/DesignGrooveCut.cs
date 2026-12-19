@@ -41,14 +41,16 @@ namespace Visionright
                 }
                 float label = rad * .37f;
                 Dot(g, s.Background, cx, cy, label);
-                using (var ink = new SolidBrush(pigment))
-                    g.FillPie(ink, cx - label, cy - label, label * 2, label * 2, 360 * sc.Phase + 25 * m.Ordinal, 98);
+                if (m.Ready && m.Level > 0)
+                    using (var ink = new SolidBrush(pigment))
+                        g.FillPie(ink, cx - label, cy - label, label * 2, label * 2, 360 * sc.Phase + 25 * m.Ordinal, 360 * m.Level);
                 Dot(g, s.Ink, cx, cy, Math.Max(2, label * .075f));
-                var band = RectangleF.FromLTRB(sleeve.X, sleeve.Bottom - sleeve.Height * .35f, sleeve.Right, sleeve.Bottom);
+                var band = RectangleF.FromLTRB(sleeve.X, sleeve.Bottom - sleeve.Height * .47f, sleeve.Right, sleeve.Bottom);
                 Fill(g, band, s.Panel);
-                FittedLabel(g, m.Short, new RectangleF(band.X + 6, band.Y, band.Width - 12, band.Height * .41f), 16, pigment, "Consolas", FontStyle.Bold);
-                FittedLabel(g, ReadingLabel(m), new RectangleF(band.X + 4, band.Y + band.Height * .39f, band.Width - 8, band.Height * .59f),
-                    42, s.Ink, "Georgia", FontStyle.Bold);
+                Color print = Mix(pigment, s.Ink, .32f);
+                FittedLabel(g, m.Short, new RectangleF(band.X + 8, band.Y, band.Width - 16, band.Height * .34f), 21, print, "Consolas", FontStyle.Bold);
+                Readout(g, m, new RectangleF(band.X + 10, band.Y + band.Height * .34f, band.Width - 20, band.Height * .56f),
+                    66, s.Ink, print, "Georgia");
                 var seal = new RectangleF(sleeve.X + 7, sleeve.Y + 7, Math.Min(sleeve.Width * .20f, 44), Math.Min(sleeve.Height * .27f, 38));
                 Fill(g, seal, s.Background);
                 FittedLabel(g, m.Tag, seal, 27, s.Ink, Condensed, FontStyle.Bold, StringAlignment.Center);
@@ -65,7 +67,9 @@ namespace Visionright
             FittedLabel(g, sc.Title, new RectangleF(13, 44, spine.Width - 26, sc.Tall ? 74 : 98), 77, s.Background, "Georgia", FontStyle.Italic);
             if (!sc.Tall)
             {
-                FittedLabel(g, "A", new RectangleF(11, 131, spine.Width - 22, 192), 180, Hex(0xF88153), "Georgia", FontStyle.Bold);
+                FittedLabel(g, "SIDE A   /   " + sc.M[0].Short, new RectangleF(18, 152, spine.Width - 36, 38),
+                    23, s.Background, "Consolas", FontStyle.Bold);
+                Readout(g, sc.M[0], new RectangleF(21, 194, spine.Width - 42, 97), 101, Hex(0xFF916D), s.Background, "Georgia");
                 float[] levels = Buckets(sc.M[0], 40);
                 for (int i = 0; i < levels.Length; i++)
                 {

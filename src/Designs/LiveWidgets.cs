@@ -26,7 +26,7 @@ namespace Visionright
         {
             bool dark = s.Background.GetBrightness() < .5f;
             return new Palette { Bg = s.Background, Panel = s.Panel, Ink = s.Ink, Dim = s.Label, Rule = s.Rule, Hot = s.Primary, Cool = s.Secondary,
-                Up = dark ? Hex(0x3DDC97) : Hex(0x0B8A4B), Down = dark ? Hex(0xFF5D5D) : Hex(0xD7281F), Dark = dark };
+                Up = dark ? Hex(0x4BE7A7) : Hex(0x03683B), Down = dark ? Hex(0xFF7979) : Hex(0xB52822), Dark = dark };
         }
 
         private static float Ease(float t)
@@ -144,14 +144,12 @@ namespace Visionright
         private static string Upper(string text) { return (text ?? "").ToUpperInvariant(); }
 
         // Stat block: small mono label over a display value.
-        private static float Stat(Graphics g, Palette k, float x, float y, float width, string label, string value, float labelPx, float valuePx, bool right = false)
+        private static void Stat(Graphics g, Palette k, float x, float y, float width, string label, string value, float labelPx, float valuePx)
         {
-            string v = value;
-            float size = Shrink(g, ref v, LocoDisplay, FontStyle.Regular, valuePx, 8, width);
-            float ax = right ? x + width : x;
-            Print(g, label, ax, y, labelPx, k.Dim, LocoMono, FontStyle.Regular, right ? StringAlignment.Far : StringAlignment.Near);
-            Print(g, v, ax, y + labelPx * 1.5f, size, k.Ink, LocoDisplay, FontStyle.Regular, right ? StringAlignment.Far : StringAlignment.Near);
-            return labelPx * 1.5f + size * .75f;
+            float size = Shrink(g, ref value, LocoDisplay, FontStyle.Regular, valuePx, 8, width);
+            labelPx = Shrink(g, ref label, LocoMono, FontStyle.Bold, labelPx, 9, width);
+            Print(g, label, x, y, labelPx, k.Dim, LocoMono, FontStyle.Bold, StringAlignment.Near);
+            Print(g, value, x, y + labelPx * 1.27f, size, k.Ink, LocoDisplay, FontStyle.Regular, StringAlignment.Near);
         }
 
         private static void Chip(Graphics g, RectangleF r, string text, Color fg, Color bg, float px)
@@ -243,20 +241,25 @@ namespace Visionright
         {
             Graphics g = sc.G;
             Line(g, k.Rule, 1, r.X, r.Y + .5f, r.Right, r.Y + .5f);
-            float y = r.Y + 9;
-            float w = Print(g, "(" + ordinal.ToString("00", Inv) + ")", r.X, y, 11, k.Hot, LocoMono, FontStyle.Bold, StringAlignment.Near);
+            float y = r.Y + 10;
+            float w = r.Width > 280 ? 33 : 26;
+            Chip(g, new RectangleF(r.X, r.Y + 4, w, 22), ordinal.ToString("00", Inv), k.Bg, k.Hot, w > 28 ? 16 : 14);
             string label = Upper(title);
-            float room = r.Width - w - 24 - (right.Length > 0 ? Span(g, right, 11, LocoMono, FontStyle.Regular) + 28 : 20);
-            float labelPx = Shrink(g, ref label, LocoMono, FontStyle.Regular, 11, 8, Math.Max(20, room));
-            Print(g, label, r.X + w + 10, y, labelPx, k.Dim, LocoMono, FontStyle.Regular, StringAlignment.Near);
             float edge = r.Right;
             if (state != LiveState.Waiting || right.Length > 0)
             {
                 StateDot(sc, k, edge - 4, y + 4, state);
                 edge -= 14;
             }
-            if (right.Length > 0) Print(g, right, edge, y, 11, state == LiveState.Stale ? k.Hot : k.Dim, LocoMono, FontStyle.Regular, StringAlignment.Far);
-            return RectangleF.FromLTRB(r.X, r.Y + 30, r.Right, r.Bottom);
+            if (right.Length > 0)
+            {
+                float px = Shrink(g, ref right, LocoMono, FontStyle.Bold, r.Width < 280 ? 11 : 14, 10, r.Width * .42f);
+                edge -= Print(g, right, edge, y + 1, px, state == LiveState.Stale ? k.Hot : k.Dim, LocoMono, FontStyle.Bold, StringAlignment.Far) + 25;
+            }
+            float room = Math.Max(14, edge - r.X - w - 9);
+            float labelPx = Shrink(g, ref label, LocoText, FontStyle.Bold, 17, 12, room);
+            Print(g, label, r.X + w + 8, y, labelPx, k.Ink, LocoText, FontStyle.Bold, StringAlignment.Near);
+            return RectangleF.FromLTRB(r.X, r.Y + 32, r.Right, r.Bottom);
         }
 
         private static string Freshness(LiveState state, FeedInfo info, DateTime now, string live)
@@ -280,8 +283,8 @@ namespace Visionright
             float top = r.Y + Math.Max(4, (r.Height - cap - 30 * u) / 2);
             Print(g, title, r.X, top, size, k.Ink, LocoDisplay, FontStyle.Regular, StringAlignment.Near);
             string h = hint;
-            float hs = Shrink(g, ref h, LocoMono, FontStyle.Regular, 11.5f * u, 8, r.Width - 8);
-            Print(g, h, r.X, top + cap + 12 * u, hs, k.Dim, LocoMono, FontStyle.Regular, StringAlignment.Near);
+            float hs = Shrink(g, ref h, LocoText, FontStyle.Regular, Math.Max(15, 15 * u), 12, r.Width - 8);
+            Print(g, h, r.X, top + cap + 12 * u, hs, k.Dim, LocoText, FontStyle.Regular, StringAlignment.Near);
         }
 
         // ---- Charts ----
@@ -318,33 +321,13 @@ namespace Visionright
             Graphics g = sc.G;
             LiveState state = m.Ready ? LiveState.Live : m.Warming ? LiveState.Waiting : LiveState.Offline;
             RectangleF c = CellHead(sc, k, r, ordinal, m.Name, state, m.Ready && m.High ? "HIGH" : "");
-            float u = Math.Max(.55f, Math.Min(2f, Math.Min(c.Width / 380f, c.Height / 230f)));
-            string value = m.Ready ? m.Value : "--";
-            if (c.Height < 72)
-            {
-                // A slim row: value, then the detail beside it, then the trace.
-                float rowH = Math.Max(14, c.Height - 12);
-                RectangleF small = Big(g, value, c.X, c.Y + (c.Height - rowH) / 2 - 1, rowH * .8f, c.Width * .24f, m.High ? k.Hot : k.Ink, LocoDisplay, FontStyle.Regular, StringAlignment.Near);
-                float x = small.Right + 6;
-                if (m.Ready && m.Unit.Length > 0) x += Print(g, m.Unit, x, small.Y, Math.Max(10, rowH * .28f), k.Hot, LocoDisplay, FontStyle.Regular, StringAlignment.Near) + 10;
-                string note = m.Detail;
-                float room = Math.Max(30, c.X + c.Width * .56f - x);
-                float ns = Shrink(g, ref note, LocoMono, FontStyle.Regular, 10.5f, 8, room);
-                Print(g, note, x, small.Y + 1, ns, k.Dim, LocoMono, FontStyle.Regular, StringAlignment.Near);
-                Sparkline(sc, k, m, new RectangleF(c.X + c.Width * .6f, c.Y + 2, c.Width * .4f, c.Height - 4), k.Hot);
-                return;
-            }
             bool wide = c.Width > c.Height * 1.9f;
-            float numH = Math.Min(wide ? c.Height * .62f : c.Height * .42f, c.Width * .34f);
-            RectangleF ink = Big(g, value, c.X, c.Y + 6, numH, wide ? c.Width * .38f : c.Width * .78f, m.High ? k.Hot : k.Ink, LocoDisplay, FontStyle.Regular, StringAlignment.Near);
-            if (m.Ready && m.Unit.Length > 0)
-                Print(g, m.Unit, ink.Right + 8 * u, ink.Y + 2, Math.Max(11, numH * .26f), k.Hot, LocoDisplay, FontStyle.Regular, StringAlignment.Near);
-            string detail = m.Detail;
-            float ds = Shrink(g, ref detail, LocoMono, FontStyle.Regular, 11.5f * u, 8, wide ? c.Width * .38f : c.Width);
-            float detailY = ink.Bottom + 12 * u;
-            Print(g, detail, c.X, detailY, ds, k.Dim, LocoMono, FontStyle.Regular, StringAlignment.Near);
-            RectangleF plot = wide ? new RectangleF(c.X + c.Width * .42f, c.Y + 8, c.Width * .58f, c.Height - 12)
-                : RectangleF.FromLTRB(c.X, Math.Min(c.Bottom - 20, detailY + 24 * u), c.Right, c.Bottom - 2);
+            float nameH = Math.Min(38, c.Height * .23f), width = wide ? c.Width * .45f : c.Width;
+            float numH = wide ? c.Height - nameH - 5 : c.Height * .47f;
+            Readout(g, m, new RectangleF(c.X, c.Y, width, numH), 238, m.High ? k.Hot : k.Ink, k.Hot, LocoDisplay);
+            FittedLabel(g, m.Detail, new RectangleF(c.X, c.Y + numH, width, nameH), 21, k.Dim, LocoText, FontStyle.Regular);
+            RectangleF plot = wide ? new RectangleF(c.X + c.Width * .48f, c.Y + 8, c.Width * .52f, c.Height - 12)
+                : RectangleF.FromLTRB(c.X, c.Y + numH + nameH + 4, c.Right, c.Bottom - 2);
             Sparkline(sc, k, m, plot, k.Hot);
         }
 
@@ -374,7 +357,8 @@ namespace Visionright
             bool metric = live.Settings.Metric;
             LiveState state = CellState(live, 0);
             string when = o == null ? "" : PlaceTime(live, o.TimeUtc).ToString("HH:mm", Inv);
-            RectangleF c = CellHead(sc, k, r, ordinal, live.Place != null ? "Now  /  " + live.Place.Label : "Weather now", state,
+            string name = live.Place == null ? "Weather now" : (r.Width < 330 ? "" : "Now  /  ") + live.Place.Label;
+            RectangleF c = CellHead(sc, k, r, ordinal, name, state,
                 state == LiveState.Live ? o == null ? "" : o.Station + "  " + when : Freshness(state, live.ObservationInfo, live.Clock, ""));
             string[] gate = WxGate(live, live.ObservationInfo, o != null);
             if (gate != null) { CellMessage(sc, k, c, gate); return; }
@@ -383,9 +367,11 @@ namespace Visionright
             string temp = Degrees(o.TempC, metric);
             float numH = Math.Min(c.Height * (wide ? .6f : hero ? .6f : .46f), c.Width * (wide ? .27f : hero ? .64f : .5f));
             float bob = sc.Animated ? 1.5f * (float)Math.Sin(2 * Math.PI * sc.Phase * 2) : 0;
-            RectangleF n = Big(g, temp, c.X - numH * .02f, c.Y + 8 + bob, numH, c.Width * (wide ? .42f : .8f), k.Ink, LocoDisplay, FontStyle.Regular, StringAlignment.Near);
-            float unitPx = Math.Max(14, numH * .24f);
-            Print(g, TempUnit(metric), n.Right + 6, n.Y + 2, unitPx, k.Hot, LocoDisplay, FontStyle.Regular, StringAlignment.Near);
+            float unitPx = Math.Max(18, numH * .30f);
+            string unit = Double.IsNaN(o.TempC) ? "" : TempUnit(metric);
+            float width = c.Width * (wide ? .44f : .96f) - Span(g, unit, unitPx, LocoDisplay, FontStyle.Regular) - 8;
+            RectangleF n = Big(g, temp, c.X, c.Y + 8 + bob, numH, Math.Max(12, width), k.Ink, LocoDisplay, FontStyle.Regular, StringAlignment.Near);
+            Print(g, unit, n.Right + 6, n.Y + 2, unitPx, k.Hot, LocoDisplay, FontStyle.Regular, StringAlignment.Near);
             string cond = Upper(o.Text.Length > 0 ? o.Text : "Observed");
             float below = n.Bottom + 12 * u;
             float condPx = Shrink(g, ref cond, LocoDisplay, FontStyle.Regular, Math.Min(wide ? 46 : 34 * u + 6, numH * .3f), 12, wide ? c.Width * .42f : c.Width);
@@ -396,21 +382,26 @@ namespace Visionright
             facts.Add(new[] { "WIND", WindText(o, metric) });
             if (!Double.IsNaN(o.Humidity)) facts.Add(new[] { "HUMIDITY", Math.Round(o.Humidity).ToString("0", Inv) + "%" });
             WxDay[] days = live.Days();
-            if (days.Length > 0 && !Double.IsNaN(days[0].HighF)) facts.Add(new[] { "HIGH / LOW", DegreesF(days[0].HighF, metric) + "\u00B0 / " + DegreesF(days[0].LowF, metric) + "\u00B0" });
+            if (days.Length > 0 && !Double.IsNaN(days[0].HighF)) facts.Add(new[] { "HIGH / LOW", ForecastTemp(days[0].HighF, metric) + " / " + ForecastTemp(days[0].LowF, metric) });
             if (wide)
             {
-                float gx = c.X + c.Width * .47f, gw = (c.Right - gx - 12) / 2, gy = c.Y + 12;
+                float gx = c.X + c.Width * .47f, gw = (c.Right - gx - 12) / 2, gy = c.Y + 9;
+                float step = Math.Min((c.Height - 9) / 2, 142);
                 for (int i = 0; i < facts.Count && i < 4; i++)
                 {
-                    float cx = gx + (i % 2) * (gw + 12), cy = gy + (i / 2) * Math.Min(c.Height * .46f, 110 * u);
+                    float cx = gx + (i % 2) * (gw + 12), cy = gy + (i / 2) * step;
                     Line(g, k.Rule, 1, cx, cy - 6, cx + gw, cy - 6);
-                    Stat(g, k, cx, cy, gw, facts[i][0], facts[i][1], 10.5f * u, 34 * u);
+                    Stat(g, k, cx, cy, gw, facts[i][0], facts[i][1], Math.Min(20, Math.Max(12, step * .22f)), Math.Min(58, step * .51f));
                 }
                 return;
             }
-            float fw = (c.Width - 12 * (Math.Min(3, facts.Count) - 1)) / Math.Max(1, Math.Min(3, facts.Count));
-            for (int i = 0; i < facts.Count && i < 3 && below + 34 * u < c.Bottom + 4; i++)
-                Stat(g, k, c.X + i * (fw + 12), below, fw, facts[i][0], facts[i][1], 10 * u, 24 * u);
+            bool twoRows = c.Bottom - below >= 102;
+            int columns = Math.Min(twoRows ? 2 : 3, facts.Count);
+            float fw = (c.Width - 12 * (columns - 1)) / columns;
+            float rowH = Math.Min(127, (c.Bottom - below) / (twoRows ? 2 : 1));
+            for (int i = 0; i < facts.Count && i < (twoRows ? 4 : 3) && rowH > 25; i++)
+                Stat(g, k, c.X + i % columns * (fw + 12), below + i / columns * rowH, fw, facts[i][0], facts[i][1],
+                    Math.Min(20, Math.Max(11, rowH * .24f)), Math.Min(57, rowH * .54f));
         }
 
         // ---- Weather: hourly ----
@@ -421,7 +412,8 @@ namespace Visionright
             LiveSnapshot live = sc.Net;
             bool metric = live.Settings.Metric;
             LiveState state = CellState(live, 1);
-            RectangleF c = CellHead(sc, k, r, ordinal, "Next 24 hours", state, Freshness(state, live.HourlyInfo, live.Clock, "NWS HOURLY"));
+            RectangleF c = CellHead(sc, k, r, ordinal, r.Width > 345 ? "Next 24 hours  /  Rain %" : "24 h / Rain %",
+                state, Freshness(state, live.HourlyInfo, live.Clock, "NWS HOURLY"));
             string[] gate = WxGate(live, live.HourlyInfo, live.Hourly != null && live.Hourly.Length > 1);
             if (gate != null) { CellMessage(sc, k, c, gate); return; }
             int n = Math.Min(24, live.Hourly.Length);
@@ -436,46 +428,63 @@ namespace Visionright
             }
             if (lo > hi) { CellMessage(sc, k, c, new[] { "NO DATA", "The forecast has no temperatures." }); return; }
             float u = Math.Max(.6f, Math.Min(1.8f, Math.Min(c.Width / 420f, c.Height / 220f)));
-            float headH = Math.Min(c.Height * .34f, 70 * u);
-            Print(g, DegreesF(hi, metric) + "\u00B0", c.X, c.Y + 4, headH * .78f, k.Ink, LocoDisplay, FontStyle.Regular, StringAlignment.Near);
-            float hw = Span(g, DegreesF(hi, metric) + "\u00B0", headH * .78f, LocoDisplay, FontStyle.Regular);
-            float tiny = Math.Max(9.5f, 10.5f * u);
-            Print(g, "HIGH  " + live.Hourly[hiAt].Start.ToString("h tt", Inv).ToUpperInvariant(), c.X + hw + 10, c.Y + 6, tiny, k.Dim, LocoMono, FontStyle.Regular, StringAlignment.Near);
-            Print(g, "LOW  " + DegreesF(lo, metric) + "\u00B0  " + live.Hourly[loAt].Start.ToString("h tt", Inv).ToUpperInvariant(), c.X + hw + 10, c.Y + 6 + tiny * 1.5f, tiny, k.Dim, LocoMono, FontStyle.Regular, StringAlignment.Near);
-            RectangleF plot = RectangleF.FromLTRB(c.X + 2, c.Y + headH + 8, c.Right - 6, c.Bottom - Math.Max(18, 20 * u));
+            float headH = Math.Min(c.Height * .38f, 71 * u);
+            string high = "HIGH  " + DegreesF(hi, metric) + TempUnit(metric) + "   " + Upper(live.Hourly[hiAt].Start.ToString("h tt", Inv));
+            string low = "LOW  " + DegreesF(lo, metric) + TempUnit(metric) + "   " + Upper(live.Hourly[loAt].Start.ToString("h tt", Inv));
+            FittedLabel(g, high, new RectangleF(c.X, c.Y, c.Width * .49f, headH), 26, k.Ink, LocoText, FontStyle.Bold);
+            FittedLabel(g, low, new RectangleF(c.X + c.Width * .51f, c.Y, c.Width * .49f, headH), 26, k.Ink, LocoText, FontStyle.Bold, StringAlignment.Far);
+            RectangleF plot = RectangleF.FromLTRB(c.X + 6, c.Y + headH + 2, c.Right - 7, c.Bottom - 22);
             if (plot.Height < 24) return;
             float barH = plot.Height * .24f;
             RectangleF lineArea = RectangleF.FromLTRB(plot.X, plot.Y + 4, plot.Right, plot.Bottom - barH - 6);
             double pad = Math.Max(2, (hi - lo) * .12);
-            var pts = new PointF[n];
-            for (int i = 0; i < n; i++)
-            {
-                double t = Double.IsNaN(live.Hourly[i].TempF) ? lo : live.Hourly[i].TempF;
-                pts[i] = new PointF(plot.X + plot.Width * i / (n - 1f), lineArea.Bottom - (float)((t - (lo - pad)) / (hi + pad - (lo - pad))) * lineArea.Height);
-            }
             using (var pen = new Pen(Fade(k.Rule, 200), 1))
                 for (int i = 0; i <= 4; i++) g.DrawLine(pen, plot.X, lineArea.Y + lineArea.Height * i / 4, plot.Right, lineArea.Y + lineArea.Height * i / 4);
             float reveal = sc.Animated ? .55f + .45f * Ease(Loop(sc.Phase, 1, 0) * 1.6f) : 1;
-            SmoothLine(g, pts, k.Hot, 2.4f * Math.Min(1.4f, u), lineArea, Fade(k.Hot, k.Dark ? 70 : 60), Fade(k.Hot, 0));
+            var run = new List<PointF>();
             for (int i = 0; i < n; i++)
             {
-                double pop = Double.IsNaN(live.Hourly[i].Pop) ? 0 : live.Hourly[i].Pop;
+                double t = live.Hourly[i].TempF;
+                if (!Double.IsNaN(t))
+                {
+                    var p = new PointF(plot.X + plot.Width * i / (n - 1f), lineArea.Bottom - Unit01(t, lo - pad, hi + pad) * lineArea.Height);
+                    run.Add(p);
+                    if (i == 0 || i == hiAt || i == loAt) Dot(g, k.Ink, p.X, p.Y, 4);
+                }
+                if (run.Count > 0 && (Double.IsNaN(t) || i == n - 1))
+                {
+                    if (run.Count == 1) Dot(g, k.Hot, run[0].X, run[0].Y, 3);
+                    else SmoothLine(g, run.ToArray(), k.Hot, 3, lineArea, Fade(k.Hot, k.Dark ? 70 : 60), Fade(k.Hot, 0));
+                    run.Clear();
+                }
+            }
+            for (int i = 0; i < n; i++)
+            {
+                double pop = live.Hourly[i].Pop;
+                if (Double.IsNaN(pop)) continue;
                 float bw = plot.Width / n * .62f, bh = Math.Max(1.5f, (float)(pop / 100) * barH * reveal);
                 Fill(g, new RectangleF(plot.X + plot.Width * i / (n - 1f) - bw / 2, plot.Bottom - bh, bw, bh), Fade(k.Cool, pop >= 50 ? 235 : 140));
             }
-            Dot(g, k.Hot, pts[0].X + 2, pts[0].Y, 4);
-            Dot(g, k.Ink, pts[hiAt].X, pts[hiAt].Y, 3);
             int step = plot.Width > 330 ? 3 : 6;
             for (int i = 0; i < n; i += step)
             {
                 string label = i == 0 ? "NOW" : live.Hourly[i].Start.ToString("%h", Inv) + (live.Hourly[i].Start.Hour < 12 ? "A" : "P");
                 float x = plot.X + plot.Width * i / (n - 1f);
-                Print(g, label, Math.Min(plot.Right, Math.Max(plot.X, x)), c.Bottom - Math.Max(12, 12 * u), Math.Max(9f, 9.5f * u), k.Dim, LocoMono, FontStyle.Regular, i == 0 ? StringAlignment.Near : StringAlignment.Center);
+                Print(g, label, Math.Min(plot.Right - 10, Math.Max(plot.X, x)), c.Bottom - 15, 14, k.Dim, LocoMono, FontStyle.Bold, i == 0 ? StringAlignment.Near : StringAlignment.Center);
             }
-            Print(g, "RAIN %", plot.Right, plot.Bottom - barH - 2 - Math.Max(10, 11 * u), Math.Max(8.5f, 9 * u), k.Cool, LocoMono, FontStyle.Regular, StringAlignment.Far);
         }
 
         // ---- Weather: outlook ----
+
+        private static string ForecastTemp(double f, bool metric)
+        {
+            return Double.IsNaN(f) ? "--" : DegreesF(f, metric) + "\u00B0";
+        }
+
+        private static string RainChance(double pop)
+        {
+            return Double.IsNaN(pop) ? "--" : Math.Round(pop).ToString("0", Inv) + "%";
+        }
 
         private static void WxForecastCell(Scene sc, Palette k, RectangleF r, int ordinal)
         {
@@ -483,21 +492,18 @@ namespace Visionright
             LiveSnapshot live = sc.Net;
             bool metric = live.Settings.Metric;
             LiveState state = CellState(live, 2);
-            RectangleF c = CellHead(sc, k, r, ordinal, "Outlook", state, Freshness(state, live.ForecastInfo, live.Clock, "NWS FORECAST"));
+            RectangleF c = CellHead(sc, k, r, ordinal, "Outlook  " + TempUnit(metric), state, Freshness(state, live.ForecastInfo, live.Clock, "NWS FORECAST"));
             WxDay[] days = live.Days();
             string[] gate = WxGate(live, live.ForecastInfo, days.Length > 0);
             if (gate != null) { CellMessage(sc, k, c, gate); return; }
             bool tall = c.Height > c.Width * 1.1f;
-            int count = Math.Min(days.Length, tall ? 6 : (int)Math.Max(3, Math.Min(7, c.Width / 86f)));
+            int count = Math.Min(days.Length, tall ? (c.Height >= 405 ? 7 : 6) : (int)Math.Max(2, Math.Min(7, c.Width / 86f)));
             double lo = Double.MaxValue, hi = Double.MinValue;
             for (int i = 0; i < count; i++)
             {
-                if (!Double.IsNaN(days[i].HighF)) hi = Math.Max(hi, days[i].HighF);
-                if (!Double.IsNaN(days[i].LowF)) lo = Math.Min(lo, days[i].LowF);
-                if (Double.IsNaN(days[i].HighF) && !Double.IsNaN(days[i].LowF)) hi = Math.Max(hi, days[i].LowF);
+                foreach (double temp in new[] { days[i].HighF, days[i].LowF })
+                    if (!Double.IsNaN(temp)) { lo = Math.Min(lo, temp); hi = Math.Max(hi, temp); }
             }
-            if (lo > hi) { lo = hi - 10; }
-            if (lo == Double.MaxValue) { lo = 30; hi = 60; }
             if (tall)
             {
                 float rowH = c.Height / count;
@@ -511,53 +517,52 @@ namespace Visionright
         private static void ForecastColumn(Scene sc, Palette k, WxDay d, RectangleF r, double lo, double hi, bool metric, int index)
         {
             Graphics g = sc.G;
-            float u = Math.Max(.6f, Math.Min(1.7f, Math.Min(r.Width / 100f, r.Height / 190f)));
-            if (index > 0) Line(g, k.Rule, 1, r.X + .5f, r.Y + 4, r.X + .5f, r.Bottom - 2);
-            float x = r.X + 8 * u;
-            float inner = r.Width - 14 * u;
-            Print(g, d.Label, x, r.Y + 4, Math.Max(9.5f, 11 * u), index == 0 ? k.Hot : k.Dim, LocoMono, FontStyle.Bold, StringAlignment.Near);
-            double top = Double.IsNaN(d.HighF) ? d.LowF : d.HighF;
-            float numH = Math.Min(r.Height * .24f, 46 * u);
-            RectangleF n = Big(g, DegreesF(top, metric), x, r.Y + 24 * u, numH, inner * .86f, k.Ink, LocoDisplay, FontStyle.Regular, StringAlignment.Near);
-            Print(g, "\u00B0", n.Right + 1, n.Y, numH * .5f, k.Hot, LocoDisplay, FontStyle.Regular, StringAlignment.Near);
-            float barTop = r.Y + 24 * u + numH + 14 * u, barBottom = r.Bottom - 50 * u;
-            double hv = Double.IsNaN(d.HighF) ? d.LowF : d.HighF, lv = Double.IsNaN(d.LowF) ? hv : d.LowF;
-            if (barBottom - barTop > 20 && !Double.IsNaN(hv) && !Double.IsNaN(lv))
+            Fill(g, RectangleF.Inflate(r, -2, 0), k.Panel);
+            float x = r.X + 9, inner = r.Width - 18;
+            float head = Math.Min(34, r.Height * .17f);
+            if (index == 0) Fill(g, new RectangleF(r.X + 2, r.Y, r.Width - 4, head), k.Hot);
+            string day = d.Label;
+            if (index != 0 && inner > 106) day += "  " + d.Date.ToString("dd", Inv);
+            FittedLabel(g, day, new RectangleF(x, r.Y, inner, head), 21, index == 0 ? k.Bg : k.Ink, LocoMono, FontStyle.Bold);
+            float numH = Math.Min(r.Height * .25f, inner * .57f);
+            Big(g, ForecastTemp(d.HighF, metric), x + 2, r.Y + head + 6, numH, inner - 4, k.Ink,
+                LocoDisplay, FontStyle.Regular, StringAlignment.Near);
+            float barTop = r.Y + head + numH + 15, barBottom = r.Bottom - Math.Min(64, r.Height * .32f);
+            float bw = Math.Min(14, inner * .13f);
+            if (barBottom > barTop && !Double.IsNaN(d.HighF) && !Double.IsNaN(d.LowF))
             {
                 double span = Math.Max(1, hi - lo);
-                float yHi = barBottom - (float)((hv - lo) / span) * (barBottom - barTop), yLo = barBottom - (float)((lv - lo) / span) * (barBottom - barTop);
-                float bx = x, bw = Math.Min(14 * u, inner * .3f);
-                Fill(g, new RectangleF(bx, barTop, bw, barBottom - barTop), Fade(k.Rule, 120));
-                using (var brush = new LinearGradientBrush(new RectangleF(bx, yHi - 1, bw, Math.Max(3, yLo - yHi + 2)), k.Hot, k.Cool, 90f))
-                    g.FillRectangle(brush, bx, yHi, bw, Math.Max(3, yLo - yHi));
-                Print(g, DegreesF(lv, metric) + "\u00B0", bx + bw + 8 * u, Math.Max(barTop, yLo - 12 * u), 12 * u, k.Dim, LocoText, FontStyle.Regular, StringAlignment.Near);
+                float yHi = barBottom - (float)((d.HighF - lo) / span) * (barBottom - barTop);
+                float yLo = barBottom - (float)((d.LowF - lo) / span) * (barBottom - barTop);
+                Fill(g, new RectangleF(x, barTop, bw, barBottom - barTop), Fade(k.Rule, 135));
+                using (var brush = new LinearGradientBrush(new RectangleF(x, yHi - 1, bw, Math.Max(3, yLo - yHi + 2)), k.Hot, k.Cool, 90f))
+                    g.FillRectangle(brush, x, yHi, bw, Math.Max(3, yLo - yHi));
             }
-            double pop = d.Pop;
-            string short1 = d.Short;
-            float ss = Shrink(g, ref short1, LocoMono, FontStyle.Regular, Math.Max(8.5f, 9.5f * u), 7, inner);
-            Print(g, Double.IsNaN(pop) ? "" : Math.Round(pop).ToString("0", Inv) + "% RAIN", x, r.Bottom - 40 * u, Math.Max(9f, 10 * u), !Double.IsNaN(pop) && pop >= 40 ? k.Cool : k.Dim, LocoMono, FontStyle.Bold, StringAlignment.Near);
-            Print(g, Upper(short1), x, r.Bottom - 22 * u, ss, k.Dim, LocoMono, FontStyle.Regular, StringAlignment.Near);
+            FittedLabel(g, "LOW " + ForecastTemp(d.LowF, metric), new RectangleF(x + bw + 4, barTop - 4,
+                inner - bw - 4, barBottom - barTop + 8), 30, k.Cool, LocoDisplay, FontStyle.Bold);
+            float foot = (r.Bottom - barBottom) * .5f;
+            FittedLabel(g, "RAIN " + RainChance(d.Pop), new RectangleF(x, barBottom + 2, inner, foot),
+                20, d.Pop >= 40 ? k.Cool : k.Ink, LocoText, FontStyle.Bold);
+            FittedLabel(g, d.Short, new RectangleF(x, r.Bottom - foot, inner, foot), 17, k.Dim, LocoText, FontStyle.Regular);
         }
 
         private static void ForecastRow(Scene sc, Palette k, WxDay d, RectangleF r, double lo, double hi, bool metric)
         {
             Graphics g = sc.G;
-            float u = Math.Max(.6f, Math.Min(1.4f, r.Height / 70f));
             Line(g, k.Rule, 1, r.X, r.Y + .5f, r.Right, r.Y + .5f);
-            Print(g, d.Label, r.X, r.Y + 10 * u, 11 * u, k.Dim, LocoMono, FontStyle.Bold, StringAlignment.Near);
-            double top = Double.IsNaN(d.HighF) ? d.LowF : d.HighF;
-            Print(g, DegreesF(top, metric) + "\u00B0", r.X + 64 * u, r.Y + 8 * u, r.Height * .46f, k.Ink, LocoDisplay, FontStyle.Regular, StringAlignment.Near);
-            double span = Math.Max(1, hi - lo);
-            double lv = Double.IsNaN(d.LowF) ? top : d.LowF;
-            float bx = r.X + 150 * u, bw = r.Right - bx - 70 * u;
-            if (bw > 30 && !Double.IsNaN(top) && !Double.IsNaN(lv))
-            {
-                float x1 = bx + (float)((lv - lo) / span) * bw, x2 = bx + (float)((top - lo) / span) * bw;
-                Fill(g, new RectangleF(bx, r.Y + r.Height * .46f, bw, 4), Fade(k.Rule, 140));
-                using (var brush = new LinearGradientBrush(new RectangleF(x1 - 1, 0, Math.Max(4, x2 - x1 + 2), 1), k.Cool, k.Hot, 0f))
-                    g.FillRectangle(brush, x1, r.Y + r.Height * .46f - 1, Math.Max(4, x2 - x1), 6);
-            }
-            Print(g, DegreesF(lv, metric) + "\u00B0", r.Right - 4, r.Y + 10 * u, 14 * u, k.Dim, LocoText, FontStyle.Regular, StringAlignment.Far);
+            float label = r.Width * .29f, number = r.Width * .20f;
+            FittedLabel(g, d.Label, new RectangleF(r.X, r.Y + 2, label, r.Height * .5f), 21, k.Ink, LocoMono, FontStyle.Bold);
+            FittedLabel(g, "RAIN " + RainChance(d.Pop), new RectangleF(r.X, r.Y + r.Height * .5f, label, r.Height * .45f),
+                16, d.Pop >= 40 ? k.Cool : k.Dim, LocoText, FontStyle.Bold);
+            FittedLabel(g, ForecastTemp(d.LowF, metric), new RectangleF(r.X + label, r.Y, number, r.Height), 31, k.Cool, LocoDisplay, FontStyle.Bold);
+            FittedLabel(g, ForecastTemp(d.HighF, metric), new RectangleF(r.Right - number, r.Y, number, r.Height),
+                38, k.Ink, LocoDisplay, FontStyle.Bold, StringAlignment.Far);
+            if (Double.IsNaN(d.HighF) || Double.IsNaN(d.LowF)) return;
+            float bx = r.X + label + number, bw = r.Right - bx - number, mid = r.Y + r.Height / 2;
+            float x1 = bx + Unit01(d.LowF, lo, hi) * bw, x2 = bx + Unit01(d.HighF, lo, hi) * bw;
+            Fill(g, new RectangleF(bx, mid - 3, bw, 6), k.Rule);
+            using (var brush = new LinearGradientBrush(new RectangleF(x1 - 1, 0, Math.Max(4, x2 - x1 + 2), 1), k.Cool, k.Hot, 0f))
+                g.FillRectangle(brush, x1, mid - 5, Math.Max(4, x2 - x1), 10);
         }
 
         // ---- Weather: radar ----
@@ -692,19 +697,23 @@ namespace Visionright
                 using (var pen = new Pen(k.Hot, 1.4f)) g.DrawEllipse(pen, cx - 7, cy - 7, 14, 14);
                 // Loop position: one pip per frame along the bottom edge.
                 int n = loop.Frames.Length, current = RadarFrame(sc, loop);
-                float pw = Math.Min(14 * scale, (r.Width - 24) / Math.Max(1, n) - 3);
+                float pw = Math.Min(19 * scale, (r.Width - 24) / Math.Max(1, n) - 3);
                 float px = r.X + 12;
                 for (int i = 0; i < n; i++)
-                    Fill(g, new RectangleF(px + i * (pw + 3), r.Bottom - 12 * scale, pw, 3 * scale), i == current ? k.Hot : Fade(k.Dark ? Color.White : Color.Black, 90));
+                    Fill(g, new RectangleF(px + i * (pw + 3), r.Bottom - 13 * scale, pw, 5 * scale), i == current ? k.Hot : Fade(k.Dark ? Color.White : Color.Black, 130));
+                if (sweep && n > 1)
+                    Chip(g, new RectangleF(r.Right - 130, r.Bottom - 36, 122, 28),
+                        "FRAME " + (current + 1) + "/" + n, k.Ink, k.Bg, 15);
             }
             finally { g.Restore(state); }
             // Label plate: station and the time of the newest frame at the place.
             string stamp = PlaceTime(live, loop.Updated).ToString("HH:mm", Inv);
-            float lw = Span(g, station, 13 * scale, LocoMono, FontStyle.Bold) + Span(g, stamp, 11 * scale, LocoMono, FontStyle.Regular) + 38 * scale;
-            var plate = new RectangleF(r.X + 8, r.Y + 8, lw, 24 * scale);
-            Fill(g, plate, Fade(k.Dark ? Color.Black : Color.White, 205));
-            Print(g, station, plate.X + 9 * scale, plate.Y + 6.5f * scale, 13 * scale, k.Hot, LocoMono, FontStyle.Bold, StringAlignment.Near);
-            Print(g, stamp, plate.Right - 9 * scale, plate.Y + 8 * scale, 11 * scale, k.Ink, LocoMono, FontStyle.Regular, StringAlignment.Far);
+            float pxSize = Math.Max(14, 18 * scale);
+            float lw = Math.Min(r.Width - 16, Span(g, station + "  " + stamp, pxSize, LocoMono, FontStyle.Bold) + 24);
+            var plate = new RectangleF(r.X + 8, r.Y + 8, lw, pxSize * 1.65f);
+            Fill(g, plate, k.Bg);
+            FittedLabel(g, station + "  " + stamp, RectangleF.Inflate(plate, -4, 0), pxSize,
+                k.Ink, LocoMono, FontStyle.Bold, StringAlignment.Center);
         }
 
         private static void WxRadarCell(Scene sc, Palette k, RectangleF r, int ordinal)
@@ -745,25 +754,30 @@ namespace Visionright
             RectangleF n = Big(g, count.ToString("00", Inv), c.X - 2, c.Y + 8, numH, c.Width * .4f, tone, LocoDisplay, FontStyle.Regular, StringAlignment.Near);
             if (count == 0)
             {
-                Print(g, "ALL CLEAR", wide ? n.Right + 18 * u : c.X, wide ? n.Y + 2 : n.Bottom + 14 * u, 30 * u, k.Ink, LocoDisplay, FontStyle.Regular, StringAlignment.Near);
-                Print(g, "NO WARNINGS OR WATCHES", wide ? n.Right + 18 * u : c.X, (wide ? n.Y + 2 : n.Bottom + 14 * u) + 38 * u, 11 * u, k.Dim, LocoMono, FontStyle.Regular, StringAlignment.Near);
+                float left = wide ? n.Right + 18 * u : c.X, top = wide ? n.Y + 2 : n.Bottom + 14 * u;
+                float width = c.Right - left;
+                FittedLabel(g, "ALL CLEAR", new RectangleF(left, top, width, 43 * u), 34 * u, k.Ink, LocoDisplay, FontStyle.Bold);
+                FittedLabel(g, "No warnings or watches", new RectangleF(left, top + 43 * u, width, 26),
+                    17, k.Dim, LocoText, FontStyle.Regular);
                 return;
             }
             float x = wide ? n.Right + 22 * u : c.X, y = wide ? c.Y + 8 : n.Bottom + 16 * u, w = c.Right - x;
-            float rowH = Math.Max(30, 40 * u);
+            float rowH = Math.Max(39, 52 * u);
+            int shown = 0;
             for (int i = 0; i < count && y + rowH <= c.Bottom + 6; i++)
             {
                 WxAlert a = live.Alerts[i];
                 Fill(g, new RectangleF(x, y + 2, 4, rowH - 8), AlertColor(k, a.Rank));
                 string name = Upper(a.Event);
-                float size = Shrink(g, ref name, LocoDisplay, FontStyle.Regular, Math.Min(26 * u, rowH * .6f), 11, w - 18);
+                float size = Shrink(g, ref name, LocoDisplay, FontStyle.Regular, Math.Min(32, rowH * .54f), 14, w - 18);
                 Print(g, name, x + 14, y + 2, size, k.Ink, LocoDisplay, FontStyle.Regular, StringAlignment.Near);
                 string until = a.Ends.HasValue ? "UNTIL " + a.Ends.Value.ToString("ddd h:mm tt", Inv).ToUpperInvariant() : a.Severity.ToUpperInvariant();
-                Print(g, until, x + 14, y + 4 + size * .95f, 10 * u, k.Dim, LocoMono, FontStyle.Regular, StringAlignment.Near);
+                FittedLabel(g, until, new RectangleF(x + 12, y + size * .82f, w - 15, rowH * .46f), 15, k.Dim, LocoMono, FontStyle.Bold);
                 y += rowH;
+                shown++;
             }
-            if (count > 0 && y + 6 < c.Bottom && count > (int)((c.Bottom - (wide ? c.Y + 8 : n.Bottom + 16 * u)) / rowH))
-                Print(g, "+" + (count - 1) + " MORE", c.Right, c.Bottom - 12, 10 * u, k.Dim, LocoMono, FontStyle.Regular, StringAlignment.Far);
+            if (shown < count && y + 16 < c.Bottom)
+                Print(g, "+" + (count - shown) + " MORE", c.Right, c.Bottom - 14, 14, k.Dim, LocoMono, FontStyle.Bold, StringAlignment.Far);
         }
 
         // ---- Weather: wind and air ----
@@ -807,7 +821,8 @@ namespace Visionright
             float ty = wide ? c.Y + 8 : c.Y + dial + 14 * u;
             string speed = Speed(o.WindKph, metric);
             RectangleF s = Big(g, speed, tx, ty, Math.Min(wide ? c.Height * .34f : 44 * u, tw * .3f), tw * .5f, k.Ink, LocoDisplay, FontStyle.Regular, StringAlignment.Near);
-            Print(g, SpeedUnit(metric) + "  " + Bearing(o.WindDeg), s.Right + 8 * u, s.Y + 2, 14 * u, k.Hot, LocoDisplay, FontStyle.Regular, StringAlignment.Near);
+            FittedLabel(g, SpeedUnit(metric) + "  " + Bearing(o.WindDeg), new RectangleF(s.Right + 6, s.Y,
+                c.Right - s.Right - 6, Math.Min(48, s.Height)), 26, k.Hot, LocoDisplay, FontStyle.Bold);
             var rows = new List<string[]>();
             if (!Double.IsNaN(o.GustKph)) rows.Add(new[] { "GUST", Speed(o.GustKph, metric) + " " + SpeedUnit(metric) });
             if (!Double.IsNaN(o.Humidity)) rows.Add(new[] { "HUMIDITY", Math.Round(o.Humidity).ToString("0", Inv) + "%" });
@@ -815,15 +830,15 @@ namespace Visionright
             if (!Double.IsNaN(o.DewC)) rows.Add(new[] { "DEW POINT", Degrees(o.DewC, metric) + "\u00B0" });
             if (!Double.IsNaN(o.VisibilityM)) rows.Add(new[] { "VISIBILITY", metric ? (o.VisibilityM / 1000).ToString("0.#", Inv) + " km" : (o.VisibilityM / 1609.344).ToString("0.#", Inv) + " mi" });
             float ry = s.Bottom + 16 * u, rh = Math.Max(20, 24 * u);
-            int columns = tw > 300 * u ? 2 : 1;
+            int columns = tw > 330 ? 2 : 1;
             float cw = (tw - (columns - 1) * 14) / columns;
             for (int i = 0; i < rows.Count; i++)
             {
                 float cx = tx + (i % columns) * (cw + 14), cy = ry + (i / columns) * rh;
                 if (cy + rh > c.Bottom + 4) break;
                 Line(g, k.Rule, 1, cx, cy - 3, cx + cw, cy - 3);
-                Print(g, rows[i][0], cx, cy + 3, 9.5f * u, k.Dim, LocoMono, FontStyle.Regular, StringAlignment.Near);
-                Print(g, rows[i][1], cx + cw, cy + 2, 13 * u, k.Ink, LocoText, FontStyle.Regular, StringAlignment.Far);
+                FittedLabel(g, rows[i][0], new RectangleF(cx, cy - 3, cw * .49f, rh), 16, k.Dim, LocoText, FontStyle.Bold);
+                FittedLabel(g, rows[i][1], new RectangleF(cx + cw * .5f, cy - 3, cw * .5f, rh), 21, k.Ink, LocoText, FontStyle.Bold, StringAlignment.Far);
             }
         }
 
@@ -915,23 +930,29 @@ namespace Visionright
             float symH = Math.Min(wide ? c.Height * .26f : c.Height * .16f, 34 * u + 6);
             RectangleF s = Big(g, symbol, c.X, c.Y + 8, symH, (wide ? c.Width * .4f : c.Width) * .6f, k.Ink, LocoDisplay, FontStyle.Regular, StringAlignment.Near);
             string name = q.Name;
-            float ns = Shrink(g, ref name, LocoText, FontStyle.Regular, 12 * u, 8, (wide ? c.Width * .4f : c.Width) - s.Width - 16);
+            float ns = Shrink(g, ref name, LocoText, FontStyle.Regular, Math.Max(15, 15 * u), 12, (wide ? c.Width * .4f : c.Width) - s.Width - 16);
             Print(g, name, s.Right + 12 * u, s.Bottom - CapOf(LocoText, FontStyle.Regular)[1] * ns, ns, k.Dim, LocoText, FontStyle.Regular, StringAlignment.Near);
-            float numH = Math.Min(wide ? c.Height * .5f : c.Height * .26f, c.Width * .16f);
             float px = c.X, py = s.Bottom + 14 * u;
             string price = Price(q.Price);
+            float numH = Math.Min(wide ? (c.Bottom - py - 38) * .82f : c.Height * .26f, c.Width * .16f);
+            numH = Math.Max(14, numH);
             RectangleF p = Big(g, price, px - numH * .02f, py, numH, (wide ? c.Width * .4f : c.Width) * .95f, k.Ink, LocoDisplay, FontStyle.Regular, StringAlignment.Near);
-            float cy = p.Bottom + 12 * u + (price.IndexOf(',') >= 0 ? numH * .2f : 0);
-            Triangle(g, tone, c.X, cy + 2 * u, 12 * u, q.Change >= 0);
-            Print(g, Percent2(q.Percent) + "   " + Signed(q.Change, Math.Abs(q.Price) >= 10 ? "0.00" : "0.0000"), c.X + 18 * u, cy, 15 * u, tone, LocoText, FontStyle.Regular, StringAlignment.Near);
-            RectangleF plot = wide ? new RectangleF(c.X + c.Width * .44f, c.Y + 8, c.Width * .56f, c.Height - 36 * u)
-                : RectangleF.FromLTRB(c.X, cy + 28 * u, c.Right, c.Bottom - 22 * u);
+            float cy = p.Bottom + 5 + (price.IndexOf(',') >= 0 ? p.Height * .18f : 0);
+            float deltaH = Math.Max(22, Math.Min(43, 37 * u));
+            string delta = Percent2(q.Percent) + "   " + Signed(q.Change, Math.Abs(q.Price) >= 10 ? "0.00" : "0.0000");
+            float deltaWidth = c.Width * (wide ? .42f : 1) - 21;
+            if (Span(g, delta, 16, LocoText, FontStyle.Bold) > deltaWidth) delta = Percent2(q.Percent);
+            if (!Double.IsNaN(q.Percent) && q.Change != 0) Triangle(g, tone, c.X, cy + deltaH * .30f, deltaH * .39f, q.Change > 0);
+            FittedLabel(g, delta, new RectangleF(c.X + 20, cy, deltaWidth, deltaH), 30, tone, LocoText, FontStyle.Bold);
+            bool statsFit = (wide ? c.Width * .56f : c.Width) > 324 && c.Height > 135;
+            float floor = c.Bottom - (statsFit ? 29 : 4);
+            RectangleF plot = wide ? RectangleF.FromLTRB(c.X + c.Width * .44f, c.Y + 8, c.Right - 3, floor)
+                : RectangleF.FromLTRB(c.X, cy + deltaH + 4, c.Right - 3, floor);
             QuoteChart(sc, k, plot, q, tone, true);
-            if (plot.Height > 0 && c.Bottom - plot.Bottom >= 14)
+            if (statsFit && plot.Height > 0)
             {
-                float fy = c.Bottom - 12 * u;
                 string stats = "HIGH " + Price(q.DayHigh) + "   LOW " + Price(q.DayLow) + (Double.IsNaN(q.Volume) ? "" : "   VOL " + Large(q.Volume));
-                Print(g, stats, wide ? plot.X : c.X, fy, 9.5f * u, k.Dim, LocoMono, FontStyle.Regular, StringAlignment.Near);
+                FittedLabel(g, stats, new RectangleF(plot.X, plot.Bottom + 3, plot.Width, 26), 17, k.Dim, LocoMono, FontStyle.Bold);
             }
         }
 
@@ -961,33 +982,29 @@ namespace Visionright
         private static void BoardRow(Scene sc, Palette k, QuoteSlot slot, RectangleF r, int index)
         {
             Graphics g = sc.G;
-            float u = Math.Max(.55f, Math.Min(1.5f, r.Height / 54f));
+            if (index % 2 == 0) Fill(g, r, k.Panel);
             if (index > 0) Line(g, k.Rule, 1, r.X, r.Y + .5f, r.Right, r.Y + .5f);
             Quote q = slot.Data;
-            float mid = r.Y + (r.Height - CapOf(LocoDisplay, FontStyle.Regular)[1] * 26 * u) / 2;
-            string symbol = slot.Symbol;
-            float ss = Shrink(g, ref symbol, LocoDisplay, FontStyle.Regular, 26 * u, 12, r.Width * .24f);
-            Print(g, symbol, r.X, mid, ss, k.Ink, LocoDisplay, FontStyle.Regular, StringAlignment.Near);
+            float height = Math.Min(r.Width < 490 ? 26 : 34, r.Height * .59f), top = r.Y + (r.Height - height) * .45f;
+            Big(g, slot.Symbol, r.X + 5, top, height, r.Width * .25f, k.Ink, LocoDisplay, FontStyle.Regular, StringAlignment.Near);
             if (q == null)
             {
                 bool off = slot.Info.StateAt(sc.Net.Clock) == LiveState.Offline;
-                Print(g, off ? "OFFLINE" : "LOADING", r.Right, mid + 6 * u, 11 * u, off ? k.Down : k.Dim, LocoMono, FontStyle.Regular, StringAlignment.Far);
+                FittedLabel(g, off ? "OFFLINE" : "LOADING", r, 21, off ? k.Down : k.Dim, LocoMono, FontStyle.Bold, StringAlignment.Far);
                 return;
             }
             Color tone = Move(k, q.Change);
-            float pw = Math.Min(86 * u, r.Width * .2f);
-            var pill = new RectangleF(r.Right - pw, r.Y + (r.Height - 24 * u) / 2, pw, 24 * u);
-            Chip(g, pill, Percent2(q.Percent), k.Dark ? Color.Black : Color.White, tone, 11 * Math.Min(1.2f, u));
-            string price = Price(q.Price);
-            float priceX = pill.X - 12 * u;
-            float pxs = Shrink(g, ref price, LocoDisplay, FontStyle.Regular, 24 * u, 10, r.Width * .24f);
-            Print(g, price, priceX, mid + (26 * u - pxs) * .3f, pxs, k.Ink, LocoDisplay, FontStyle.Regular, StringAlignment.Far);
-            float sparkLeft = r.X + r.Width * .27f, sparkRight = priceX - Span(g, price, pxs, LocoDisplay, FontStyle.Regular) - 14 * u;
-            if (sparkRight - sparkLeft > 40)
-            {
-                var plot = new RectangleF(sparkLeft, r.Y + 7 * u, sparkRight - sparkLeft, r.Height - 14 * u);
-                MiniTrace(sc, k, q, plot, tone);
-            }
+            string delta = Percent2(q.Percent);
+            float ph = Math.Min(44, r.Height - 4), size = Math.Min(23, ph * .81f);
+            float pw = Math.Min(r.Width * .29f, Math.Max(79, Span(g, delta, size, LocoMono, FontStyle.Bold) + 20));
+            var pill = new RectangleF(r.Right - pw - 3, r.Y + (r.Height - ph) / 2, pw, ph);
+            size = Shrink(g, ref delta, LocoMono, FontStyle.Bold, size, 9, pw - 5);
+            Chip(g, pill, delta, k.Dark ? Color.Black : Color.White, tone, size);
+            RectangleF price = Big(g, Price(q.Price), pill.X - 10, top, height, r.Width * .35f,
+                k.Ink, LocoDisplay, FontStyle.Regular, StringAlignment.Far);
+            float inset = Math.Max(5, r.Height * .18f);
+            var plot = RectangleF.FromLTRB(r.X + r.Width * .28f + 7, r.Y + inset, price.X - 15, r.Bottom - inset);
+            if (plot.Width > 40) MiniTrace(sc, k, q, plot, tone);
         }
 
         private static void MiniTrace(Scene sc, Palette k, Quote q, RectangleF r, Color tone)
@@ -1044,47 +1061,5 @@ namespace Visionright
             finally { g.Restore(state); }
         }
 
-        // ---- A live block inside the original ten sensor skins ----
-
-        private static void LiveTile(Graphics g, RectangleF r, Meter m, Skin skin, float phase)
-        {
-            GraphicsState clip = g.Save();
-            try
-            {
-                g.SetClip(r, CombineMode.Intersect);
-                Color accent = skin.Id == 0 ? (m.C == Channel.Disk ? Gold : Mint) : (m.Ordinal % 2 == 1 ? skin.Primary : skin.Secondary);
-                Housing(g, r, skin, accent, phase);
-                float x = r.X + 15, width = r.Width - 30;
-                bool wide = r.Width > 880 && r.Height > 220;
-                float label = Math.Min(22, Math.Min(16 + r.Height / 65, r.Width / 17));
-                bool mono = skin.Id == 3 || skin.Id == 4 || skin.Id == 7;
-                string name = m.Name;
-                Fit(g, ref name, mono ? "Consolas" : "Segoe UI", FontStyle.Bold, label, 9, width - 36);
-                Text(g, name, x, r.Y + 10, label, skin.Ink, true, mono);
-                RightText(g, m.Ordinal.ToString("00", Inv), r.Right - 13, r.Y + 14, 13, skin.Label);
-                float vy = r.Y + (wide ? r.Height * .30f : 15 + label * 1.15f);
-                float valueSize = wide ? 82 : Math.Min(70, Math.Min(r.Height * .25f, width / 5.1f));
-                string value = m.Ready ? m.Value : m.Warming ? "Loading" : "Offline";
-                if (!m.Ready) valueSize = Math.Min(valueSize, Math.Min(width / 6.7f, 44));
-                float used = Text(g, value, x - 1, vy - 3, valueSize, m.Ready ? skin.Ink : skin.Label, true, mono);
-                if (m.Ready && m.Unit.Length != 0) Text(g, m.Unit, x + used + 6, vy + valueSize * .46f, valueSize * .43f, accent, false, true);
-                float detailY = vy + valueSize * 1.22f;
-                string detail = m.Detail;
-                float ds = Math.Min(16, Math.Max(12, width / 29));
-                Fit(g, ref detail, "Segoe UI", FontStyle.Regular, ds, 9, width);
-                Text(g, detail, x, detailY, ds, skin.Label, false, false);
-                float chartX = wide ? r.X + r.Width * .41f : x;
-                float chartY = wide ? r.Y + 62 : detailY + 24;
-                var plot = RectangleF.FromLTRB(chartX, chartY, r.Right - 15, r.Bottom - 13);
-                if (plot.Height >= 11 && plot.Width >= 25)
-                {
-                    plot = PlotBed(g, plot, skin, accent, m.Ready ? m.Level : Double.NaN, phase, m.Scale);
-                    PointF head;
-                    if (m.Ready && Spark(g, m, plot, accent, 2, Fade(accent, 34), out head))
-                        Dot(g, accent, head.X, head.Y, 2.4f);
-                }
-            }
-            finally { g.Restore(clip); }
-        }
     }
 }

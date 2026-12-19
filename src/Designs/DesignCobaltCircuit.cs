@@ -28,9 +28,10 @@ namespace Visionright
             for (int i = 0; i < stations.Length; i++)
             {
                 RectangleF r = stations[i]; Meter m = sc.M[i];
-                float cx = r.X + r.Width / 2, cy = r.Y + r.Height * .69f;
+                float cx = r.X + r.Width / 2, cy = r.Y + r.Height * .59f;
                 float a = Math.Min(91, Math.Min(r.Width * .44f, r.Height * .24f));
-                float step = (cy - r.Y - a * .60f - 18) / 8;
+                float step = (cy - r.Y - a * .60f - 12) / 8;
+                Color charge = m.High ? s.Secondary : s.Primary;
                 Halo(g, new RectangleF(cx - a, cy - a, a * 2, a * 1.56f), Fade(s.Primary, 100));
                 IsoCell(g, cx, cy, a, 10, s.Rule, s.Panel, Hex(0x08102C));
                 int full = m.Ready ? (int)Math.Round(m.Level * 7) : 0;
@@ -38,7 +39,7 @@ namespace Visionright
                 {
                     float y = cy - 7 - (j + 1) * step, b = a * .73f;
                     if (j < full)
-                        IsoCell(g, cx, y, b, step * .77f, Mix(s.Primary, s.Ink, .38f), s.Panel, Mix(s.Primary, s.Panel, .4f));
+                        IsoCell(g, cx, y, b, step * .77f, Mix(charge, s.Ink, .38f), Mix(s.Panel, charge, .14f + j * .055f), Mix(charge, s.Panel, .30f));
                     else
                     {
                         Color wire = Fade(s.Label, 75);
@@ -46,17 +47,19 @@ namespace Visionright
                         Line(g, wire, 1, cx, y + b * .42f, cx + b, y);
                     }
                 }
-                float drone = cy - 7 - 8 * step - a * .13f + 3 * Pulse(sc.Phase, 2, i * .15f);
-                IsoCell(g, cx, drone, a * .32f, a * .22f, s.Ink, s.Primary, s.Rule);
+                float drone = cy - 7 - (1 + full) * step - a * .13f + 3 * Pulse(sc.Phase, 2, i * .15f);
+                IsoCell(g, cx, drone, a * .32f, a * .22f, s.Ink, charge, s.Rule);
                 IsoCell(g, cx - a * .11f, drone - a * .10f, a * .12f, a * .10f, s.Secondary, s.Rule, s.Panel);
                 Shape(g, s.Background, new PointF(cx - a * .30f, drone + 2), new PointF(cx, drone + a * .14f + 2),
                     new PointF(cx, drone + a * .23f), new PointF(cx - a * .30f, drone + a * .09f));
                 Line(g, s.Secondary, 2, cx - a * .20f, drone + a * .09f, cx - a * .07f, drone + a * .15f);
-                float labelY = cy + a * .42f + 12;
+                float labelY = cy + a * .42f + 14;
+                Fill(g, RectangleF.FromLTRB(r.X, labelY, r.Right, r.Bottom), s.Panel);
+                if (m.Ready) Fill(g, new RectangleF(r.X, labelY, r.Width * m.Level, 4), charge);
                 FittedLabel(g, m.Tag + "   " + m.Short, new RectangleF(r.X, labelY, r.Width, (r.Bottom - labelY) * .39f),
-                    17, s.Label, "Consolas", FontStyle.Bold, StringAlignment.Center);
-                FittedLabel(g, ReadingLabel(m), RectangleF.FromLTRB(r.X, labelY + (r.Bottom - labelY) * .38f, r.Right, r.Bottom),
-                    38, m.Ready ? s.Ink : s.Label, Condensed, FontStyle.Bold, StringAlignment.Center);
+                    21, s.Label, "Consolas", FontStyle.Bold, StringAlignment.Center);
+                Readout(g, m, RectangleF.FromLTRB(r.X + 5, labelY + (r.Bottom - labelY) * .37f, r.Right - 5, r.Bottom - 5),
+                    66, m.Ready ? s.Ink : s.Label, charge, Numeral, StringAlignment.Center);
             }
         }
     }

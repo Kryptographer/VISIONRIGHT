@@ -61,6 +61,11 @@ namespace Visionright
                     float peak=low-(low-high)*m.Peak;
                     Shape(g,s.Primary,new PointF(263,peak),new PointF(256,peak-4),new PointF(256,peak+4));
                 }
+                if(m.Ready)
+                {
+                    Line(g,s.Secondary,2,245,leftY,280,leftY);
+                    Dot(g,s.Primary,266,leftY,4);
+                }
                 Fill(g,new RectangleF(51,282,212,7),s.Rule);
                 if(!m.Ready)
                 {
@@ -87,13 +92,15 @@ namespace Visionright
             Fill(g,hero,s.Primary);
             Meter lead=sc.M[0];
             FittedLabel(g,"01  /  "+lead.Name.ToUpperInvariant(),new RectangleF(x+14,y+7,span-28,hero.Height*.19f),20,s.Background,"Consolas",FontStyle.Bold);
-            FittedLabel(g,ReadingLabel(lead),new RectangleF(x+8,y+hero.Height*.23f,span*.57f,hero.Height*.53f),107,s.Background,Condensed,FontStyle.Bold|FontStyle.Italic);
+            Readout(g,lead,new RectangleF(x+13,y+hero.Height*.25f,span*.55f,hero.Height*.5f),113,s.Background,s.Background,Condensed,
+                StringAlignment.Near,FontStyle.Bold|FontStyle.Italic);
             var history=new RectangleF(x+span*.61f,y+hero.Height*.24f,span*.35f,hero.Height*.41f);
             PointF headPoint;
             Spark(g,lead,history,s.Background,2.5f,Fade(s.Background,27),out headPoint);
             Line(g,Fade(s.Background,110),1,history.X,history.Bottom,history.Right,history.Bottom);
-            string peak=lead.Runs.Count==0?"--":ScaleLabel(lead,lead.Peak);
-            FittedLabel(g,"60 S PEAK   "+peak+"     /     FULL SCALE   "+lead.Scale,new RectangleF(x+14,hero.Bottom-hero.Height*.22f,span-28,hero.Height*.19f),16,s.Background,"Consolas",FontStyle.Bold);
+            string note=MeterNote(sc,0);
+            if(lead.Ready && !IsLive(sc.Codes[0])) note+="   /   FULL SCALE  "+lead.Scale;
+            FittedLabel(g,note,new RectangleF(x+14,hero.Bottom-hero.Height*.22f,span-28,hero.Height*.19f),19,s.Background,"Consolas",FontStyle.Bold);
             if(sc.Count==1)
             {
                 RectangleF plot=RectangleF.FromLTRB(x+12,baseY+24,w-21,h-22);PointF end;
@@ -105,9 +112,14 @@ namespace Visionright
             {
                 Meter m=sc.M[i+1];RectangleF r=cells[i];
                 Fill(g,r,s.Panel);
-                FittedLabel(g,m.Tag+"  "+m.Short,new RectangleF(r.X+6,r.Y+1,r.Width-12,r.Height*.35f),15,s.Label,"Consolas",FontStyle.Bold);
-                FittedLabel(g,ReadingLabel(m),new RectangleF(r.X+4,r.Y+r.Height*.34f,r.Width-8,r.Height*.54f),34,s.Ink,Condensed,FontStyle.Bold);
-                if(m.Ready)Fill(g,new RectangleF(r.X+5,r.Bottom-4,(r.Width-10)*m.Level,2),s.Primary);
+                FittedLabel(g,m.Tag+"  "+m.Short,new RectangleF(r.X+6,r.Y+1,r.Width-12,r.Height*.32f),19,s.Label,"Consolas",FontStyle.Bold);
+                Readout(g,m,new RectangleF(r.X+8,r.Y+r.Height*.32f,r.Width-16,r.Height*.51f),58,s.Ink,s.Secondary,Numeral);
+                Fill(g,new RectangleF(r.X+7,r.Bottom-8,r.Width-14,5),s.Rule);
+                if(m.Ready)
+                {
+                    Fill(g,new RectangleF(r.X+7,r.Bottom-8,(r.Width-14)*m.Level,5),s.Primary);
+                    Fill(g,new RectangleF(r.X+5+(r.Width-14)*m.Peak,r.Bottom-11,4,10),s.Ink);
+                }
             }
         }
     }

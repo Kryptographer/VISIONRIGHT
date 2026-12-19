@@ -132,10 +132,8 @@ namespace Visionright
         {
             Graphics g = sc.G;
             Skin s = sc.S;
-            float vs = Math.Max(10, Math.Min(r.Height * .4f, 32));
-            string v = m.Value;
-            float size = Fit(g, ref v, Numeral, FontStyle.Regular, vs, 8, r.Width - 8);
-            Center(g, v, new RectangleF(r.X, r.Y + r.Height * .08f, r.Width, r.Height * .55f), size, BentoInk(s, kind), Numeral, FontStyle.Regular);
+            Readout(g, m, new RectangleF(r.X + 4, r.Y + r.Height * .08f, r.Width - 8, r.Height * .5f),
+                48, BentoInk(s, kind), BentoInk(s, kind), Numeral, StringAlignment.Center);
             string name = m.Short;
             float ns = Fit(g, ref name, BentoText, FontStyle.Regular, Math.Max(8, Math.Min(13, r.Height * .22f)), 7, r.Width - 8);
             Center(g, name, new RectangleF(r.X, r.Y + r.Height * .62f, r.Width, r.Height * .3f), ns, BentoSoft(s, kind), BentoText, FontStyle.Regular);
@@ -168,36 +166,26 @@ namespace Visionright
             Graphics g = sc.G;
             Skin s = sc.S;
             float h = inner.Height + 2 * Math.Max(8, Math.Min(22, Math.Min(inner.Width, inner.Height) * .1f));
-            float nsz = Math.Max(11, Math.Min(18, h * .09f));
-            string name = m.Name;
-            float ns = Fit(g, ref name, BentoText, FontStyle.Regular, nsz, 9, maxValueWidth);
-            Write(g, name, inner.X - 1, inner.Y - 2, ns, BentoSoft(s, kind), BentoText, FontStyle.Regular, StringAlignment.Near);
-            float vs = Math.Max(18, Math.Min(84, Math.Min(h * .34f, (inner.Width + 40) * .2f)));
-            float us = Math.Max(11, vs * .36f);
-            string unit = m.Ready ? m.Unit : "";
-            float uw = Measure(g, unit, BentoText, FontStyle.Regular, us);
-            string value = m.Value;
-            float size = Fit(g, ref value, Numeral, FontStyle.Regular, vs, 14, Math.Max(20, maxValueWidth - uw));
-            float vy = inner.Y + ns * 1.35f;
-            float vw = Write(g, value, inner.X - 4, vy, size, BentoInk(s, kind), Numeral, FontStyle.Regular, StringAlignment.Near);
-            float usz = Math.Min(us, size * .55f);
-            if (unit.Length > 0)
-                Write(g, unit, inner.X + vw - size * .2f, vy + .93f * (size - usz), usz, BentoSoft(s, kind), BentoText, FontStyle.Regular, StringAlignment.Near);
-            return vy + size * 1.2f;
+            float head = Math.Min(36, h * .18f), valueH = Math.Min(125, inner.Height * .48f);
+            FittedLabel(g, inner.Width < 220 ? m.Short : m.Name, new RectangleF(inner.X - 2, inner.Y - 3, maxValueWidth, head),
+                23, BentoInk(s, kind), BentoText, FontStyle.Bold);
+            Readout(g, m, new RectangleF(inner.X, inner.Y + head, inner.Width, valueH),
+                126, BentoInk(s, kind), kind == 2 ? s.Primary : Color.White, Numeral);
+            return inner.Y + head + valueH + 4;
         }
 
         private static void BentoHero(Scene sc, Meter m, RectangleF r, RectangleF inner)
         {
             Graphics g = sc.G;
             Skin s = sc.S;
-            float bottom = BentoReadout(sc, m, inner, 0, inner.Width * (inner.Width > 260 ? .7f : 1f));
+            float bottom = BentoReadout(sc, m, inner, 0, inner.Width > 240 ? inner.Width - 91 : inner.Width);
             if (inner.Width > 240)
             {
                 string state = m.State;
                 float sw = Measure(g, state, "Consolas", FontStyle.Bold, 12) + 22;
                 var pill = new RectangleF(inner.Right - sw, inner.Y - 2, sw, 24);
-                FillRound(g, pill, 12, Fade(Color.White, 48));
-                Center(g, state, pill, 12, Color.White, "Consolas", FontStyle.Bold);
+                FillRound(g, pill, 12, Color.White);
+                Center(g, state, pill, 14, s.Ink, "Consolas", FontStyle.Bold);
             }
             float chartH = Math.Min(r.Height * .42f, inner.Bottom - bottom - 4);
             if (!m.Ready)
@@ -237,7 +225,7 @@ namespace Visionright
                 dx = inner.X + (inner.Width - d) / 2; dy = inner.Y;
                 text = new RectangleF(inner.X, dy + d + 6, inner.Width, label);
             }
-            if (d < 40) return;
+            if (d < 40) { BentoCompact(sc, m, inner, 1); return; }
             float thick = Math.Max(5, d * .13f);
             var ring = new RectangleF(dx + thick / 2, dy + thick / 2, d - thick, d - thick);
             Color arc = m.High ? s.Secondary : s.Primary;
@@ -252,20 +240,15 @@ namespace Visionright
                 Dot(g, Fade(arc, (int)(110 * (1 - pu))), tip.X, tip.Y, thick * (.6f + .7f * pu));
                 Dot(g, Color.White, tip.X, tip.Y, thick * .22f);
             }
-            float vs = Math.Max(12, Math.Min(56, d * .26f));
-            string value = m.Value;
-            float size = Fit(g, ref value, Numeral, FontStyle.Regular, vs, 9, d - thick * 2 - 8);
-            bool unitRow = m.Ready && m.Unit.Length > 0 && d > 90;
-            Center(g, value, new RectangleF(dx, dy + d * .5f - size * (unitRow ? .78f : .62f), d, size * 1.25f), size, m.Ready ? s.Ink : s.Label, Numeral, FontStyle.Regular);
-            if (unitRow)
-                Center(g, m.Unit, new RectangleF(dx, dy + d * .5f + size * .38f, d, size * .6f), Math.Max(10, Math.Min(18, size * .4f)), s.Label, BentoText, FontStyle.Regular);
+            Readout(g, m, new RectangleF(dx + d * .18f, dy + d * .32f, d * .64f, d * .36f), d * .4f,
+                m.Ready ? s.Ink : s.Label, s.Label, Condensed, StringAlignment.Center);
             string name = m.Name;
             if (wide)
             {
                 float ns = Fit(g, ref name, BentoText, FontStyle.Regular, Math.Max(13, Math.Min(26, inner.Height * .11f)), 9, text.Width);
                 Write(g, name, text.X, text.Y + text.Height * .5f - ns * 1.15f, ns, s.Ink, BentoText, FontStyle.Regular, StringAlignment.Near);
-                string sub = m.Ready ? "Peak " + Math.Round(m.Peak * 100).ToString("0", Inv) + "%  \u00B7  " + m.Scale : m.Detail;
-                float ss = Fit(g, ref sub, BentoText, FontStyle.Regular, 14, 9, text.Width);
+                string sub = MeterNote(sc, m.Ordinal - 1);
+                float ss = Fit(g, ref sub, BentoText, FontStyle.Regular, 16, 10, text.Width);
                 Write(g, sub, text.X, text.Y + text.Height * .5f + 2, ss, s.Label, BentoText, FontStyle.Regular, StringAlignment.Near);
                 if (text.Height > 70) BentoChip(g, s, m, text.X, text.Y + text.Height * .5f + ss * 1.4f + 10);
             }
@@ -273,6 +256,12 @@ namespace Visionright
             {
                 float ns = Fit(g, ref name, BentoText, FontStyle.Regular, Math.Max(11, Math.Min(18, text.Height * .5f)), 8, text.Width);
                 Center(g, name, text, ns, s.Ink, BentoText, FontStyle.Regular);
+                if (inner.Bottom - text.Bottom > 45)
+                {
+                    var plot = RectangleF.FromLTRB(inner.X + 3, text.Bottom + 8, inner.Right - 3, inner.Bottom - 4);
+                    PointF tip;
+                    if (m.Ready && Spark(g, m, plot, arc, 3, Fade(arc, 38), out tip)) Dot(g, arc, tip.X, tip.Y, 4);
+                }
             }
         }
 
@@ -296,7 +285,12 @@ namespace Visionright
             float bh = Math.Max(8, Math.Min(14, inner.Height * .08f));
             var track = new RectangleF(inner.X, y, inner.Width, bh);
             FillRound(g, track, bh / 2, Mix(s.Panel, s.Rule, .7f));
-            if (m.Ready) FillRound(g, new RectangleF(track.X, track.Y, Math.Max(bh, track.Width * m.Level), bh), bh / 2, c);
+            if (m.Ready)
+            {
+                FillRound(g, new RectangleF(track.X, track.Y, track.Width * m.Level, bh), bh / 2, c);
+                if (!IsLive(sc.Codes[m.Ordinal - 1]))
+                    Fill(g, new RectangleF(track.X + track.Width * m.Peak - 2, y - 3, 4, bh + 6), s.Ink);
+            }
             y += bh + 12;
             float sh = inner.Bottom - y;
             if (sh < 34) return;

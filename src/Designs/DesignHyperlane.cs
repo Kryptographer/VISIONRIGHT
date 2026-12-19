@@ -90,32 +90,23 @@ namespace Visionright
             float p = sc.Phase;
             bool split = r.Width < 700;
             RectangleF track;
-            float nameSize = Math.Min(15, Math.Max(11, r.Height * .2f)), valueSize = Math.Min(split ? 40 : 34, r.Height * (split ? .26f : .46f));
+            float nameSize = Math.Min(22, Math.Max(12, r.Height * .3f));
             if (split)
             {
                 string name = m.Name.ToUpperInvariant();
-                float fitted = Fit(g, ref name, Semibold, FontStyle.Regular, nameSize, 10, r.Width * .55f);
-                Write(g, name, r.X, r.Y + 4, fitted, s.Label, Semibold, FontStyle.Regular, StringAlignment.Near);
-                float unitW = m.Unit.Length == 0 ? 0 : Write(g, m.Unit, r.Right, r.Y + valueSize * .5f, 14, tint, "Consolas", FontStyle.Bold,
-                    StringAlignment.Far) + 4;
-                Write(g, m.Value, r.Right - unitW, r.Y - 2, valueSize, m.Ready ? s.Ink : s.Label, Numeral, FontStyle.Regular, StringAlignment.Far);
-                if (!m.Ready) Write(g, m.Detail.ToUpperInvariant(), r.X, r.Y + 8 + fitted * 1.4f, 11, s.Label, "Consolas", FontStyle.Regular,
-                    StringAlignment.Near);
-                track = RectangleF.FromLTRB(r.X, r.Y + valueSize * 1.3f + 6, r.Right, r.Bottom);
+                float head = Math.Min(57, r.Height * .45f);
+                FittedLabel(g, name, new RectangleF(r.X, r.Y, r.Width * .48f, head), nameSize, tint, Semibold, FontStyle.Bold);
+                Readout(g, m, new RectangleF(r.X + r.Width * .5f, r.Y, r.Width * .5f, head), 55,
+                    m.Ready ? s.Ink : s.Label, tint, Numeral, StringAlignment.Far);
+                track = RectangleF.FromLTRB(r.X, r.Y + head + 5, r.Right, r.Bottom);
             }
             else
             {
-                string name = m.Name.ToUpperInvariant();
-                FillRound(g, new RectangleF(r.X - 8, r.Y + 2, 246, r.Height - 4), 12, Fade(s.Background, 205));
-                float fitted = Fit(g, ref name, Semibold, FontStyle.Regular, nameSize, 9, 218);
-                Write(g, m.Tag, r.X, r.Y + r.Height / 2 - 9, 13, tint, "Consolas", FontStyle.Bold, StringAlignment.Near);
-                Write(g, name, r.X + 30, r.Y + r.Height / 2 - valueSize * .62f - fitted * 1.1f, fitted, s.Label, Semibold, FontStyle.Regular,
-                    StringAlignment.Near);
-                float used = Write(g, m.Value, r.X + 28, r.Y + r.Height / 2 - valueSize * .62f, valueSize, m.Ready ? s.Ink : s.Label, Numeral,
-                    FontStyle.Regular, StringAlignment.Near);
-                string unit = m.Ready ? m.Unit : m.Detail.ToUpperInvariant();
-                Write(g, unit, r.X + 30 + used, r.Y + r.Height / 2 - valueSize * .05f, 12, tint, "Consolas", FontStyle.Bold, StringAlignment.Near);
-                track = RectangleF.FromLTRB(r.X + 250, r.Y + 4, r.Right, r.Bottom - 4);
+                FillRound(g, new RectangleF(r.X - 8, r.Y, 380, r.Height), 12, Fade(s.Background, 220));
+                FittedLabel(g, m.Tag + "  " + m.Short, new RectangleF(r.X, r.Y, 152, r.Height), 20, tint, "Consolas", FontStyle.Bold);
+                Readout(g, m, new RectangleF(r.X + 158, r.Y + 4, 206, r.Height - 8), 56,
+                    m.Ready ? s.Ink : s.Label, tint, Numeral, StringAlignment.Far);
+                track = RectangleF.FromLTRB(r.X + 388, r.Y + 4, r.Right, r.Bottom - 4);
             }
             if (track.Height < 10) return;
             float radius = Math.Min(track.Height / 2, 22);
@@ -129,6 +120,8 @@ namespace Visionright
                     var lit = new RectangleF(track.X, track.Y, Math.Max(2, track.Width * m.Level), track.Height);
                     using (var brush = new LinearGradientBrush(RectangleF.Inflate(lit, 1, 0), Fade(tint, 0), Fade(tint, 80), LinearGradientMode.Horizontal))
                         g.FillRectangle(brush, lit);
+                    Line(g, tint, 3, lit.Right, lit.Top, lit.Right, lit.Top + 7);
+                    Line(g, tint, 3, lit.Right, lit.Bottom - 7, lit.Right, lit.Bottom);
                 }
                 using (var pen = new Pen(Fade(tint, 60), 1.4f))
                     for (int k = 0; k < 7; k++)

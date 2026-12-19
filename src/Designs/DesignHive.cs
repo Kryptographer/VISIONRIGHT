@@ -129,7 +129,7 @@ namespace Visionright
             using (var body = Hexagon(cx, cy, r, flat))
             {
                 using (var brush = new SolidBrush(Fade(s.Panel, 236))) g.FillPath(brush, body);
-                if (m.Ready)
+                if (m.Ready && m.Level > 0)
                 {
                     GraphicsState state = g.Save();
                     try
@@ -169,21 +169,16 @@ namespace Visionright
                 }
             }
 
-            float inner = flat ? r * .62f : r * .76f;
-            string name = m.Name.ToUpperInvariant();
-            float ns = Fit(g, ref name, Semibold, FontStyle.Regular, Math.Max(10, Math.Min(15, r * .11f)), 8, inner * 2);
-            Shadowed(g, name, new RectangleF(cx - inner, cy - r * .56f, inner * 2, ns * 1.6f), ns, s.Ink, Semibold, 1);
-            float vs = Math.Max(14, r * .36f);
-            string value = m.Value;
-            vs = Fit(g, ref value, Heavy, FontStyle.Regular, vs, 10, inner * 1.9f);
-            Shadowed(g, value, new RectangleF(cx - inner, cy - r * .36f, inner * 2, vs * 1.45f), vs, m.Ready ? s.Ink : s.Label, Heavy, 2);
-            string unit = m.Ready ? m.Unit : m.Detail.ToUpperInvariant();
-            if (unit.Length == 0) unit = "COUNT";
-            float us = Math.Max(9, Math.Min(14, r * .1f));
-            Shadowed(g, unit, new RectangleF(cx - inner, cy + r * .12f, inner * 2, us * 1.6f), us, m.High ? s.Secondary : s.Ink, "Consolas", 1);
-            var plot = new RectangleF(cx - inner * .82f, cy + r * .32f, inner * 1.64f, r * .24f);
+            float inner = r * .68f;
+            using (var plaque = Chamfer(new RectangleF(cx - inner, cy - r * .46f, inner * 2, r * .88f), r * .14f))
+            using (var shade = new SolidBrush(Fade(s.Background, 232))) g.FillPath(shade, plaque);
+            FittedLabel(g, m.Short, new RectangleF(cx - inner + 6, cy - r * .43f, inner * 2 - 12, r * .27f), 23,
+                s.Primary, "Consolas", FontStyle.Bold, StringAlignment.Center);
+            Readout(g, m, new RectangleF(cx - inner + 7, cy - r * .15f, inner * 2 - 14, r * .44f), r * .49f,
+                m.Ready ? s.Ink : s.Label, m.High ? s.Secondary : s.Primary, Numeral, StringAlignment.Center);
+            var plot = new RectangleF(cx - inner * .75f, cy + r * .46f, inner * 1.5f, r * .20f);
             PointF head;
-            if (plot.Height >= 8 && Spark(g, m, plot, Fade(s.Ink, 220), 1.6f, Color.Transparent, out head)) Dot(g, s.Ink, head.X, head.Y, 2.5f);
+            if (plot.Height >= 8 && Spark(g, m, plot, s.Ink, 2.5f, Fade(s.Background, 96), out head)) Dot(g, s.Ink, head.X, head.Y, 3.5f);
 
             PointF corner = Polar(cx, cy, r, flat ? 240 : 210);
             float br = Math.Max(13, r * .15f);
@@ -193,12 +188,6 @@ namespace Visionright
                 using (var pen = new Pen(s.Background, 2)) g.DrawPath(pen, badge);
             }
             Center(g, m.Tag, new RectangleF(corner.X - br, corner.Y - br, br * 2, br * 2), br * .72f, s.Background, "Consolas", FontStyle.Bold);
-        }
-
-        private static void Shadowed(Graphics g, string text, RectangleF r, float px, Color color, string families, float offset)
-        {
-            Center(g, text, new RectangleF(r.X + offset, r.Y + offset, r.Width, r.Height), px, Fade(Color.Black, 170), families, FontStyle.Regular);
-            Center(g, text, r, px, color, families, FontStyle.Regular);
         }
 
         private static PointF[] HexPoints(float cx, float cy, float r)

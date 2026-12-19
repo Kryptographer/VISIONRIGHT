@@ -31,6 +31,29 @@ available. Actual throughput depends on content, hardware and USB.
 Telemetry uses local Windows counters. A missing reading is not zero.
 Live weather, radar and market blocks and designs are described below.
 
+Choosing a Telemetry design
+---------------------------
+In Telemetry, use the section picker under "Dashboard design", then
+choose a design. The arrows step through all 69 designs. Existing saved
+selections keep their names and block order. For large type, choose
+"Bold and clear":
+
+  Color Press  One color panel per reading, with a current-level bar.
+  Front Row    One large reading and trace, plus a list of the rest.
+  Beacon       Bright dials with bold figures and a peak marker for
+               PC readings. Portrait also shows status and traces.
+
+Use "Panel blocks" to choose one to six readings. Select a block and
+press Earlier or Later to reorder it. The first is the large reading
+in Front Row. Use fewer blocks if you want bigger figures.
+
+PC traces and peak marks cover up to the past minute. Percentages use
+a fixed 0-100 scale. The scale for rates, sizes and counts adjusts to
+recent readings, so a full bar does not mean the device is at capacity.
+WARMING means the counter is starting; OFFLINE means no current reading.
+A gap in a trace is not a drop to zero. Turn off "Animate dashboard"
+to stop decorative motion. Clocks still keep local time.
+
 Live weather, radar and markets
 -------------------------------
 Telemetry can also show weather, a looping radar and market prices.
@@ -38,10 +61,14 @@ Open Telemetry and pick a design from "Weather and radar (NWS)",
 "Markets (Yahoo)" or "Mix and match (live)", or add live blocks to the
 panel: Weather now, Hourly outlook, 7-day forecast, Live radar, Weather
 alerts, Wind and air, Quote 1 to 6 and Watchlist board. Up to six blocks
-of any kind (PC and live) can share one layout. Locomotive Index, Noir
-and Scroll draw every block natively. The weather and market designs
-lay out their own panels; the blocks you add scroll along their tape.
-Every older design shows a live block as a value with a trace.
+of any kind (PC and live) can share one layout. Locomotive Index shows
+the whole mix, Noir gives the first block the most room and Scroll
+cycles through the blocks. Scroll shows a grid with animation off.
+The dedicated weather and market designs lay out their own panels;
+the blocks you add scroll along their tape. Sensor designs show live
+blocks as readings. For example, a radar block shows echo coverage,
+not the map. A watchlist reading counts rising symbols out of those
+with a known change. Missing rain chances show "--" rather than 0%.
 
 Under "Live data" set:
   Weather place   A ZIP code, "City, ST", or latitude,longitude such as

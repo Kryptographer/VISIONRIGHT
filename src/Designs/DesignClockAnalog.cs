@@ -52,15 +52,16 @@ namespace Visionright
             Skin s = sc.S;
             DateTime t = sc.Time;
             FillRound(g, new RectangleF(x, y, 54, 7), 3.5f, s.Primary);
-            Write(g, sc.Live ? "LOCAL TIME" : "NO SIGNAL  /  LOCAL TIME", x + 70, y - 4, 14, sc.Live ? s.Label : s.Primary, "Consolas",
+            Write(g, "LOCAL TIME  /  " + t.ToString("tt", Inv), x + 70, y - 8, 19, s.Secondary, "Consolas",
                 FontStyle.Bold, StringAlignment.Near);
             string title = sc.Title;
             float tp = Fit(g, ref title, Numeral, FontStyle.Regular, titlePx, 22, width);
             Write(g, title, x - 2, y + 22, tp, s.Ink, Numeral, FontStyle.Regular, StringAlignment.Near);
             float ly = y + 22 + tp * 1.28f;
-            Write(g, t.ToString("dddd", Inv), x - 2, ly, dayPx, s.Secondary, Thin, FontStyle.Regular, StringAlignment.Near);
+            FittedLabel(g, t.ToString("dddd", Inv), new RectangleF(x - 2, ly, width, dayPx * 1.25f), dayPx,
+                s.Secondary, Semibold, FontStyle.Bold);
             ly += dayPx * 1.25f;
-            Write(g, t.ToString("d MMMM yyyy", Inv), x, ly, datePx, s.Label, Semibold, FontStyle.Regular, StringAlignment.Near);
+            FittedLabel(g, t.ToString("d MMMM yyyy", Inv), new RectangleF(x, ly, width, datePx * 1.43f), datePx, s.Label, Semibold, FontStyle.Bold);
             ly += datePx * 1.6f;
             Fill(g, new RectangleF(x, ly, width, 2), s.Rule);
             ly += 14;
@@ -70,7 +71,7 @@ namespace Visionright
             Write(g, t.ToString("HH", Inv), x - 4, ly, timePx, s.Ink, Numeral, FontStyle.Regular, StringAlignment.Near);
             bool on = Loop(sc.Phase, 6, 0) < .5f;
             float colonX = x + tw * .8f + timePx * .13f, dot = timePx * .05f;
-            Color colonTone = on ? s.Primary : Fade(s.Primary, 50);
+            Color colonTone = on ? s.Primary : Fade(s.Primary, 140);
             Dot(g, colonTone, colonX, ly + timePx * .24f, dot);
             Dot(g, colonTone, colonX, ly + timePx * .54f, dot);
             float mx = x + tw * .8f + timePx * .24f;
@@ -100,19 +101,22 @@ namespace Visionright
                 g.DrawArc(arc, cx - r * .95f, cy - r * .95f, r * 1.9f, r * 1.9f, glint + 180, 20);
             Dot(g, Fade(Color.Black, 70), cx, cy, rf + 3);
             Dot(g, s.Panel, cx, cy, rf);
+            if (t.Second > 0)
+                using (var elapsed = new Pen(s.Primary, 5))
+                    g.DrawArc(elapsed, cx - rf + 5, cy - rf + 5, 2 * rf - 10, 2 * rf - 10, -90, t.Second * 6);
 
             for (int i = 0; i < 60; i++)
             {
                 bool hour = i % 5 == 0;
                 float a = i * 6 - 90;
                 PointF o = Polar(cx, cy, rf * .95f, a), n = Polar(cx, cy, rf * (hour ? .82f : .895f), a);
-                Line(g, s.Ink, hour ? 7 : 2, o.X, o.Y, n.X, n.Y);
+                Line(g, i % 15 == 0 ? s.Primary : s.Ink, hour ? 8 : 2, o.X, o.Y, n.X, n.Y);
             }
             for (int i = 1; i <= 12; i++)
             {
                 PointF c = Polar(cx, cy, rf * .66f, i * 30 - 90);
                 float px = rf * .21f;
-                Center(g, i.ToString(Inv), new RectangleF(c.X - px, c.Y - px, px * 2, px * 2), px, s.Ink, Numeral, FontStyle.Regular);
+                Center(g, i.ToString(Inv), new RectangleF(c.X - px, c.Y - px, px * 2, px * 2), px, s.Ink, Numeral, FontStyle.Bold);
             }
 
             float ww = rf * .5f, wh = rf * .17f, wy = cy + rf * .31f;

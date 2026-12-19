@@ -59,23 +59,24 @@ namespace Visionright
             for(int i=0;i<lanes.Length;i++)
             {
                 RectangleF r=lanes[i];Meter m=sc.M[i];
-                float split=sc.Tall?.31f:.23f;
-                float x1=r.X+r.Width*split,x2=r.X+r.Width*.76f,cy=r.Y+r.Height/2;
+                float split=sc.Tall?.26f:.22f;
+                float x1=r.X+r.Width*split,x2=r.X+r.Width*(sc.Tall?.62f:.72f),cy=r.Y+r.Height/2;
                 Line(g,Fade(s.Rule,160),1,r.X,r.Bottom,r.Right,r.Bottom);
-                FittedLabel(g,m.Tag+" "+m.Short,new RectangleF(r.X,r.Y,r.Width*split-5,r.Height),19,s.Ink,Condensed,FontStyle.Bold);
+                FittedLabel(g,m.Tag+" "+m.Short,new RectangleF(r.X,r.Y,r.Width*split-5,r.Height),26,s.Ink,Condensed,FontStyle.Bold);
                 var chart=RectangleF.FromLTRB(x1,r.Y+r.Height*.13f,x2,r.Bottom-r.Height*.13f);PointF tip;
-                Color ink=i%2==0?s.Secondary:s.Ink;
-                if(Spark(g,m,chart,ink,2.1f,Color.Transparent,out tip) && m.Ready)
+                Color ink=m.High?Hex(0xA9371F):i%2==0?s.Secondary:s.Ink;
+                if(Spark(g,m,chart,ink,3,Fade(ink,24),out tip) && m.Ready)
                 {
-                    Line(g,Fade(s.Primary,160),1,tip.X,tip.Y,x2+7,cy);
-                    Dot(g,s.Primary,tip.X,tip.Y,3);
+                    Line(g,ink,2,tip.X,tip.Y,x2+11,cy);
+                    Dot(g,s.Primary,tip.X,tip.Y,4);
+                    Shape(g,ink,new PointF(x2+6,cy-5),new PointF(x2+14,cy),new PointF(x2+6,cy+5));
                 }
                 Line(g,Fade(s.Primary,85),1,x2+8,r.Y,x2+8,r.Bottom);
-                FittedLabel(g,ReadingLabel(m),RectangleF.FromLTRB(x2+13,r.Y,r.Right,r.Bottom),sc.Tall?21:29,s.Ink,
-                    "Georgia",FontStyle.Bold,StringAlignment.Far);
+                Readout(g,m,RectangleF.FromLTRB(x2+18,r.Y+4,r.Right,r.Bottom-4),sc.Tall?37:44,ink,ink,
+                    "Georgia",StringAlignment.Far);
             }
-            FittedLabel(g,sc.Live?"STAMPED LOCAL TIME   /   ONE MINUTE PER TRACE":"NO SENSOR FEED",
-                new RectangleF(x,paper.Bottom-27,inner,13),10,s.Secondary,"Consolas",FontStyle.Bold);
+            string source=Array.Exists(sc.Codes,IsLive)?"SENSOR + LIVE TRACES":sc.Live?"STAMPED LOCAL TIME   /   ONE MINUTE PER TRACE":"NO SENSOR FEED";
+            FittedLabel(g,source,new RectangleF(x,paper.Bottom-28,inner,18),14,s.Secondary,"Consolas",FontStyle.Bold);
         }
     }
 }

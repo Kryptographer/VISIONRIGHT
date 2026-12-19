@@ -161,15 +161,18 @@ namespace Visionright
                 float scale = Math.Min(r.Width / 8.65f, r.Height / 4.80f);
                 float cx = r.X + r.Width * .50f, cy = r.Y + r.Height * .53f, load = ExhibitLoad(sc);
                 Halo(g, new RectangleF(cx - 2.3f * scale, cy - 1.65f * scale, 4.6f * scale, 3.3f * scale), Fade(s.Secondary, 34));
-                using (var gauge = new Pen(Hex(0x8CB6D6, 79), 1))
+                using (var gauge = new Pen(Hex(0x8CB6D6, 158), 1.5f))
                 {
                     float arc = 1.92f * scale;
                     g.DrawArc(gauge, cx - arc, cy - arc, arc * 2, arc * 2, 197, 111);
                     for (int i = 0; i <= 24; i++)
                     {
                         float a = 197 + 111 * i / 24f; PointF p = Polar(cx, cy, arc, a);
-                        g.DrawLine(gauge, p, Polar(cx, cy, arc + (i % 4 == 0 ? 7 : 3), a));
+                        gauge.Color = i < load * 24 ? s.Secondary : s.Rule;
+                        g.DrawLine(gauge, p, Polar(cx, cy, arc + (i % 4 == 0 ? 12 : 6), a));
                     }
+                    PointF pin = Polar(cx, cy, arc, 197 + 111 * load);
+                    if (Array.Exists(sc.M, m => m.Ready)) Dot(g, s.Primary, pin.X, pin.Y, 5);
                 }
                 double time = phase * Math.PI * 2, exchange = load * .60 * Math.Sin(time);
                 double hull = .16 - time - exchange, rotor = .40 + time * 2 + exchange * 2;
@@ -190,7 +193,7 @@ namespace Visionright
                             int i = (col + 2 * row + (sign + 1) * 2) % sc.Count;
                             Meter m = sc.M[i]; float light = m.Ready ? m.Level : 0;
                             float x = sign * (1.911f + col * .306f), z = (row - 1) * .405f;
-                            Color cell = Mix(Hex(0x243664), Hex(0x688EE4), .21f + light * .56f + .16f * Pulse(phase, 1, col * .09f));
+                            Color cell = Mix(Hex(0x243664), m.High ? s.Primary : Hex(0x75ACFB), .16f + light * .65f + .15f * Pulse(phase, 1, col * .09f));
                             float tileX = x + sign * .115f;
                             v.Box(tileX, -.113f, z, .278f, .024f, .365f, cell, Hex(0x273859), Hex(0x364E82));
                             for (int finger = -1; finger <= 1; finger += 2)
@@ -262,14 +265,20 @@ namespace Visionright
                 Fill(g, q, i % 2 == 0 ? s.Panel : Mix(s.Background, s.Panel, .63f));
                 float headH = q.Height * .40f, nameW = compact ? q.Width - 12 : q.Width * .46f;
                 FittedLabel(g, m.Tag + "  " + m.Short, new RectangleF(q.X + 6, q.Y + 1, nameW, compact ? headH : q.Height - 8),
-                    17, s.Label, "Consolas", FontStyle.Bold);
+                    21, s.Ink, "Consolas", FontStyle.Bold);
                 RectangleF value = compact ? RectangleF.FromLTRB(q.X + 6, q.Y + headH - 1, q.Right - 6, q.Bottom - 6) :
                     RectangleF.FromLTRB(q.X + nameW + 8, q.Y, q.Right - 8, q.Bottom - 7);
-                FittedLabel(g, ReadingLabel(m), value, compact ? 33 : 49, m.Ready ? s.Ink : s.Label,
-                    "Segoe UI Semibold,Segoe UI", FontStyle.Regular, compact ? StringAlignment.Near : StringAlignment.Far);
+                Color light = m.High ? s.Primary : s.Secondary;
+                Readout(g, m, RectangleF.Inflate(value, 0, -3), compact ? 33 : 53, m.Ready ? s.Ink : s.Label,
+                    light, Numeral, compact ? StringAlignment.Near : StringAlignment.Far);
                 float span = q.Width - 14, yy = q.Bottom - 4;
-                Line(g, s.Rule, 1, q.X + 7, yy, q.Right - 7, yy);
-                if (m.Ready) Line(g, i % 2 == 0 ? s.Primary : s.Secondary, 2, q.X + 7, yy, q.X + 7 + span * m.Level, yy);
+                Line(g, s.Rule, 2, q.X + 7, yy, q.Right - 7, yy);
+                if (m.Ready)
+                {
+                    float end = q.X + 7 + span * m.Level;
+                    Line(g, light, 4, q.X + 7, yy, end, yy);
+                    Dot(g, s.Ink, end, yy, 3);
+                }
             }
             FittedLabel(g, "TLM  /  " + sc.Clock, new RectangleF(x, baseY + 4, right - x, 25), 14, s.Label,
                 "Consolas", FontStyle.Regular, StringAlignment.Far);

@@ -36,6 +36,7 @@ namespace Visionright
             Require(engines.Count == 3 && TelemetryDashboard.BusiestGpu(engines) == 60, "sum clients, not distinct engines/adapters");
 
             TelemetryDashboard.CheckDesigns();
+            TelemetryDashboard.CheckReadouts();
             TelemetryDashboard.CheckQuietReadings();
             TelemetryDashboard.CheckDeckReadings();
             TelemetryDashboard.CheckPixelSampling();
@@ -191,16 +192,19 @@ namespace Visionright
                 PaintFixture(g, size, channels, history, skin, source, paused, "TEST-RIG", justBefore.AddSeconds(1));
                 if (Fingerprint(frame) == at59) throw new Exception("Civil clock missed midnight: " + ThemeNames[skin.Id]);
             }
-            PaintFixture(g, size, new[] { (int)Channel.Gpu }, history, skin, last, paused, "TEST-RIG", justBefore);
-            int noGpu = Fingerprint(frame);
-            Reading saved = last[Channel.Gpu];
-            try
+            if (!ClockOnly(skin.Id))
             {
-                last[Channel.Gpu] = Reading.From(74, "Local measurement");
                 PaintFixture(g, size, new[] { (int)Channel.Gpu }, history, skin, last, paused, "TEST-RIG", justBefore);
-                if (Fingerprint(frame) == noGpu) throw new Exception("Configured reading missing: " + ThemeNames[skin.Id]);
+                int noGpu = Fingerprint(frame);
+                Reading saved = last[Channel.Gpu];
+                try
+                {
+                    last[Channel.Gpu] = Reading.From(74, "Local measurement");
+                    PaintFixture(g, size, new[] { (int)Channel.Gpu }, history, skin, last, paused, "TEST-RIG", justBefore);
+                    if (Fingerprint(frame) == noGpu) throw new Exception("Configured reading missing: " + ThemeNames[skin.Id]);
+                }
+                finally { last[Channel.Gpu] = saved; }
             }
-            finally { last[Channel.Gpu] = saved; }
 
             // The production entry point must read wall time, not the frozen telemetry sample or animation phase.
             DateTime before = DateTime.Now;
@@ -312,6 +316,44 @@ namespace Visionright
                     if (Fingerprint(first, valueBox) == Fingerprint(next, valueBox) ||
                         Fingerprint(first, linkBox) != Fingerprint(next, linkBox))
                         throw new Exception("A new GPU sample must update the visible number without changing neighboring link tiles.");
+                }
+            }
+        }
+
+        internal static void CheckReadouts()
+        {
+            var sample = new Sample { At = 23 };
+            sample[Channel.Down] = Reading.From(128 * 1048576, "");
+            sample[Channel.Cpu] = Reading.From(0, "");
+            sample[Channel.Vram] = Reading.Warm;
+            int[] channels = Parse("net-down,cpu,gpu,vram");
+            Meter[] meters = Meters(channels, sample, new[] { sample });
+            Meter[] expired = Meters(channels, null, new[] { sample });
+            Meter[] starting = Meters(channels, null, new Sample[0]);
+            if (!meters[1].Ready || meters[1].Value != "0" || meters[2].State != "OFFLINE" || meters[3].State != "WARMING" ||
+                expired[0].Ready || expired[0].Warming || expired[0].Runs.Count != 0 || !starting[0].Warming)
+                throw new Exception("The panel must distinguish zero, startup, missing and expired samples.");
+
+            using (var frame = new Bitmap(178, 78))
+            using (var g = Graphics.FromImage(frame))
+            {
+                g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
+                var box = new Rectangle(16, 10, 146, 58);
+                foreach (var align in new[] { StringAlignment.Near, StringAlignment.Center, StringAlignment.Far })
+                {
+                    g.Clear(Color.Black);
+                    Readout(g, meters[0], box, 110, Color.White, Color.Red, Numeral, align);
+                    int digits = 0, unit = 0;
+                    for (int y = 0; y < frame.Height; y++)
+                        for (int x = 0; x < frame.Width; x++)
+                        {
+                            Color pixel = frame.GetPixel(x, y);
+                            if (pixel.R == 0) continue;
+                            if (!box.Contains(x, y)) throw new Exception("A rate escaped its readout box.");
+                            if (pixel.G > 160) digits++;
+                            else if (pixel.R > 160) unit++;
+                        }
+                    if (digits == 0 || unit == 0) throw new Exception("A narrow readout lost its number or rate unit.");
                 }
             }
         }

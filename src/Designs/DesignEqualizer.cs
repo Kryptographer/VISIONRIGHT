@@ -85,46 +85,22 @@ namespace Visionright
                 FillRound(g, new RectangleF(left.X, left.Y + 2, 28, 20), 5, s.Primary);
                 Center(g, m.Tag, new RectangleF(left.X, left.Y + 2, 28, 20), 12, s.Background, "Consolas", FontStyle.Bold);
                 Write(g, name, left.X + 36, left.Y + 1 + (17 - ts) * .5f, ts, s.Label, Semibold, FontStyle.Regular, StringAlignment.Near);
-                float vs = Math.Max(24, Math.Min(Math.Min(left.Height * .32f, lw * .5f), 120));
-                string value = m.Value;
-                float us = Math.Max(12, vs * .34f);
-                float uw = Measure(g, m.Unit, Semibold, FontStyle.Regular, us);
-                float vsize = Fit(g, ref value, Numeral, FontStyle.Regular, vs, 18, lw - uw - 4);
-                float vy = left.Y + 36;
-                float vw = Write(g, value, left.X - 4, vy, vsize, valueColor, Numeral, FontStyle.Regular, StringAlignment.Near);
-                Write(g, m.Unit, left.X + vw - vsize * .2f, vy + .93f * (vsize - us), us, s.Secondary, Semibold, FontStyle.Regular, StringAlignment.Near);
-                float ly = left.Bottom - 46;
+                Readout(g, m, new RectangleF(left.X, left.Y + 34, lw, left.Height - 109), 138, valueColor, s.Secondary, Numeral);
+                float ly = left.Bottom - 55;
                 Line(g, s.Rule, 1, left.X, ly - 10, left.Right, ly - 10);
-                string peak = m.Ready ? "PEAK  " + Math.Round(m.Peak * 100).ToString("0", Inv) + "%" : m.State;
-                Write(g, peak, left.X, ly, 13, s.Primary, "Consolas", FontStyle.Bold, StringAlignment.Near);
-                Write(g, "SCALE  " + m.Scale, left.X, ly + 20, 13, s.Label, "Consolas", FontStyle.Regular, StringAlignment.Near);
-                Write(g, m.State, left.Right, ly, 13, m.High ? Hex(0xFF3B3B) : s.Secondary, "Consolas", FontStyle.Bold, StringAlignment.Far);
+                FittedLabel(g, MeterNote(sc, m.Ordinal - 1), new RectangleF(left.X, ly, lw, 25), 19, s.Primary, "Consolas", FontStyle.Bold);
+                FittedLabel(g, m.State + "  /  " + m.Scale, new RectangleF(left.X, ly + 26, lw, 25), 17, s.Label, "Consolas", FontStyle.Bold);
                 bars = new RectangleF(left.Right + 18, inner.Y + 4, inner.Width - lw - 18, inner.Height - 8);
             }
             else
             {
-                float vs = Math.Max(14, Math.Min(60, Math.Min(inner.Height * .17f, inner.Width * .24f)));
-                float us = Math.Max(10, vs * .42f);
-                float uw = Measure(g, m.Unit, Semibold, FontStyle.Regular, us);
-                string value = m.Value;
-                float vsize = Fit(g, ref value, Numeral, FontStyle.Regular, vs, 10, Math.Max(10, inner.Width - uw - 6));
-                float vw = Measure(g, value, Numeral, FontStyle.Regular, vsize);
-                float usize = Math.Min(us, vsize * .6f);
-                float x0 = inner.X + (inner.Width - vw - uw) / 2;
-                float vwr = Write(g, value, x0 - 4, inner.Y, vsize, valueColor, Numeral, FontStyle.Regular, StringAlignment.Near);
-                if (uw > 0)
-                    Write(g, m.Unit, x0 + vwr - vsize * .2f - 2, inner.Y + .93f * (vsize - usize), usize, s.Secondary, Semibold, FontStyle.Regular, StringAlignment.Near);
-                float footH = Math.Max(13, Math.Min(22, inner.Height * .08f));
-                string name = m.Name.ToUpperInvariant();
-                float ns = Math.Min(footH * .8f, 13);
-                float tagW = Measure(g, m.Tag, "Consolas", FontStyle.Bold, ns) + 4;
-                float fs = Fit(g, ref name, Semibold, FontStyle.Regular, ns, 8, Math.Max(10, inner.Width - tagW - 4));
-                float nw = Measure(g, name, Semibold, FontStyle.Regular, fs);
-                float nx = inner.X + Math.Max(0, (inner.Width - tagW - nw) / 2);
-                float ny = inner.Bottom - footH + (footH - ns) * .3f;
-                Write(g, m.Tag, nx - 2, ny, ns, s.Primary, "Consolas", FontStyle.Bold, StringAlignment.Near);
-                Write(g, name, nx + tagW - 2, ny, fs, s.Label, Semibold, FontStyle.Regular, StringAlignment.Near);
-                float bt = inner.Y + vsize * 1.3f + 4;
+                float head = Math.Min(84, inner.Height * .23f);
+                Readout(g, m, new RectangleF(inner.X, inner.Y, inner.Width, head), 84, valueColor, s.Secondary, Numeral, StringAlignment.Center);
+                float footH = Math.Max(16, Math.Min(32, inner.Height * .11f));
+                var foot = new RectangleF(inner.X, inner.Bottom - footH, inner.Width, footH);
+                FillRound(g, foot, 5, Mix(s.Panel, m.High ? s.Primary : s.Secondary, .19f));
+                FittedLabel(g, m.Tag + "  " + m.Short, foot, 20, s.Ink, "Consolas", FontStyle.Bold, StringAlignment.Center);
+                float bt = inner.Y + head + 8;
                 bars = RectangleF.FromLTRB(inner.X, bt, inner.Right, inner.Bottom - footH - 6);
             }
             EqualizerLeds(sc, m, bars);

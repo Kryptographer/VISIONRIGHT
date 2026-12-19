@@ -145,7 +145,7 @@ namespace Visionright
             q.ZoneBottom = r.Bottom - 5;
             q.ZoneH = Math.Max(10, q.ZoneBottom - q.ZoneTop);
             q.D = Math.Min(q.ZoneH + (q.Above ? 0 : 6), q.Above ? (sc.Tall ? 84 : 112) : 120);
-            q.Pw = q.D < 52 ? q.D * 2.1f : q.D;
+            q.Pw = Math.Min(sc.Tall ? 172 : 216, Math.Max(127, q.D * 2.6f));
             q.Cx = r.Right - 10 - q.Pw / 2;
             q.Cy = q.Above ? (q.ZoneTop + q.ZoneBottom) / 2 : r.Y + r.Height / 2;
             q.EndX = q.Cx - q.Pw / 2;
@@ -346,20 +346,9 @@ namespace Visionright
             }
             FillRound(g, new RectangleF(q.Cx - q.Pw / 2, q.Cy - rad, q.Pw, d), rad, accent);
             FillRound(g, new RectangleF(q.Cx - q.Pw / 2 + ringW, q.Cy - rad + ringW, q.Pw - ringW * 2, d - ringW * 2), rad - ringW, Color.White);
-            float inner = (q.Pw - ringW * 2) * .86f - (q.Pw > d ? d * .3f : 0);
-            string value = m.Value;
-            bool unit = m.Ready && m.Unit.Length > 0 && d >= 46;
-            float us = Math.Max(8, Math.Min(13, d * .17f));
-            float vs = Fit(g, ref value, Numeral, FontStyle.Regular, Math.Min(d * (unit ? .42f : .5f), 44), 8, inner);
-            float total = vs + (unit ? us * 1.05f : 0), topY = q.Cy - total / 2 - 1;
-            Color ink = Hex(0x14181F);
-            Center(g, value, new RectangleF(q.Cx - inner / 2, topY, inner, vs * 1.15f), vs, m.High ? Hex(0xD0201A) : ink, Numeral, FontStyle.Regular);
-            if (unit)
-            {
-                string u = m.Unit;
-                float ufit = Fit(g, ref u, "Consolas", FontStyle.Bold, us, 7, inner);
-                Center(g, u, new RectangleF(q.Cx - inner / 2, topY + vs * 1.0f, inner, ufit * 1.3f), ufit, Hex(0x4A5568), "Consolas", FontStyle.Bold);
-            }
+            float inner = q.Pw - ringW * 2 - d * .38f;
+            Readout(g, m, new RectangleF(q.Cx - inner / 2, q.Cy - d * .31f, inner, d * .62f), 56,
+                m.High ? Hex(0xBB1916) : s.Background, Hex(0x334768), Numeral, StringAlignment.Center);
         }
 
         private static void MetroBadge(Scene sc, Meter m, RectangleF r, MetroGeo q, Color col)
@@ -373,8 +362,8 @@ namespace Visionright
                 float by = r.Y + 4 + (q.Row - 4 - bs) / 2 + 1, bx = r.X + 10;
                 FillRound(g, new RectangleF(bx, by, bs, bs), bs * .24f, col);
                 Center(g, m.Tag, new RectangleF(bx, by, bs, bs), bs * .52f, on, Numeral, FontStyle.Regular);
-                string status = m.Ready ? m.State + "  MAX " + m.Scale : m.Detail.ToUpperInvariant();
-                float ss = Fit(g, ref status, "Consolas", FontStyle.Bold, 11, 8, r.Width * .45f);
+                string status = m.High || m.Stale ? m.State : MeterNote(sc, m.Ordinal - 1);
+                float ss = Fit(g, ref status, "Consolas", FontStyle.Bold, 16, 10, r.Width * .45f);
                 float sw = Measure(g, status, "Consolas", FontStyle.Bold, ss);
                 Write(g, status, r.Right - 12, by + (bs - ss * 1.3f) / 2, ss, m.High ? Hex(0xFF5A4D) : s.Label, "Consolas", FontStyle.Bold, StringAlignment.Far);
                 string name = m.Name;
@@ -389,12 +378,9 @@ namespace Visionright
             float nx = x + bsq + 10, nw = 176 - bsq - 10;
             if (r.Height >= 48)
             {
-                string name = m.Name;
-                float ns = Fit(g, ref name, Semibold, FontStyle.Regular, 17, 10, nw);
-                Write(g, name, nx, cy - ns * 1.33f + 2, ns, s.Ink, Semibold, FontStyle.Regular, StringAlignment.Near);
-                string info = m.Ready ? m.State + (m.Peak > 0 ? "  PK " + (int)Math.Round(m.Peak * 100) + "%" : "") : m.Detail.ToUpperInvariant();
-                float fs = Fit(g, ref info, "Consolas", FontStyle.Bold, 10, 7, nw);
-                Write(g, info, nx, cy + 3, fs, m.High ? Hex(0xFF5A4D) : s.Label, "Consolas", FontStyle.Bold, StringAlignment.Near);
+                FittedLabel(g, m.Short, new RectangleF(nx, cy - 26, nw, 28), 22, s.Ink, Semibold, FontStyle.Bold);
+                string info = m.High || m.Stale ? m.State : MeterNote(sc, m.Ordinal - 1);
+                FittedLabel(g, info, new RectangleF(nx, cy + 2, nw, 21), 14, m.High ? Hex(0xFF7768) : s.Label, "Consolas", FontStyle.Bold);
             }
             else
             {

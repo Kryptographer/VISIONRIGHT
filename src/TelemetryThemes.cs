@@ -18,11 +18,13 @@ namespace Visionright
             "Gait Bench", "Range Ridges", "Counterweight", "Strip Recorder",
             "Index Drum", "Diode Rail", "Shutter Code", "Epoch Tile",
             "Locomotive Sky", "Radar Room", "Forecast Ledger", "Locomotive Tape", "Ledger Board",
-            "Locomotive Index", "Locomotive Noir", "Locomotive Scroll" };
+            "Locomotive Index", "Locomotive Noir", "Locomotive Scroll",
+            "Color Press", "Front Row", "Beacon" };
         // The studio groups designs into sections so one is quick to find; every design is in exactly one section.
         internal static readonly string[] SectionNames = { "Gaming and racing", "Sci-fi and space", "Retro and terminal",
             "Modern and light", "Tactical and organic", "Clocks", "After hours", "Kinetic gallery", "Pixel cartridges",
-            "Animated dioramas", "Field instruments", "Weather and radar (NWS)", "Markets (Yahoo)", "Mix and match (live)" };
+            "Animated dioramas", "Field instruments", "Weather and radar (NWS)", "Markets (Yahoo)", "Mix and match (live)",
+            "Bold and clear" };
         internal static readonly int[][] SectionDesigns = {
             new[] { 10, 5, 15, 21, 1, 9 },
             new[] { 2, 4, 8, 11, 13, 19, 22 },
@@ -37,7 +39,8 @@ namespace Visionright
             new[] { 50, 51, 52, 53 },
             new[] { 58, 59, 60 },
             new[] { 61, 62 },
-            new[] { 63, 64, 65 } };
+            new[] { 63, 64, 65 },
+            new[] { 66, 67, 68 } };
         internal static int SectionOf(int design)
         {
             for (int i = 0; i < SectionDesigns.Length; i++)
@@ -124,14 +127,17 @@ namespace Visionright
             new Skin(55, 0x090D0E, 0x192123, 0xE7EDE5, 0xA7B4AF, 0x374649, 0xFF7135, 0xFFC487),
             new Skin(56, 0x181816, 0x272925, 0xF5EFE1, 0xBABAB0, 0x50534C, 0xFF6D24, 0xC4CCB4),
             new Skin(57, 0x2C3838, 0xE5DDC5, 0x202B2C, 0x4C5A55, 0xA8A891, 0xB33F1E, 0x355D5D),
-            new Skin(58, 0x0A0A0B, 0x161617, 0xF3F0E8, 0x8D8A82, 0x2B2B2C, 0xFF5B2E, 0x9FD8FF),
-            new Skin(59, 0x070908, 0x101310, 0xEDF2E8, 0x7F8A7A, 0x243024, 0xC6FF2E, 0xFFFFFF),
-            new Skin(60, 0xEBE8E1, 0xF7F5F0, 0x0B0B0B, 0x6F6B62, 0xBDB8AB, 0xFF4A1C, 0x1F3DFF),
-            new Skin(61, 0x0C0C0D, 0x18181A, 0xF5F3EE, 0x8A8780, 0x2C2C2E, 0xFFD60A, 0xFF5B2E),
-            new Skin(62, 0xF0EEE8, 0xFFFFFF, 0x0D0D0D, 0x6A665E, 0xC9C4B8, 0x1F3DFF, 0xFF4A1C),
-            new Skin(63, 0xE9E6DF, 0xF6F4EF, 0x0D0D0D, 0x66625A, 0xB9B4A7, 0xFF4A1C, 0x2B3CFF),
-            new Skin(64, 0x0B0B0C, 0x171718, 0xF4F2EC, 0x8B8880, 0x2D2D2F, 0xD8FF3E, 0xFF5B2E),
-            new Skin(65, 0x0D0F16, 0x181B27, 0xF3F0E8, 0x8C90A0, 0x2A2E40, 0x5A78FF, 0xF3F0E8)
+            new Skin(58, 0x0A0A0B, 0x161617, 0xF8F6EF, 0xCFCBC0, 0x434344, 0xFF7953, 0x9FD8FF),
+            new Skin(59, 0x070908, 0x101310, 0xEDF2E8, 0xBFD1BB, 0x374739, 0xC6FF2E, 0xFFFFFF),
+            new Skin(60, 0xF0EEE7, 0xFFFFFF, 0x0B0B0B, 0x494740, 0xC2BCAF, 0xB83509, 0x173FC1),
+            new Skin(61, 0x0C0C0D, 0x18181A, 0xF5F3EE, 0xD6D2C9, 0x434346, 0xFFD60A, 0xFF7653),
+            new Skin(62, 0xF0EEE8, 0xFFFFFF, 0x0D0D0D, 0x4C4941, 0xC9C4B8, 0x1F3DCA, 0xB73912),
+            new Skin(63, 0xF0EEE8, 0xFFFFFF, 0x0D0D0D, 0x47443D, 0xB9B4A7, 0xBB390F, 0x193AC8),
+            new Skin(64, 0x0B0B0C, 0x171718, 0xFAF9F3, 0xD4D2CB, 0x404043, 0xD8FF3E, 0xFF8261),
+            new Skin(65, 0x0D0F16, 0x181B27, 0xF3F0E8, 0xC6CCE2, 0x414967, 0x89A5FF, 0xF3F0E8),
+            new Skin(66, 0x101014, 0xFF6842, 0xFFFFF6, 0xD7D7DD, 0x3D3C46, 0xDAFF38, 0xFFC1DB),
+            new Skin(67, 0x070B11, 0x132033, 0xF6FAFF, 0xBCD0E1, 0x32425A, 0x8BFBCB, 0xFFB74F),
+            new Skin(68, 0xF7F5ED, 0xFFFFFF, 0x0B1930, 0x374965, 0xCFD8DD, 0x124DDA, 0xC33812)
         };
         private static float Wave(float phase) { return (float)(.5 - .5 * Math.Cos(phase * Math.PI * 2)); }
         private static PointF Polar(float cx, float cy, float radius, float angle)
@@ -147,6 +153,210 @@ namespace Visionright
         {
             g.DrawLine(p, x - s, y, x + s, y);
             g.DrawLine(p, x, y - s, x, y + s);
+        }
+        private static void SkinBoard(Graphics g, float w, float h, Skin s, float phase, string title,
+            Sample last, int[] codes, Meter[] meters)
+        {
+            bool tall = h > w, mixed = Array.Exists(codes, IsLive);
+            bool lanes = s.Id == 5 || s.Id == 7;
+            bool feature = s.Id == 1 && meters.Length > 1;
+            Emblem(g, s, phase);
+            FittedLabel(g, title, new RectangleF(61, 6, w - 230, 56), 36, s.Ink,
+                s.Id == 3 || s.Id == 7 ? "Consolas" : s.Id == 5 ? Condensed : Semibold, FontStyle.Bold);
+            string clock = last == null ? "ACQUIRING" : last.Clock.ToString("HH:mm:ss", Inv);
+            FittedLabel(g, clock, new RectangleF(w - 166, 6, 151, 56), 29, s.Ink, "Consolas", FontStyle.Bold, StringAlignment.Far);
+            Line(g, s.Rule, 2, 18, 64, w - 18, 64);
+            int ready = 0;
+            foreach (Meter m in meters) if (m.Ready) ready++;
+            FittedLabel(g, ready + " / " + meters.Length + " READY", new RectangleF(16, h - 30, 146, 28), 16,
+                ready == meters.Length ? s.Primary : s.Secondary, "Consolas", FontStyle.Bold);
+            FittedLabel(g, mixed ? "BLOCK HISTORY" : "60 s  /  HISTORY", new RectangleF(w - 238, h - 30, 222, 28),
+                15, s.Label, "Consolas", FontStyle.Bold, StringAlignment.Far);
+
+            var area = RectangleF.FromLTRB(18, 73, w - 18, h - 32);
+            if (feature)
+            {
+                var lead = area;
+                if (tall) { lead.Height *= .32f; area = RectangleF.FromLTRB(area.X, lead.Bottom + 10, area.Right, area.Bottom); }
+                else { lead.Width *= .41f; area = RectangleF.FromLTRB(lead.Right + 10, area.Y, area.Right, area.Bottom); }
+                SkinTile(g, lead, s, meters[0], IsLive(codes[0]), phase);
+            }
+            int first = feature ? 1 : 0, n = meters.Length - first;
+            int columns = tall ? 1 : n == 4 ? 2 : 3;
+            if (s.Id == 3) columns = tall ? 2 : Math.Min(n, 6);
+            else if (s.Id == 4 || s.Id == 8) columns = tall ? 1 : n > 6 ? 3 : 2;
+            else if (s.Id == 9 && tall) columns = 2;
+            else if (lanes || feature) columns = !tall && n > 6 ? 2 : 1;
+            RectangleF[] cells = Cells(area, n, columns, lanes || feature ? 6 : 10);
+            for (int i = 0; i < n; i++)
+                SkinTile(g, cells[i], s, meters[first + i], IsLive(codes[first + i]), phase);
+        }
+
+        private static void SkinTile(Graphics g, RectangleF r, Skin s, Meter m, bool live, float phase)
+        {
+            var clip = g.Save();
+            try
+            {
+                g.SetClip(r, CombineMode.Intersect);
+                Color accent = s.Id == 0 ? Accent(m.C) : m.Ordinal % 2 == 1 ? s.Primary : s.Secondary;
+                Color tone = m.Stale || m.High ? Hex(0xFFB95A) : accent;
+                Color ink = m.Ready ? s.Ink : s.Label;
+                string face = s.Id == 3 || s.Id == 4 || s.Id == 7 ? "Consolas" : s.Id == 5 ? Condensed : Numeral;
+                Housing(g, r, s, accent, phase);
+                RectangleF b = RectangleF.Inflate(r, -16, -12);
+                string note = !m.Ready ? "CH " + m.Tag : m.Stale || m.High ? m.State : live ? "FEED " + m.Tag : "PEAK " + ScaleLabel(m, m.Peak);
+                RectangleF plot;
+                if ((s.Id == 4 || s.Id == 8) && b.Width > 340 && b.Height >= 88)
+                {
+                    float split = b.X + b.Width * (s.Id == 4 ? .43f : .48f);
+                    float head = Math.Min(40, b.Height * .29f);
+                    string title = s.Id == 4 ? "[" + m.Tag + "] " + m.Short : m.Name;
+                    FittedLabel(g, title, new RectangleF(b.X, b.Y, split - b.X - 6, head), 24, accent, face, FontStyle.Bold);
+                    Readout(g, m, RectangleF.FromLTRB(b.X, b.Y + head, split - 12, b.Bottom - 4), 130, ink, tone, face);
+                    plot = RectangleF.FromLTRB(split + 4, b.Y + head, b.Right - 2, b.Bottom - 3);
+                    FittedLabel(g, note, new RectangleF(plot.X, b.Y, plot.Width, head), 17,
+                        tone, "Consolas", FontStyle.Bold, StringAlignment.Far);
+                    if (s.Id == 8 && m.Ready)
+                    {
+                        float level = plot.Bottom - m.Level * plot.Height;
+                        Line(g, accent, 2, plot.X - 5, level, plot.X - 5, plot.Bottom);
+                        Line(g, accent, 2, plot.X - 10, level, plot.X, level);
+                        Line(g, accent, 2, plot.X - 10, plot.Bottom, plot.X, plot.Bottom);
+                    }
+                }
+                else if (r.Width > 550 && r.Height < 190)
+                {
+                    float label = b.Width * .22f, value = b.Width * .23f;
+                    var name = new RectangleF(b.X, b.Y, label, b.Height);
+                    if (s.Id == 5)
+                    {
+                        Shape(g, tone, new PointF(b.X + 9, b.Y), new PointF(b.X + 64, b.Y),
+                            new PointF(b.X + 55, b.Bottom), new PointF(b.X, b.Bottom));
+                        FittedLabel(g, m.Tag, new RectangleF(b.X, b.Y, 64, b.Height), 24, s.Background, face,
+                            FontStyle.Bold | FontStyle.Italic, StringAlignment.Center);
+                        name.X += 70; name.Width -= 70;
+                    }
+                    FittedLabel(g, m.Short, name, s.Id == 5 ? 34 : 26, accent, face, FontStyle.Bold);
+                    var number = new RectangleF(b.Right - value, b.Y, value, b.Height);
+                    if (s.Id == 7)
+                    {
+                        Fill(g, RectangleF.Inflate(number, 6, 4), m.Ready ? tone : s.Label);
+                        ink = tone = s.Background;
+                    }
+                    Readout(g, m, number, 62, ink, tone, face, StringAlignment.Far);
+                    plot = RectangleF.FromLTRB(b.X + label, b.Y, b.Right - value - 15, b.Bottom);
+                    if (b.Width > 840)
+                    {
+                        FittedLabel(g, note, new RectangleF(plot.Right - 165, b.Y, 160, b.Height), 19, s.Id == 7 ? accent : tone, "Consolas",
+                            FontStyle.Bold, StringAlignment.Center);
+                        plot.Width -= 174;
+                    }
+                }
+                else
+                {
+                    bool tower = b.Width < 245 && b.Height > 220;
+                    bool dial = (s.Id == 0 || s.Id == 2 || s.Id == 6 || s.Id == 9) && !tower && b.Height > 120;
+                    bool wide = b.Width > 840 && b.Height > 210;
+                    float w = wide ? b.Width * .44f : b.Width;
+                    float heading = Math.Min(b.Height * .20f, b.Height > 220 ? 45 : 29);
+                    float tag = Math.Min(102, w * .29f);
+                    if (tower) tag = 0;
+                    FittedLabel(g, tower || w < 270 ? m.Short : m.Name, new RectangleF(b.X, b.Y - 4, w - tag, heading),
+                        b.Height > 220 ? 31 : 22, accent, face, FontStyle.Bold, tower ? StringAlignment.Center : StringAlignment.Near);
+                    if (tag > 0)
+                        FittedLabel(g, note, new RectangleF(b.X + w - tag, b.Y - 4, tag, heading), 16, tone, "Consolas", FontStyle.Bold, StringAlignment.Far);
+                    float valueH = Math.Min(b.Height * (wide ? .53f : tower ? .28f : .39f), 175);
+                    float dialW = dial ? Math.Min(w * .32f, valueH + 24) : 0;
+                    Readout(g, m, new RectangleF(b.X, b.Y + heading, w - dialW, valueH), 192, ink, accent, face,
+                        tower ? StringAlignment.Center : StringAlignment.Near);
+                    if (dial) SkinDial(g, new RectangleF(b.X + w - dialW, b.Y + heading - 6, dialW, valueH + 16), s, m, tone, phase);
+                    float y = b.Y + heading + valueH + 1;
+                    if (b.Height >= 112)
+                    {
+                        float textH = Math.Min(32, b.Height * .15f);
+                        FittedLabel(g, tower ? note : m.Detail, new RectangleF(b.X, y, w - dialW, textH),
+                            tower || b.Height > 210 ? 20 : 16, tower ? tone : s.Label, Semibold, FontStyle.Bold,
+                            tower ? StringAlignment.Center : StringAlignment.Near);
+                        y += textH + 5;
+                    }
+                    plot = wide ? RectangleF.FromLTRB(b.X + w + 22, b.Y + 18, b.Right, b.Bottom - 10)
+                        : RectangleF.FromLTRB(b.X, y, b.Right, b.Bottom);
+                }
+                if (plot.Width < 20 || plot.Height < 10) return;
+                plot = PlotBed(g, plot, s, accent, m.Ready ? m.Level : Double.NaN, phase);
+                Color signal = m.Ready ? accent : s.Label;
+                using (var pen = new Pen(signal, 2.7f) { LineJoin = LineJoin.Round })
+                using (var fill = new SolidBrush(Fade(signal, 53)))
+                using (var dot = new SolidBrush(signal))
+                {
+                    var inset = RectangleF.Inflate(plot, -3, -3);
+                    var points = new List<PointF>();
+                    foreach (PointF[] run in m.Runs)
+                    {
+                        foreach (PointF pt in run) points.Add(Place(pt, inset));
+                        Trace(g, plot, points, pen, fill, dot, s);
+                    }
+                }
+            }
+            finally { g.Restore(clip); }
+        }
+
+        private static void SkinDial(Graphics g, RectangleF r, Skin s, Meter m, Color accent, float phase)
+        {
+            float radius = Math.Min(r.Width, r.Height) * .41f, cx = r.X + r.Width / 2, cy = r.Y + r.Height / 2;
+            if (s.Id == 0)
+            {
+                float pitch = r.Width / 10;
+                for (int i = 0; i < 10; i++)
+                {
+                    float height = radius * (.45f + i * .11f);
+                    var bar = new RectangleF(r.X + i * pitch, cy + radius * .72f - height, pitch * .66f, height);
+                    FillRound(g, bar, 2, m.Ready && i < m.Level * 10 ? accent : s.Rule);
+                }
+                return;
+            }
+            if (s.Id == 9)
+            {
+                float x = cx - radius * .63f, y = cy - radius * .17f;
+                for (int i = 0; i < 3; i++)
+                {
+                    Color block = m.Ready && i < m.Level * 3 ? accent : s.Rule;
+                    float rise = radius * (.48f + i * .33f);
+                    IsoCell(g, x + i * radius * .63f, y - i * radius * .2f, radius * .36f, rise,
+                        Mix(block, s.Ink, .3f), block, Mix(block, s.Panel, .5f));
+                }
+                return;
+            }
+            if (s.Id == 2)
+            {
+                using (var track = new Pen(s.Rule, radius * .16f))
+                using (var active = new Pen(accent, track.Width))
+                {
+                    g.DrawArc(track, cx - radius, cy - radius, radius * 2, radius * 2, 135, 270);
+                    if (m.Ready && m.Level * radius > .2f)
+                        g.DrawArc(active, cx - radius, cy - radius, radius * 2, radius * 2, 135, m.Level * 270);
+                }
+                PointF moon = Polar(cx, cy, radius * 1.18f, phase * 360);
+                Dot(g, s.Ink, moon.X, moon.Y, 3);
+                Dot(g, Fade(accent, 70), cx, cy, radius * .55f);
+                Dot(g, accent, cx, cy, radius * .29f);
+                Line(g, s.Ink, 2, cx - radius * .6f, cy + 4, cx + radius * .6f, cy - 4);
+                return;
+            }
+            radius *= 1.2f; cy += radius * .48f;
+            using (var scale = new Pen(s.Label, 1.5f))
+            {
+                for (int i = 0; i <= 16; i++)
+                {
+                    float angle = 205 + i * (130 / 16f);
+                    scale.Color = i >= 13 ? Hex(0xFF6262) : s.Label;
+                    g.DrawLine(scale, Polar(cx, cy, radius * (i % 4 == 0 ? .68f : .84f), angle), Polar(cx, cy, radius, angle));
+                }
+                if (!m.Ready) return;
+                scale.Color = accent; scale.Width = 3;
+                g.DrawLine(scale, new PointF(cx, cy), Polar(cx, cy, radius * .93f, 205 + m.Level * 130));
+                Dot(g, s.Ink, cx, cy, 4);
+            }
         }
         private static void Emblem(Graphics g, Skin s, float phase)
         {
@@ -308,8 +518,7 @@ namespace Visionright
             }
         }
 
-        private static RectangleF PlotBed(Graphics g, RectangleF r, Skin s, Color accent, double level,
-            float phase, string topLabel)
+        private static RectangleF PlotBed(Graphics g, RectangleF r, Skin s, Color accent, double level, float phase)
         {
             float w = r.Width, h = r.Height, left = r.Left, right = r.Right, top = r.Top, bottom = r.Bottom;
             float wave = Wave(phase);
@@ -339,41 +548,6 @@ namespace Visionright
                             break;
                         case 2:
                         case 6:
-                            if (h >= 26 && w >= 170)
-                            {
-                                float size = Math.Min(h - 2, Math.Min(w * .33f, 184)), rad = size * .40f;
-                                float cx = left + size / 2, cy = top + h / 2;
-                                if (s.Id == 2)
-                                {
-                                    using (var track = new Pen(s.Rule, Math.Max(2, rad / 9)))
-                                    using (var active = new Pen(accent, track.Width))
-                                    {
-                                        g.DrawArc(track, cx - rad, cy - rad, rad * 2, rad * 2, 135, 270);
-                                        float sweep = Double.IsNaN(level) ? 0 : (float)level * 270;
-                                        // GDI+ throws OutOfMemoryException for wide-pen arcs shorter than about 0.2 px.
-                                        if (sweep * Math.PI / 180 * rad >= .5)
-                                            g.DrawArc(active, cx - rad, cy - rad, rad * 2, rad * 2, 135, sweep);
-                                    }
-                                    PointF satellite = Polar(cx, cy, rad * 1.18f, phase * 360);
-                                    g.FillEllipse(bar, satellite.X - 1.5f, satellite.Y - 1.5f, 3, 3);
-                                    Cross(g, grid, cx, cy, rad / 3);
-                                }
-                                else
-                                {
-                                    cy += rad * .50f; rad *= 1.12f;
-                                    for (int i = 0; i <= 12; i++)
-                                    {
-                                        float a = 205 + i * (130 / 12f);
-                                        g.DrawLine(i >= 10 ? light : grid, Polar(cx, cy, rad * (i % 3 == 0 ? .72f : .84f), a),
-                                            Polar(cx, cy, rad, a));
-                                    }
-                                    g.DrawArc(grid, cx - rad, cy - rad, rad * 2, rad * 2, 205, 130);
-                                    if (!Double.IsNaN(level))
-                                        g.DrawLine(light, new PointF(cx, cy), Polar(cx, cy, rad * .91f, 205 + (float)level * 130));
-                                    g.FillEllipse(bar, cx - 2, cy - 2, 4, 4);
-                                }
-                                r = RectangleF.FromLTRB(left + size + 7, top, right, bottom);
-                            }
                             Grid(g, r, grid, s.Id == 2 ? 0 : 8, 2);
                             if (s.Id == 6)
                                 for (float x = r.Left + phase * 26; x < r.Right; x += 26)
@@ -386,9 +560,14 @@ namespace Visionright
                         case 4:
                             grid.DashStyle = DashStyle.Dash;
                             Grid(g, r, grid, 4, 2);
-                            float sight = left + w * (.18f + wave * .64f), my = top + h / 2, sr = Math.Min(13, h * .20f);
-                            g.DrawEllipse(light, sight - sr, my - sr, 2 * sr, 2 * sr);
-                            Cross(g, light, sight, my, sr + 4); break;
+                            if (!Double.IsNaN(level))
+                            {
+                                float sight = left + w * (float)level, my = top + h / 2, sr = Math.Min(15, h * .26f);
+                                light.Color = Fade(accent, 180);
+                                g.DrawEllipse(light, sight - sr, my - sr, 2 * sr, 2 * sr);
+                                Cross(g, light, sight, my, sr + 4 + wave * 5);
+                            }
+                            break;
                         case 5:
                             float bh = Math.Max(4, Math.Min(24, h * .26f)), step = w / 26;
                             for (int i = 0; i < 26; i++)
@@ -423,8 +602,6 @@ namespace Visionright
                                 g.DrawLine(grid, left + (i + phase) * w / 7, bottom, left + (i + phase) * w / 7 + h * .6f, top);
                             break;
                     }
-                    if (r.Height >= 76)
-                        RightText(g, topLabel, r.Right - 3, r.Top + 1, 11, s.Label);
                 }
             }
             finally { g.Restore(state); }
@@ -453,8 +630,8 @@ namespace Visionright
             }
             else if (s.Id == 9)
             {
-                using (var front = new SolidBrush(Color.FromArgb(145, pen.Color)))
-                using (var side = new SolidBrush(Color.FromArgb(75, pen.Color)))
+                using (var front = new SolidBrush(Color.FromArgb(210, pen.Color)))
+                using (var side = new SolidBrush(Color.FromArgb(125, pen.Color)))
                     foreach (PointF pt in pts)
                     {
                         float x = pt.X - cell, y = pt.Y, wide = cell * .68f, lip = cell * .28f;
@@ -480,7 +657,7 @@ namespace Visionright
                 }
                 else
                 {
-                    if (s.Id == 8) { pen.Width = 1; pen.DashStyle = DashStyle.Dash; }
+                    if (s.Id == 8) { pen.Width = 2; pen.DashStyle = DashStyle.Dash; }
                     if (pts.Count >= 2) g.DrawLines(pen, pts.ToArray());
                     using (var faint = new Pen(Color.FromArgb(110, pen.Color)))
                         for (int i = 0; i < pts.Count; i += 5)

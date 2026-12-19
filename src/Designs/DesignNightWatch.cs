@@ -26,10 +26,15 @@ namespace Visionright
                     Fill(g, new RectangleF(x + bw * .13f, top, bw * .74f, 12), wall);
                     Shape(g, wall, new PointF(x + bw * .28f, top + 1), new PointF(x + bw * .52f, top - ht * .19f), new PointF(x + bw * .72f, top + 1));
                     if (layer == 2)
+                    {
+                        Meter block = sc.M[i % sc.Count];
                         for (int wy = 0; wy < ht / 14 - 1; wy++)
                             for (int wx = 0; wx < 4; wx++)
-                                if (Hash(wx + i * 4, wy, 14) > .36f)
-                                    Fill(g, new RectangleF(x + 4 + wx * bw * .21f, top + 16 + wy * 14, Math.Max(2, bw * .09f), 3), Hex(0xCAB78B, 125));
+                                if (block.Ready && Hash(wx + i * 4, wy, 14) < block.Level)
+                                    Fill(g, new RectangleF(x + 4 + wx * bw * .21f, top + 16 + wy * 14, Math.Max(3, bw * .11f), 5),
+                                        Fade(block.High ? sc.S.Primary : sc.S.Ink, 200));
+                        if (block.High) Dot(g, Hex(0xFF815F), x + bw * .52f, top - ht * .19f, 3 + Pulse(sc.Phase, 3, i * .1f));
+                    }
                 }
                 if (layer == 1)
                 {
@@ -37,7 +42,8 @@ namespace Visionright
                     Shape(g, Hex(0xFFE1B1, 53), new PointF(w * .78f, h * .72f), new PointF(beam - w * .10f, 0), new PointF(beam + w * .08f, 0));
                 }
             }
-            using (var shade = new LinearGradientBrush(area, Color.Transparent, Hex(0x0B101B, 235), 90)) g.FillRectangle(shade, area);
+            using (var shade = new LinearGradientBrush(new RectangleF(0, h * .46f, w, h * .55f), Color.Transparent, Hex(0x0B101B), 90))
+                g.FillRectangle(shade, 0, h * .46f, w, h * .54f);
         }
         private static void NightWatch(Scene sc)
         {
@@ -48,7 +54,7 @@ namespace Visionright
             FittedLabel(g, sc.Title, new RectangleF(18, coverH - 178, coverW - 34, 77), 71, s.Ink, "Georgia", FontStyle.Bold);
             Line(g, s.Primary, 2, 25, coverH - 97, coverW - 25, coverH - 97);
             FittedLabel(g, sc.M[0].Name.ToUpperInvariant(), new RectangleF(22, coverH - 89, coverW * .46f, 53), 24, s.Primary, Condensed, FontStyle.Bold);
-            FittedLabel(g, ReadingLabel(sc.M[0]), new RectangleF(coverW * .48f, coverH - 94, coverW * .52f - 24, 69), 58, s.Ink, "Georgia", FontStyle.Regular, StringAlignment.Far);
+            Readout(g, sc.M[0], new RectangleF(coverW * .49f, coverH - 91, coverW * .51f - 24, 75), 70, s.Ink, s.Primary, "Georgia", StringAlignment.Far);
             float x = sc.Tall ? 14 : coverW + 14, y = sc.Tall ? coverH + 16 : 13, width = w - x - 15;
             Fill(g, new RectangleF(x, y, width, 46), s.Primary);
             FittedLabel(g, "DISPATCH   /   " + sc.Clock, new RectangleF(x + 10, y, width - 20, 46), 23, s.Background, "Consolas", FontStyle.Bold);
@@ -58,14 +64,16 @@ namespace Visionright
                 RectangleF r = rows[i]; Meter m = sc.M[i];
                 Line(g, s.Rule, 1, r.X, r.Bottom, r.Right, r.Bottom);
                 FittedLabel(g, m.Tag, new RectangleF(r.X, r.Y, width * .09f, r.Height), 21, s.Primary, "Georgia", FontStyle.Italic);
-                FittedLabel(g, m.Short, new RectangleF(r.X + width * .10f, r.Y, width * .30f, r.Height), 21, s.Ink, Condensed, FontStyle.Bold);
+                FittedLabel(g, m.Short, new RectangleF(r.X + width * .10f, r.Y, width * .24f, r.Height), 26, s.Ink, Condensed, FontStyle.Bold);
                 var bars = Buckets(m, 13);
                 for (int j = 0; j < bars.Length; j++)
                 {
                     float bh = Math.Max(2, bars[j] * Math.Min(37, r.Height * .7f));
-                    if (bars[j] >= 0) Fill(g, new RectangleF(r.X + width * (.41f + .019f * j), r.Y + r.Height * .8f - bh, width * .014f, bh), s.Secondary);
+                    if (bars[j] >= 0) Fill(g, new RectangleF(r.X + width * (.34f + .017f * j), r.Y + r.Height * .8f - bh,
+                        width * .012f, bh), m.High ? s.Primary : s.Secondary);
                 }
-                FittedLabel(g, ReadingLabel(m), new RectangleF(r.X + width * .67f, r.Y, width * .33f, r.Height), 31, s.Ink, Numeral, FontStyle.Regular, StringAlignment.Far);
+                Readout(g, m, new RectangleF(r.X + width * .58f, r.Y + 5, width * .42f, r.Height - 10), 48,
+                    m.High ? s.Primary : s.Ink, s.Secondary, Numeral, StringAlignment.Far);
             }
         }
     }

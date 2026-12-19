@@ -23,7 +23,7 @@ namespace Visionright
             MainframeText(g, host, margin, y, hs, s.Primary, FontStyle.Bold);
             y += hs * 1.3f;
             float ls = sc.Tall ? 15 : 17;
-            string up = "UPTIME CLOCK " + sc.Clock + "   " + sc.Date;
+            string up = "LOCAL CLOCK " + sc.Clock + "   " + sc.Date;
             float us = Fit(g, ref up, MainframeFont, FontStyle.Regular, ls, 10, w - margin * 2);
             MainframeText(g, up, margin, y, us, s.Ink, FontStyle.Regular);
             y += us * 1.3f;
@@ -58,7 +58,7 @@ namespace Visionright
                 log = RectangleF.FromLTRB(margin - 4, split + 12, w - margin + 4, bottom);
             }
             MainframePane(g, s, table, "SENSORS");
-            MainframePane(g, s, log, "SYSLOG");
+            MainframePane(g, s, log, "SAMPLE LOG");
             MainframeTable(sc, table, adv);
             MainframeLog(sc, log, adv);
             MainframeScreen(g, s, w, h, p);
@@ -121,8 +121,8 @@ namespace Visionright
                 string row = name.PadRight(nameW) + " [" + new string('\u2588', filled) + new string('\u2591', bar - filled) + "] " +
                     MainframeValue(m).PadLeft(valW) + " " + (m.High ? "!!" : m.Ready ? "  " : "??");
                 Color c = m.High ? s.Secondary : m.Ready ? s.Primary : s.Label;
-                float size = Fit(g, ref row, MainframeFont, FontStyle.Regular, px, 9, inner);
-                MainframeText(g, row, pane.X + pad, y + i * rowH, size, c, FontStyle.Regular);
+                float size = Fit(g, ref row, MainframeFont, FontStyle.Bold, px, 9, inner);
+                MainframeText(g, row, pane.X + pad, y + i * rowH, size, c, FontStyle.Bold);
             }
 
             float ss = Math.Min(20, px);
@@ -137,8 +137,8 @@ namespace Visionright
                     if (m.High) hot++;
                     if (m.Ready) { up++; sum += m.Level; }
                 }
-                string summary = String.Format(Inv, "{0}/{1} ONLINE  AVG {2:0}%  {3}", up, n, up == 0 ? 0 : sum / up * 100,
-                    hot > 0 ? hot + " ALERT" : "ALL CLEAR");
+                string summary = up == 0 ? "NO READINGS" : String.Format(Inv, "{0}/{1} ONLINE  AVG {2:0}%  {3}", up, n, sum / up * 100,
+                    hot > 0 ? hot + " ALERT" : up == n ? "ALL CLEAR" : "PARTIAL");
                 ss = Fit(g, ref summary, MainframeFont, FontStyle.Bold, ss, 9, inner);
                 MainframeText(g, summary, pane.X + pad, ay, ss, hot > 0 ? s.Secondary : s.Ink, FontStyle.Bold);
             }
@@ -156,26 +156,19 @@ namespace Visionright
 
         private static string MainframeLogBody(Scene sc, int k)
         {
-            Meter m = sc.M.Length == 0 ? null : sc.M[(int)(Hash(k, 1, 71) * sc.M.Length) % sc.M.Length];
-            float pick = Hash(k, 2, 71);
-            if (!sc.Live && pick < .5f) return "[FAIL] feed stale, retrying";
-            if (m == null || pick > .78f)
-            {
-                string[] generic = { "[INFO] frame 1280x480 pushed to panel", "[ OK ] link heartbeat acknowledged",
-                    "[INFO] flushing sample ring buffer", "[ OK ] checksum verified", "[INFO] scheduler tick" };
-                return generic[(int)(Hash(k, 3, 71) * generic.Length) % generic.Length];
-            }
+            Meter m = sc.M[k % sc.Count];
             string id = m.Short.ToLowerInvariant().Replace(' ', '.');
             if (!m.Ready) return "[FAIL] " + id + " " + (m.Warming ? "warming up" : "unavailable");
-            if (m.High) return "[WARN] " + id + " above 90% (" + m.Full + ")";
-            return "[ OK ] " + id + " sampled " + m.Full;
+            if (m.Stale) return "[WARN] " + id + " stale " + m.Full;
+            if ((k / sc.Count) % 2 == 1) return "[INFO] " + id + " " + MeterNote(sc, m.Ordinal - 1);
+            return (m.High ? "[WARN] " : "[ OK ] ") + id + " = " + m.Full;
         }
 
         private static void MainframeLog(Scene sc, RectangleF pane, float adv)
         {
             Graphics g = sc.G;
             Skin s = sc.S;
-            float px = sc.Tall ? 14 : 16, lh = px * 1.3f, pad = 12;
+            float px = sc.Tall ? 19 : 20, lh = px * 1.45f, pad = 12;
             int maxChars = Math.Max(8, (int)((pane.Width - pad * 2) / (adv * px)));
             int lines = (int)((pane.Height - 20) / lh) + 2;
             int cycle = lines <= 24 ? 24 : lines <= 48 ? 48 : 72;
@@ -189,11 +182,11 @@ namespace Visionright
                 for (int j = 0; j < lines; j++)
                 {
                     string text = MainframeLogLine(sc, (first + j) % cycle);
-                    if (text.Length > maxChars) text = text.Substring(0, maxChars);
+                    float size = text.Length > maxChars ? Fit(g, ref text, MainframeFont, FontStyle.Bold, px, 12, pane.Width - pad * 2) : px;
                     Color c = text.StartsWith("[WARN]") || text.StartsWith("[FAIL]") ? s.Secondary : text.StartsWith("[INFO]") ? s.Label : s.Primary;
                     float y = pane.Y + 14 + (j - frac) * lh;
                     float edge = Math.Min(1, Math.Max(0, Math.Min((y - pane.Y - 6) / lh, (pane.Bottom - 6 - y - lh) / lh + 1)));
-                    Write(g, text, pane.X + pad, y, px, Fade(c, (int)(60 + 170 * edge)), MainframeFont, FontStyle.Regular, StringAlignment.Near);
+                    Write(g, text, pane.X + pad, y, size, Fade(c, (int)(75 + 180 * edge)), MainframeFont, FontStyle.Bold, StringAlignment.Near);
                 }
             }
             finally { g.Restore(state); }
@@ -213,12 +206,12 @@ namespace Visionright
                 };
                 g.FillRectangle(brush, band);
             }
-            using (var pen = new Pen(Fade(Color.Black, 70), 1))
+            using (var pen = new Pen(Fade(Color.Black, 38), 1))
                 for (float y = 1; y < h; y += 3) g.DrawLine(pen, 0, y, w, y);
             using (var path = new GraphicsPath())
             {
                 path.AddRectangle(new RectangleF(0, 0, w, h));
-                using (var brush = new PathGradientBrush(path) { CenterColor = Color.Transparent, SurroundColors = new[] { Fade(Color.Black, 190) } })
+                using (var brush = new PathGradientBrush(path) { CenterColor = Color.Transparent, SurroundColors = new[] { Fade(Color.Black, 95) } })
                 {
                     brush.FocusScales = new PointF(.72f, .72f);
                     g.FillRectangle(brush, 0, 0, w, h);

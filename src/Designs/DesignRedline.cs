@@ -91,30 +91,29 @@ namespace Visionright
                 Center(g, k.ToString(Inv), new RectangleF(at.X - numeral * 1.4f, at.Y - numeral, numeral * 2.8f, numeral * 2), numeral,
                     k >= 9 ? s.Primary : s.Ink, Numeral, FontStyle.Regular);
             }
-            string name = m.Short;
-            Center(g, name, new RectangleF(cx - radius * .5f, cy - radius * .4f, radius, 20), Math.Min(15, radius * .075f), s.Label, "Consolas", FontStyle.Bold);
-            Center(g, "FULL SCALE  " + m.Scale, new RectangleF(cx - radius * .6f, cy + radius * .62f, radius * 1.2f, 16), Math.Min(11, radius * .055f),
-                s.Label, "Consolas", FontStyle.Regular);
-            var lcd = new RectangleF(cx - radius * .36f, cy + radius * .24f, radius * .72f, radius * .26f);
-            FillRound(g, lcd, 6, Hex(0x050506));
-            StrokeRound(g, lcd, 6, s.Rule, 1);
-            string readout = m.Ready ? m.Full : m.Warming ? "WARM" : "OFF";
-            string fitted = readout;
-            float rs = Fit(g, ref fitted, "Consolas", FontStyle.Bold, lcd.Height * .55f, 9, lcd.Width - 12);
-            Center(g, fitted, lcd, rs, m.High ? s.Primary : s.Secondary, "Consolas", FontStyle.Bold);
-            if (m.Ready)
+            if (m.Ready && !IsLive(sc.Codes[m.Ordinal - 1]))
             {
                 float peak = 150 + 240 * m.Peak;
                 using (var brush = new SolidBrush(s.Secondary))
                     g.FillPolygon(brush, new[] { Polar(cx, cy, radius * .9f, peak), Polar(cx, cy, radius * .98f, peak - 2.5f), Polar(cx, cy, radius * .98f, peak + 2.5f) });
             }
-            float jitter = m.Ready ? 1.2f * (float)Math.Sin(2 * Math.PI * 9 * p) : 0;
-            float angle = 150 + 240 * (m.Ready ? m.Level : 0) + jitter;
-            using (var brush = new SolidBrush(s.Primary))
-                g.FillPolygon(brush, new[] { Polar(cx, cy, radius * .84f, angle), Polar(cx, cy, radius * .05f, angle + 90),
-                    Polar(cx, cy, radius * .14f, angle + 180), Polar(cx, cy, radius * .05f, angle - 90) });
+            if (m.Ready)
+            {
+                float angle = 150 + 240 * m.Level + 1.2f * (float)Math.Sin(2 * Math.PI * 9 * p);
+                Shape(g, s.Primary, Polar(cx, cy, radius * .84f, angle), Polar(cx, cy, radius * .05f, angle + 90),
+                    Polar(cx, cy, radius * .14f, angle + 180), Polar(cx, cy, radius * .05f, angle - 90));
+            }
             Dot(g, Hex(0x2C2C33), cx, cy, radius * .075f);
             Dot(g, s.Primary, cx, cy, radius * .025f);
+            var lcd = new RectangleF(cx - radius * .46f, cy + radius * .36f, radius * .92f, radius * .40f);
+            FillRound(g, lcd, 9, Hex(0x050506));
+            StrokeRound(g, lcd, 9, m.High ? s.Primary : s.Rule, 2);
+            FittedLabel(g, m.Short, new RectangleF(lcd.X + 4, lcd.Y, lcd.Width - 8, lcd.Height * .34f),
+                21, s.Ink, "Consolas", FontStyle.Bold, StringAlignment.Center);
+            Readout(g, m, RectangleF.FromLTRB(lcd.X + 7, lcd.Y + lcd.Height * .34f, lcd.Right - 7, lcd.Bottom - 7),
+                radius * .27f, m.High ? Hex(0xFF6961) : s.Secondary, s.Ink, Numeral, StringAlignment.Center);
+            FittedLabel(g, MeterNote(sc, m.Ordinal - 1), new RectangleF(lcd.X, lcd.Bottom, lcd.Width, radius * .15f),
+                16, s.Label, "Consolas", FontStyle.Bold, StringAlignment.Center);
         }
 
         private static void Cockpit(Scene sc, RectangleF r)
@@ -158,10 +157,11 @@ namespace Visionright
             {
                 Meter m = sc.M[i + 2];
                 float y = body.Y + i * rowH;
-                Write(g, m.Short, body.X, y + 2, 12, s.Label, "Consolas", FontStyle.Bold, StringAlignment.Near);
-                float unitW = m.Unit.Length == 0 ? 0 : Write(g, m.Unit, body.Right, y + 6, 11, s.Label, "Consolas", FontStyle.Regular, StringAlignment.Far) + 3;
-                Write(g, m.Value, body.Right - unitW, y - 1, 19, m.Ready ? s.Ink : s.Label, "Consolas", FontStyle.Bold, StringAlignment.Far);
-                float segY = y + 24, segH = Math.Max(6, Math.Min(14, rowH - 34)), segW = (body.Width - 19 * 3) / 20;
+                float head = Math.Min(39, rowH * .58f);
+                FittedLabel(g, m.Short, new RectangleF(body.X, y, body.Width * .4f, head), 19, s.Label, "Consolas", FontStyle.Bold);
+                Readout(g, m, new RectangleF(body.X + body.Width * .42f, y, body.Width * .58f, head), 33,
+                    m.Ready ? s.Ink : s.Label, s.Secondary, Numeral, StringAlignment.Far);
+                float segY = y + head + 1, segH = Math.Max(4, Math.Min(14, rowH - head - 7)), segW = (body.Width - 19 * 3) / 20;
                 int on = m.Ready ? (int)Math.Round(m.Level * 20) : 0;
                 for (int k = 0; k < 20; k++)
                 {
@@ -170,9 +170,9 @@ namespace Visionright
                 }
                 float spare = y + rowH - (segY + segH) - 14;
                 if (spare < 24) continue;
-                PointF head;
-                if (Spark(g, m, new RectangleF(body.X, segY + segH + 8, body.Width, spare - 4), s.Secondary, 1.6f, Fade(s.Secondary, 22), out head))
-                    Dot(g, s.Secondary, head.X, head.Y, 3);
+                PointF tip;
+                if (Spark(g, m, new RectangleF(body.X, segY + segH + 8, body.Width, spare - 4), s.Secondary, 2, Fade(s.Secondary, 22), out tip))
+                    Dot(g, s.Secondary, tip.X, tip.Y, 3);
             }
         }
 

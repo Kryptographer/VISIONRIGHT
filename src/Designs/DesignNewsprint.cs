@@ -14,6 +14,7 @@ namespace Visionright
         {
             if (m.Warming) return "AWAITING REPORT";
             if (!m.Ready) return "NO REPORT FILED";
+            if (m.Stale) return "LATE EDITION";
             if (m.High) return "RUNNING HOT";
             if (m.Level < .2f) return "QUIET";
             return m.Level < .6f ? "HOLDING STEADY" : "BUSY";
@@ -104,7 +105,7 @@ namespace Visionright
                 for (int i = 0; i < sc.Count; i++)
                 {
                     Meter m = sc.M[i];
-                    text.Append(m.Short.ToUpperInvariant()).Append(' ').Append(m.Ready ? m.Full.ToUpperInvariant() : m.Detail.ToUpperInvariant());
+                    text.Append(m.Short.ToUpperInvariant()).Append(' ').Append(m.Ready ? m.Full : m.Detail.ToUpperInvariant());
                     text.Append(i < sc.Count - 1 ? " - " : "  +++  ");
                 }
             }
@@ -142,7 +143,7 @@ namespace Visionright
             Skin s = sc.S;
             float p = sc.Phase, x = r.X, w = r.Width, y = r.Y;
             bool roomy = r.Height >= 190;
-            float ks = Math.Max(9, 10 * k), kh = ks * 1.45f;
+            float ks = Math.Max(11, 14 * k), kh = ks * 1.45f;
             if (m.High)
             {
                 float bw = Measure(g, "ALERT", "Consolas", FontStyle.Bold, ks) + 14;
@@ -151,7 +152,8 @@ namespace Visionright
             }
             else Write(g, "NO. " + m.Tag, x, y + 1, ks, s.Secondary, "Consolas", FontStyle.Bold, StringAlignment.Near);
             if (m.Ready)
-                Write(g, "PEAK " + (int)Math.Round(m.Peak * 100) + "%", x + w, y + 1, ks, s.Label, "Consolas", FontStyle.Bold, StringAlignment.Far);
+                FittedLabel(g, IsLive(sc.Codes[m.Ordinal - 1]) ? m.Short : MeterNote(sc, m.Ordinal - 1),
+                    new RectangleF(x + w * .36f, y, w * .64f, kh), ks, s.Label, "Consolas", FontStyle.Bold, StringAlignment.Far);
             y += kh + 3;
 
             float hp = Math.Max(13, 22 * k);
@@ -167,17 +169,11 @@ namespace Visionright
             y += 5;
 
             float vs = Math.Min(Math.Max(26, 82 * k), r.Height * .3f);
-            string value = m.Value;
-            float us = Math.Max(11, vs * .24f);
-            string unit = m.Ready ? m.Unit.ToUpperInvariant() : "";
-            float unitW = unit.Length == 0 ? 0 : Measure(g, unit, NewsprintSerif, FontStyle.Bold, us) + 4;
-            float vfit = Fit(g, ref value, NewsprintNum, FontStyle.Bold, vs, 14, w - unitW);
-            float vw = Write(g, value, x - vfit * .03f, y + (vs - vfit) * .85f, vfit, m.High ? s.Primary : m.Ready ? s.Ink : s.Rule, NewsprintNum, FontStyle.Bold, StringAlignment.Near);
-            if (unit.Length > 0)
-                Write(g, unit, x + vw - vfit * .04f, y + (vs - us) * .86f, us, s.Secondary, NewsprintSerif, FontStyle.Bold, StringAlignment.Near);
+            Readout(g, m, new RectangleF(x, y, w, vs), vs * 1.12f, m.High ? s.Primary : m.Ready ? s.Ink : s.Label,
+                s.Secondary, NewsprintNum);
             y += vs * 1.08f;
 
-            float vz = Math.Max(10, 13 * k);
+            float vz = Math.Max(11, 16 * k);
             string verdict = NewsprintVerdict(m);
             float vzf = Fit(g, ref verdict, NewsprintSerif, FontStyle.Italic, vz, 8, w);
             Write(g, verdict, x, y, vzf, m.High ? s.Primary : s.Label, NewsprintSerif, FontStyle.Italic, StringAlignment.Near);

@@ -29,10 +29,12 @@ namespace Visionright
                     Color tone = Mix(s.Rule, s.Primary, .19f + .65f * v);
                     using (var pen = new Pen(Fade(tone, row % 5 == 0 ? 240 : 127), row % 5 == 0 ? 2 : 1)) g.DrawLines(pen, line);
                 }
-                var trace = RectangleF.Inflate(area, -18, -32);
+                var trace = RectangleF.Inflate(area, -24, -45);
                 PointF tip;
-                if (Spark(g, sc.M[0], trace, s.Secondary, 3, Color.Transparent, out tip) && sc.M[0].Ready)
+                Spark(g, sc.M[0], trace, Fade(s.Background, 200), 9, Color.Transparent, out tip);
+                if (Spark(g, sc.M[0], trace, s.Secondary, 4, Color.Transparent, out tip) && sc.M[0].Ready)
                 {
+                    Line(g, s.Secondary, 2, tip.X, tip.Y, tip.X, trace.Bottom);
                     Dot(g, s.Secondary, tip.X, tip.Y, 5);
                     float rr = 6 + 13 * Loop(sc.Phase, 2, 0);
                     using (var ring = new Pen(s.Secondary, 1)) g.DrawEllipse(ring, tip.X - rr, tip.Y - rr, rr * 2, rr * 2);
@@ -51,23 +53,24 @@ namespace Visionright
             var area = RectangleF.FromLTRB(0, head, w, foot);
             ReliefMap(sc, area);
             string lead = sc.M[0].Short;
-            Fill(g, new RectangleF(14, head + 8, Math.Min(w - 28, 306), 26), Fade(s.Background, 230));
-            FittedLabel(g, lead + "   /   60 S TRACE", new RectangleF(20, head + 8, w - 48, 26), 14, s.Secondary, "Consolas", FontStyle.Bold);
+            Fill(g, new RectangleF(14, head + 8, Math.Min(w - 28, 369), 32), Fade(s.Background, 230));
+            FittedLabel(g, lead + "   /   " + ReadingLabel(sc.M[0]), new RectangleF(20, head + 8, 353, 32), 21, s.Secondary, "Consolas", FontStyle.Bold);
             RectangleF[] soundings = Cells(RectangleF.FromLTRB(16, foot + 12, w - 16, h - 12), sc.Count, sc.Tall ? 2 : Math.Min(sc.Count, 6), 6);
             for (int i = 0; i < soundings.Length; i++)
             {
                 RectangleF r = soundings[i]; Meter m = sc.M[i];
                 float pad = 7; float[] hist = Buckets(m, 30);
-                Line(g, s.Rule, 1, r.X, r.Y, r.Right, r.Y);
+                Fill(g, r, Mix(s.Background, s.Panel, i == 0 ? .98f : .50f));
+                Line(g, i == 0 ? s.Secondary : s.Primary, 2, r.X, r.Y, r.Right, r.Y);
                 FittedLabel(g, m.Tag + "  " + m.Short, new RectangleF(r.X + pad, r.Y + 3, r.Width - 2 * pad, r.Height * .20f),
-                    16, s.Label, "Consolas", FontStyle.Bold);
-                FittedLabel(g, ReadingLabel(m), new RectangleF(r.X + 4, r.Y + r.Height * .24f, r.Width - 8, r.Height * .39f),
-                    42, s.Ink, "Georgia", FontStyle.Regular);
+                    20, s.Label, "Consolas", FontStyle.Bold);
+                Readout(g, m, new RectangleF(r.X + pad, r.Y + r.Height * .24f, r.Width - pad * 2, r.Height * .39f),
+                    61, s.Ink, i == 0 || m.High ? s.Secondary : s.Primary, "Georgia");
                 for (int j = 0; j < hist.Length; j++)
                 {
                     if (hist[j] < 0) continue;
                     float xx = r.X + pad + (r.Width - 2 * pad) * j / 30f, length = (2 + r.Height * .23f * hist[j]);
-                    Line(g, i == 0 ? s.Secondary : s.Primary, 2, xx, r.Bottom - 4, xx, r.Bottom - 4 - length);
+                    Line(g, i == 0 ? s.Secondary : s.Primary, 3, xx, r.Bottom - 6, xx, r.Bottom - 6 - length);
                 }
             }
         }

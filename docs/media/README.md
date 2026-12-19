@@ -1,5 +1,7 @@
 # About these previews
 
+The rc.11 [Color Press](color-press.png), [Front Row](front-row.png) and [Beacon](beacon.png) frames are native 1280 × 480 output. The [portrait sheet](bold-portrait.png) uses the same readings at 480 × 1280, reduced to fit side by side. The [gallery](telemetry-gallery.png) shows six of the refreshed designs. These are offline renderer captures with fixed example sensor readings, a sample title and clock, and the weather responses in [`LiveFixtures.cs`](../../tests/LiveFixtures.cs). The forecast and alerts are test data, not a current weather report.
+
 The [desktop](sandbox-desktop.png), [Deck window](sandbox-deck.png), [Windows color dialog](sandbox-color-picker.png) and [tray menu](sandbox-tray.png) are real captures from disposable, offline Windows Sandbox sessions. The full desktop is uncropped; the other images are native-resolution crops. The tile labels and URLs were configured for this demonstration, not taken from anyone's settings. The panel was not connected and no USB stream was started.
 
 The [mixed board](sandbox-board-stats.png) shows live readings from a fresh guest, not simulated sensor values. The GPU tile was added using the studio's **Live stat** editor. The guest had networking disabled; **Unavailable** is the actual network counter state in this capture.

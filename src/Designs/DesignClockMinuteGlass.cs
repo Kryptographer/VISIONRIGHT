@@ -19,7 +19,7 @@ namespace Visionright
             float width = w - x - 26;
             Tracked(g, "CHAMBER 02", x, y + 2, 14, s.Secondary, Thin, FontStyle.Bold, 3.4f, StringAlignment.Near);
             float titleH = sc.Tall ? 62 : 49;
-            FittedLabel(g, sc.Title, new RectangleF(x, y + 23, width, titleH), 40, s.Ink, Thin, FontStyle.Regular);
+            FittedLabel(g, sc.Title, new RectangleF(x, y + 23, width, titleH), 40, s.Ink, Semibold, FontStyle.Regular);
             y += titleH + 27;
             Line(g, s.Rule, 1, x, y, x + width, y);
             float clockH = sc.Tall ? 140 : 125, secW = sc.Tall ? 67 : 100;
@@ -30,7 +30,7 @@ namespace Visionright
             Center(g, "SEC", new RectangleF(sx, sy + 17, secW, 21), 13, s.Label, "Consolas", FontStyle.Bold);
             y += clockH;
             FittedLabel(g, sc.Time.ToString("dddd, d MMMM yyyy", Inv), new RectangleF(x, y, width, 35), 24,
-                s.Secondary, Thin, FontStyle.Regular);
+                s.Secondary, Semibold, FontStyle.Regular);
             y += sc.Tall ? 67 : 44;
             Tracked(g, "INSTRUMENTS", x, y, 13, s.Label, Thin, FontStyle.Bold, 1.8f, StringAlignment.Near);
             Write(g, sc.Blocks, x + width, y, 14, s.Label, "Consolas", FontStyle.Regular, StringAlignment.Far);
@@ -137,7 +137,8 @@ namespace Visionright
                 for (int i = 0; i < 60; i++)
                 {
                     float x = 45 + i * 270f / 59;
-                    Line(g, i <= sc.Time.Second ? s.Primary : s.Rule, 2, x, 322, x, i % 5 == 0 ? 311 : 316);
+                    Line(g, i == sc.Time.Second ? s.Ink : i < sc.Time.Second ? s.Primary : s.Rule, 3, x, 322,
+                        x, i == sc.Time.Second ? 306 : i % 5 == 0 ? 311 : 316);
                 }
             }
             finally { g.Restore(state); }

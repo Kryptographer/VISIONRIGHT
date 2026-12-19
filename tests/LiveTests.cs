@@ -90,6 +90,8 @@ namespace Visionright
             WxDay[] days = Nws.Days(week);
             Need(days.Length == 7 && days[0].Label == "TODAY" && days[0].HighF == 55 && days[0].LowF == 43 && days[1].Label == "SAT" && days[1].Date == new DateTime(2026, 11, 28),
                 "day and night periods fold into one entry per date");
+            Need(days[1].Pop == 5 && Double.IsNaN(days[2].Pop) && days[3].Pop == 5,
+                "one missing half-day must not erase the other rain chance or turn two missing readings into zero");
             Need(Nws.Days(null).Length == 0, "no forecast, no days");
             WxPeriod[] night = Nws.ParsePeriods(Encoding.UTF8.GetBytes("{\"properties\":{\"periods\":[{\"startTime\":\"2026-11-28T02:00:00-05:00\",\"endTime\":\"2026-11-28T06:00:00-05:00\",\"isDaytime\":false,\"temperature\":30,\"temperatureUnit\":\"F\"}," +
                 "{\"startTime\":\"2026-11-28T06:00:00-05:00\",\"endTime\":\"2026-11-28T18:00:00-05:00\",\"isDaytime\":true,\"temperature\":44,\"temperatureUnit\":\"F\"}]}}"), 14);
@@ -296,6 +298,10 @@ namespace Visionright
                 BlockName(BlockCode("mk-6"), live) == "Quote 6 (NVDA)" && BlockName(BlockCode("mk-6"), new LiveSettings("", "", false, new[] { "X" })) == "Quote 6 (empty)", "block names follow the watchlist");
             Need(NeedsOf("cpu,gpu", 10) == LiveNeed.None && NeedsOf("wx-radar,cpu", 10) == (LiveNeed.Radar | LiveNeed.Weather) && NeedsOf("mk-1", 10) == LiveNeed.Markets &&
                 NeedsOf("cpu", 58) == (LiveNeed.Weather | LiveNeed.Radar) && NeedsOf("cpu", 61) == LiveNeed.Markets && NeedsOf("wx-now", 63) == LiveNeed.Weather, "the layout and design decide which sources are polled");
+            foreach (int design in new[] { 66, 67, 68 })
+                Need(!LiveDesign(design) && NeedsOf(DefaultLayout, design) == LiveNeed.None &&
+                    NeedsOf("wx-wind,mk-1", design) == (LiveNeed.Weather | LiveNeed.Markets),
+                    "a bold layout only polls for the blocks the user added");
 
             using (var editor = new DashboardEditor())
             {
@@ -305,6 +311,14 @@ namespace Visionright
                 Need(editor.LiveValue.Same(live) && changes == 0, "loading live settings applies them without a change event");
                 editor.LoadLayout("wx-now,mk-2,cpu");
                 Need(editor.LayoutValue == "wx-now,mk-2,cpu", "live blocks load into the panel list");
+                foreach (int id in new[] { 65, 66, 67, 68 })
+                {
+                    var savedDesign = new CaptureOptions { DashboardTheme = id, DashboardLayout = editor.LayoutValue };
+                    var restored = SettingsStore.Parse(SettingsStore.Format(savedDesign), new CaptureOptions());
+                    editor.Theme = restored.DashboardTheme;
+                    Need(editor.Theme == id && restored.DashboardLayout == editor.LayoutValue,
+                        "the last live design and each new design reopen in Studio without changing block order");
+                }
             }
 
             // Deck tiles can show a live reading, restored by id like any other statistic.
@@ -357,7 +371,16 @@ namespace Visionright
             }
             Need(LiveMeter(LiveBase, 1, LiveSnapshot.Empty).Detail == "Set a place" && LiveMeter(LiveBase + 6, 1, LiveSnapshot.Empty).Detail == "Add a symbol", "waiting states name the missing setting");
             Meter late = LiveMeter(LiveBase + 10, 1, WithClock(live, LiveFixtures.Now.AddHours(6)));
-            Need(late.Ready && late.Value == "358.54", "stale quotes still show their last price");
+            Need(!quote.Stale && late.Ready && late.Stale && late.Value == "358.54", "stale quotes are flagged but still show their last price");
+            LiveSnapshot sparse = Awkward(live);
+            Need(!LiveMeter(LiveBase + 1, 1, sparse).Ready && !LiveMeter(LiveBase + 2, 1, sparse).Ready &&
+                !LiveMeter(LiveBase + 5, 1, sparse).Ready, "missing rain, forecast and wind data do not light a meter");
+            Meter flat = LiveMeter(LiveBase + 12, 1, sparse);
+            Need(flat.Ready && flat.Value == "0 / 2", "flat quotes are valid, and symbols without a percentage are not counted");
+            sparse.Hourly[3].Pop = 0;
+            Meter dry = LiveMeter(LiveBase + 1, 1, sparse);
+            Need(dry.Ready && dry.Value == "0" && dry.Runs.Count == 1 && dry.Runs[0].Length == 1,
+                "the known zero is kept and absent rain samples leave gaps");
 
             string[] readings, waiting;
             using (var dash = new TelemetryDashboard())
@@ -472,16 +495,17 @@ namespace Visionright
                     Paint(g, size, Parse("mk-board,wx-wind"), frames, skin, last.At, .4f, "TEST-RIG", awkward, false);
                     Paint(g, size, Parse("mk-board,wx-wind"), frames, skin, last.At, .4f, "TEST-RIG", loaded, false);
                     Paint(g, size, Parse("wx-radar"), frames, skin, last.At, .4f, "TEST-RIG", loaded, true);
-                    if (skin.Id < 58) continue;
-                    Paint(g, size, skin.Id >= 63 ? all : Parse(DefaultLayout), frames, skin, last.At, .25f, "TEST-RIG", loaded, true);
+                    if (!LiveDesign(skin.Id)) continue;
+                    int[] layoutBlocks = OwnsLayout(skin.Id) ? Parse(DefaultLayout) : all;
+                    Paint(g, size, layoutBlocks, frames, skin, last.At, .25f, "TEST-RIG", loaded, true);
                     int still = Fingerprint(frame);
-                    Paint(g, size, skin.Id >= 63 ? all : Parse(DefaultLayout), frames, skin, last.At, .25f, "TEST-RIG", loaded, true);
+                    Paint(g, size, layoutBlocks, frames, skin, last.At, .25f, "TEST-RIG", loaded, true);
                     Need(Fingerprint(frame) == still && seen.Add(still * 31 + size.Width), "a live design draws the same frame twice and differs from its neighbours: " + ThemeNames[skin.Id]);
-                    Paint(g, size, skin.Id >= 63 ? all : Parse(DefaultLayout), frames, skin, last.At, .7f, "TEST-RIG", loaded, true);
+                    Paint(g, size, layoutBlocks, frames, skin, last.At, .7f, "TEST-RIG", loaded, true);
                     Need(Fingerprint(frame) != still, "a live design moves: " + ThemeNames[skin.Id]);
-                    Paint(g, size, skin.Id >= 63 ? all : Parse(DefaultLayout), frames, skin, last.At, .25f, "OTHER-RIG", loaded, true);
+                    Paint(g, size, layoutBlocks, frames, skin, last.At, .25f, "OTHER-RIG", loaded, true);
                     Need(Fingerprint(frame) != still, "a live design shows the dashboard title: " + ThemeNames[skin.Id]);
-                    Paint(g, size, skin.Id >= 63 ? all : Parse(DefaultLayout), frames, skin, last.At, .25f, "TEST-RIG", LiveSnapshot.Empty, true);
+                    Paint(g, size, layoutBlocks, frames, skin, last.At, .25f, "TEST-RIG", LiveSnapshot.Empty, true);
                     Need(Fingerprint(frame) != still, "a live design shows the unconfigured state instead of data: " + ThemeNames[skin.Id]);
                     // Twelve blocks and a maximum-length title must still fit.
                     var twelve = new int[MetricIds.Length];
@@ -615,8 +639,8 @@ namespace Visionright
                 Directory.CreateDirectory(folder);
                 foreach (Skin skin in Skins)
                 {
-                    if (skin.Id < 58) continue;
-                    int[] channels = Parse(skin.Id >= 63 ? "wx-now,wx-radar,wx-forecast,mk-1,wx-alerts,mk-board" : DefaultLayout);
+                    if (!LiveDesign(skin.Id)) continue;
+                    int[] channels = Parse(OwnsLayout(skin.Id) ? DefaultLayout : "wx-now,wx-radar,wx-forecast,mk-1,wx-alerts,mk-board");
                     foreach (Size size in new[] { new Size(1280, 480), new Size(480, 1280) })
                     using (var frame = new Bitmap(size.Width, size.Height))
                     using (var g = Graphics.FromImage(frame))
@@ -715,8 +739,8 @@ namespace Visionright
                 board.Save(Path.Combine(folder, "deck.png"), ImageFormat.Png);
             foreach (Skin timed in Skins)
             {
-                if (timed.Id < 58) continue;
-                int[] blocks = Parse(timed.Id >= 63 ? "wx-now,wx-radar,wx-forecast,mk-1,wx-alerts,mk-board" : DefaultLayout);
+                if (!LiveDesign(timed.Id)) continue;
+                int[] blocks = Parse(OwnsLayout(timed.Id) ? DefaultLayout : "wx-now,wx-radar,wx-forecast,mk-1,wx-alerts,mk-board");
                 using (var frame = new Bitmap(1280, 480))
                 using (var g = Graphics.FromImage(frame))
                 {
@@ -728,9 +752,9 @@ namespace Visionright
             }
             foreach (Skin skin in Skins)
             {
-                if (skin.Id < 58 && only == null) continue;
+                if (!LiveDesign(skin.Id) && only == null) continue;
                 if (only != null && only != skin.Id.ToString(CultureInfo.InvariantCulture)) continue;
-                int[] channels = Parse(layout ?? (skin.Id >= 63 ? "wx-now,wx-radar,wx-forecast,mk-1,cpu,mk-board" : DefaultLayout));
+                int[] channels = Parse(layout ?? (LiveDesign(skin.Id) && !OwnsLayout(skin.Id) ? "wx-now,wx-radar,wx-forecast,mk-1,cpu,mk-board" : DefaultLayout));
                 foreach (Size size in new[] { new Size(1280, 480), new Size(480, 1280) })
                 foreach (float phase in new[] { .25f, .7f, .15f })
                 using (var frame = new Bitmap(size.Width, size.Height))

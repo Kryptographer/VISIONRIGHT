@@ -129,7 +129,7 @@ namespace Visionright
             LoomMark(g, s, 23, 18);
             FittedLabel(g, "F I B E R   S I G N A L", new RectangleF(54, 11, w * .66f, 30), 16, s.Ink, "Segoe UI", FontStyle.Bold);
             FittedLabel(g, sc.Title, new RectangleF(19, 38, w - (sc.Tall ? 38 : 300), sc.Tall ? 80 : 66), 59,
-                s.Ink, "Segoe UI Light,Segoe UI", FontStyle.Regular);
+                s.Ink, Semibold, FontStyle.Regular);
             if (!sc.Tall)
                 FittedLabel(g, "OPTICAL SYNTHESIS   /   03", new RectangleF(w - 280, 37, 254, 53), 16,
                     s.Label, "Consolas", FontStyle.Regular, StringAlignment.Far);
@@ -176,9 +176,20 @@ namespace Visionright
                     nameBox = new RectangleF(22, y, field.X - 34, step);
                     valueBox = new RectangleF(field.Right + 14, y, w - field.Right - 35, step);
                 }
-                FittedLabel(g, m.Tag + "  " + m.Short, nameBox, 20, color, "Consolas", FontStyle.Bold);
-                FittedLabel(g, ReadingLabel(m), valueBox, sc.Count > 6 ? 33 : 60, m.Ready ? s.Ink : s.Label,
-                    "Segoe UI Semibold,Segoe UI", FontStyle.Regular, sc.Tall && cols == 1 ? StringAlignment.Far : StringAlignment.Near);
+                if (valueBox.Height > 38)
+                {
+                    float y = valueBox.Bottom - 3, level = valueBox.X + valueBox.Width * m.Level;
+                    Line(g, s.Rule, 2, valueBox.Left, y, valueBox.Right, y);
+                    if (m.Ready)
+                    {
+                        Line(g, color, 3, valueBox.Left, y, level, y);
+                        Dot(g, color, level, y, 4);
+                        Dot(g, s.Ink, level, y, 2);
+                    }
+                    valueBox.Height -= 10;
+                }
+                FittedLabel(g, m.Tag + "  " + m.Short, nameBox, 24, color, "Consolas", FontStyle.Bold);
+                Readout(g, m, valueBox, 58, m.Ready ? s.Ink : s.Label, color, Numeral, StringAlignment.Far);
             }
             Line(g, s.Rule, 1, 23, h - 36, w - 23, h - 36);
             FittedLabel(g, "FILAMENT APERTURE  /  CURRENT LEVEL", new RectangleF(21, h - 34, w - 42, 30), 14,

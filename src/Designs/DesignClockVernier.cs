@@ -54,7 +54,7 @@ namespace Visionright
             Fill(g, r, sc.S.Panel);
             float tagH = r.Height * .31f;
             Center(g, band == 0 ? "HOURS" : band == 1 ? "MIN" : "SEC",
-                new RectangleF(r.X, r.Bottom - tagH - 4, labelW, tagH), 14, sc.S.Background, Condensed, FontStyle.Bold);
+                new RectangleF(r.X, r.Bottom - tagH - 4, labelW, tagH), 18, sc.S.Background, Condensed, FontStyle.Bold);
             GaugeStamp(g, v.ToString("00", Inv), new RectangleF(r.X + 10, r.Y + 7, labelW - 20, r.Height - tagH - 10), Hex(0xFF9A72));
             RectangleF tape = new RectangleF(r.X + labelW, r.Y + 2, r.Width - labelW - 2, r.Height - 4);
             Color paper = Hex(0xFFF9E9), engrave = sc.S.Ink, faded = Hex(0x56625B);
@@ -70,6 +70,7 @@ namespace Visionright
                 for (int j = -radius; j <= radius; j++)
                 {
                     float tick = mid + (v + j - value) * pitch;
+                    if (j == 0) Fill(g, new RectangleF(tick - pitch * .45f, tape.Y, pitch * .9f, baseY - tape.Y), Fade(sc.S.Primary, 36));
                     for (int k = 0; k < 5; k++)
                     {
                         float x = tick + k * pitch / 5;
@@ -77,7 +78,7 @@ namespace Visionright
                     }
                     int numeral = (v + j + n) % n;
                     GaugeStamp(g, numeral.ToString("00", Inv), new RectangleF(tick - pitch * .31f, tape.Y + 6, pitch * .62f, baseY - tape.Y - 25),
-                        j == 0 ? engrave : faded);
+                        j == 0 ? sc.S.Primary : faded);
                 }
                 Color index = sc.S.Primary;
                 Shape(g, index, new PointF(mid, baseY + 1), new PointF(mid + 7, baseY + 12), new PointF(mid - 7, baseY + 12));

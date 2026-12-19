@@ -71,10 +71,11 @@ namespace Visionright
             }
             float railY = low + 10, span = w - left * 2;
             Line(g, s.Rule, 1, left, railY, w - left, railY);
-            for (int i = 0; i <= 30; i++)
+            for (int i = 0; i < 60; i++)
             {
-                float x = left + span * i / 30f;
-                Line(g, s.Rule, 1, x, railY, x, railY + (i % 5 == 0 ? 8 : 4));
+                float x = left + span * i / 59;
+                Color lit = i == sc.Time.Second ? s.Ink : i < sc.Time.Second ? s.Primary : s.Rule;
+                Line(g, lit, 3, x, railY, x, railY + (i % 5 == 0 ? 10 : 6));
             }
             float scan = left + (span - 25) * ClockShuttle(sc.Phase);
             Fill(g, new RectangleF(scan, railY - 2, 25, 4), s.Primary);
@@ -100,7 +101,7 @@ namespace Visionright
             }
             string name = bank == 0 ? "HOUR" : bank == 1 ? "MIN" : "SEC";
             float lip = r.X + 15;
-            Write(g, "0" + (bank + 1).ToString(Inv) + " / " + name, lip + 5, r.Y + 3, 12, s.Label, FieldMono, FontStyle.Bold, StringAlignment.Near);
+            Write(g, "0" + (bank + 1).ToString(Inv) + " / " + name, lip + 5, r.Y + 2, 16, s.Ink, FieldMono, FontStyle.Bold, StringAlignment.Near);
             for (int i = 0; i < 6; i++)
                 Fill(g, new RectangleF(r.Right - 61 + i * 7, r.Y + 5, 3, 9), i == bank ? s.Primary : s.Rule);
             float pitch = Math.Min((r.Width - 44) / 13f, (r.Height - 37) / 7.6f);
@@ -121,7 +122,7 @@ namespace Visionright
                             float cx = xx + (k * 6.6f + col) * pitch;
                             float cy = yy + (row + (col % 2) * .28f) * pitch;
                             bool lit = (RailLamps[digit, row] & (16 >> col)) != 0;
-                            float a = pitch * .421f, b = pitch * .335f;
+                            float a = pitch * .455f, b = pitch * .38f;
                             g.FillEllipse(lit ? ring : socket, cx - a, cy - a, 2 * a, 2 * a);
                             g.FillEllipse(lit ? lens : unlit, cx - b, cy - b, 2 * b, 2 * b);
                             if (lit) g.FillEllipse(glint, cx - b * .54f, cy - b * .65f, b * .82f, b * .49f);

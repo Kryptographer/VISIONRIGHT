@@ -38,7 +38,9 @@ namespace Visionright
                 {
                     int x = i == 0 ? 13 : w - 17, y = 20 + i * 4 + (int)(2 * Pulse(sc.Phase, 1, i * .5f));
                     p.Tile(x, 0, 1, y, Hex(0x463041)); p.Tile(x - 5, y, 11, 2, Hex(0x57363F));
-                    p.Disc(x, y + 9, 7, 8, Hex(0xED765E)); p.Tile(x - 5, y + 4, 11, 1, Hex(0xFAC08B));
+                    Meter channel = sc.M[i % sc.Count];
+                    if (channel.Ready) p.Disc(x, y + 9, 10, 11, Hex(0xFFAB54, 35 + (int)(80 * channel.Level)));
+                    p.Disc(x, y + 9, 7, 8, channel.High ? Hex(0xFFD05F) : Hex(0xED765E)); p.Tile(x - 5, y + 4, 11, 1, Hex(0xFAC08B));
                     p.Tile(x - 6, y + 10, 13, 1, Hex(0xB34D50)); p.Tile(x - 4, y + 17, 9, 2, Hex(0x49303C)); p.Tile(x, y + 19, 1, 4, Hex(0xFFBC7D));
                 }
                 int dish = Math.Min(4, Math.Max(2, (counter - 14) / 20)), bowlX = w / 2 - 8 * dish;
@@ -64,8 +66,8 @@ namespace Visionright
             FittedLabel(g, sc.Title, new RectangleF(12, 38, left - 24, 66), 58, s.Ink, Condensed, FontStyle.Bold, StringAlignment.Center);
             KitchenWindow(sc, RectangleF.FromLTRB(9, 112, left - 9, deck - 57));
             FittedLabel(g, "STEAM   /   " + sc.M[0].Short, new RectangleF(13, deck - 50, left * .52f, 42), 18, s.Secondary, "Consolas", FontStyle.Bold);
-            FittedLabel(g, ReadingLabel(sc.M[0]), new RectangleF(left * .54f, deck - 50, left * .46f - 14, 42),
-                33, s.Ink, Condensed, FontStyle.Bold, StringAlignment.Far);
+            Readout(g, sc.M[0], new RectangleF(left * .54f, deck - 50, left * .46f - 14, 42),
+                42, s.Ink, s.Secondary, Numeral, StringAlignment.Far);
             float x = sc.Tall ? 14 : left + 17, y = sc.Tall ? deck + 12 : 12;
             FittedLabel(g, "ORDER RAIL", new RectangleF(x, y, w - x - 18, 38), 30, s.Ink, Condensed, FontStyle.Bold);
             Line(g, s.Secondary, 3, x, y + 45, w - 13, y + 45);
@@ -80,12 +82,17 @@ namespace Visionright
                 var dish = new RectangleF(r.X + pad, r.Y + 8, icon, icon);
                 int scale = Math.Max(1, (int)(icon / 16));
                 using (var p = new PixelStage(g, dish, 1)) p.Stamp(SupperMenu[(int)m.C % SupperMenu.Length], 0, 0, scale);
-                FittedLabel(g, "#" + m.Tag, RectangleF.FromLTRB(dish.Right + 3, r.Y + 5, r.Right - pad, dish.Bottom),
-                    30, Hex(0x964C4B), "Consolas", FontStyle.Bold, StringAlignment.Far);
+                Color stamp = Hex(0x943C35);
+                var ticket = RectangleF.FromLTRB(dish.Right + 8, r.Y + 11, r.Right - pad, dish.Bottom - 5);
+                if (ticket.Height > 12)
+                {
+                    StrokeRound(g, ticket, 3, stamp, 2);
+                    FittedLabel(g, m.High ? "HOT" : "#" + m.Tag, ticket, 26, stamp, "Consolas", FontStyle.Bold, StringAlignment.Center);
+                }
                 float yy = dish.Bottom + 3, available = r.Bottom - yy - 5;
-                FittedLabel(g, m.Short, new RectangleF(r.X + pad, yy, r.Width - pad * 2, available * .37f), 17, ink, "Consolas", FontStyle.Bold);
-                FittedLabel(g, ReadingLabel(m), new RectangleF(r.X + pad - 2, yy + available * .34f, r.Width - pad * 2, available * .46f),
-                    38, ink, Condensed, FontStyle.Bold);
+                FittedLabel(g, m.Short, new RectangleF(r.X + pad, yy, r.Width - pad * 2, available * .27f), 22, ink, "Consolas", FontStyle.Bold);
+                Readout(g, m, new RectangleF(r.X + pad, yy + available * .27f, r.Width - pad * 2, available * .52f),
+                    67, ink, stamp, Numeral);
                 if (available >= 46)
                 {
                     var bars = Buckets(m, 28);

@@ -46,8 +46,8 @@ namespace Visionright
                 }
                 FillRound(g, ticker, 17, s.Background);
                 string text = sc.Title.ToUpperInvariant() + "   \u2022   ";
-                foreach (Meter m in sc.M) text += m.Short + "  " + m.Full + "   \u2022   ";
-                Marquee(g, RectangleF.Inflate(ticker, -18, 0), text, 16, s.Primary, Condensed, FontStyle.Regular, sc.Phase, 1);
+                foreach (Meter m in sc.M) text += m.Short + "  " + ReadingLabel(m) + "   \u2022   ";
+                Marquee(g, RectangleF.Inflate(ticker, -18, 0), text, 19, s.Primary, Condensed, FontStyle.Bold, sc.Phase, 1);
             }
             finally { g.Restore(state); }
         }
@@ -114,38 +114,28 @@ namespace Visionright
             Graphics g = sc.G;
             Skin s = sc.S;
             if (r.Width < 60 || r.Height < 60) return;
-            float tabH = hero ? 34 : 28, tabW = Math.Min(r.Width * .58f, hero ? 250 : 200);
+            float tabH = hero ? 40 : 29, tabW = Math.Min(r.Width * .69f, hero ? 308 : 236);
             using (var path = Folder(r, tabW, tabH, hero ? 26 : 20))
             {
                 using (var brush = new SolidBrush(hero ? s.Primary : Color.White)) g.FillPath(brush, path);
                 if (!hero) using (var pen = new Pen(s.Rule, 1.5f)) g.DrawPath(pen, path);
             }
-            string name = m.Name.ToUpperInvariant();
-            float nameSize = Fit(g, ref name, Semibold, FontStyle.Regular, hero ? 14 : 12, 9, tabW - 26);
-            Write(g, name, r.X + 18, r.Y + (tabH - nameSize * 1.35f) / 2 + 1, nameSize, s.Ink, Semibold, FontStyle.Regular,
-                StringAlignment.Near);
-            Write(g, m.Tag, r.Right - 16, r.Y + tabH + 8, 14, hero ? s.Ink : s.Label, Condensed, FontStyle.Regular, StringAlignment.Far);
-            var inner = RectangleF.FromLTRB(r.X + 18, r.Y + tabH + 6, r.Right - 18, r.Bottom - 16);
-            float size = hero ? Math.Min(150, Math.Min(inner.Height * .42f, inner.Width / 3.2f))
-                : Math.Min(64, Math.Min(inner.Height * .36f, inner.Width / 4.2f));
-            Color valueInk = m.High ? s.Secondary : m.Ready ? s.Ink : s.Label;
-            float used = Write(g, m.Value, inner.X - size * .04f, inner.Y, size, valueInk, Condensed, FontStyle.Bold, StringAlignment.Near);
-            string chip = m.Ready ? m.Unit : m.Detail.ToUpperInvariant();
-            if (chip.Length > 0)
-            {
-                float chipSize = Math.Max(11, Math.Min(22, size * .2f)), chipH = chipSize * 1.75f;
-                float chipW = Measure(g, chip, Condensed, FontStyle.Regular, chipSize) + chipH * .9f;
-                var pill = new RectangleF(inner.X + used + 6, inner.Y + size * 1.08f - chipH, chipW, chipH);
-                if (pill.Right > inner.Right) pill.X = inner.X;
-                FillRound(g, pill, chipH / 2, s.Background);
-                Center(g, chip, pill, chipSize, s.Primary, Condensed, FontStyle.Regular);
-            }
-            float y = inner.Y + size * 1.22f;
+            string name = r.Width < 275 ? m.Short : m.Name.ToUpperInvariant();
+            FittedLabel(g, name, new RectangleF(r.X + 13, r.Y + 2, tabW - 17, tabH), hero ? 24 : 18, s.Ink, Semibold, FontStyle.Bold);
+            var inner = RectangleF.FromLTRB(r.X + 16, r.Y + tabH + 3, r.Right - 16, r.Bottom - 13);
+            float numberH = Math.Min(hero ? 147 : 86, inner.Height * (hero ? .48f : .46f));
+            string mark = m.High || m.Stale ? m.State : m.Tag;
+            float chipW = mark.Length * 9 + 14;
+            var pill = new RectangleF(inner.Right - chipW, inner.Y + 2, chipW, 23);
+            FillRound(g, pill, 12, s.Background);
+            Center(g, mark, pill, 15, m.High || m.Stale ? Hex(0xFFB583) : s.Primary, "Consolas", FontStyle.Bold);
+            Readout(g, m, new RectangleF(inner.X, inner.Y, inner.Width - chipW - 6, numberH), 155,
+                m.High ? Hex(0xAC3600) : m.Ready ? s.Ink : s.Label, s.Background, Condensed);
+            float y = inner.Y + numberH;
             if (hero && m.Ready && m.Detail.Length > 0 && inner.Bottom - y > 60)
             {
                 string detail = m.Detail;
-                float detailSize = Fit(g, ref detail, "Segoe UI", FontStyle.Regular, 15, 11, inner.Width);
-                Write(g, detail, inner.X, y, detailSize, s.Label, "Segoe UI", FontStyle.Regular, StringAlignment.Near);
+                FittedLabel(g, detail, new RectangleF(inner.X, y, inner.Width, 27), 19, s.Background, Semibold, FontStyle.Bold);
                 y += 28;
             }
             float bottom = hero ? inner.Bottom : inner.Bottom - 16;
@@ -165,9 +155,9 @@ namespace Visionright
                 FillRound(g, track, 4, s.Rule);
                 if (m.Ready)
                 {
-                    float filled = Math.Max(8, track.Width * m.Level);
+                    float filled = track.Width * m.Level;
                     FillRound(g, new RectangleF(track.X, track.Y, filled, 8), 4, s.Background);
-                    Dot(g, s.Secondary, track.X + filled - 4, track.Y + 4, 5);
+                    Dot(g, s.Secondary, track.X + filled, track.Y + 4, 5);
                 }
             }
         }

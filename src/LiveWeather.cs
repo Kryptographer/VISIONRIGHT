@@ -271,16 +271,15 @@ namespace Visionright
                     day = new WxDay { Date = date, Label = days.Count == 0 ? "TODAY" : date.ToString("ddd", Inv).ToUpperInvariant() };
                     days.Add(day);
                 }
+                if (!Double.IsNaN(p.Pop) && (Double.IsNaN(day.Pop) || p.Pop > day.Pop)) day.Pop = p.Pop;
                 if (p.Day)
                 {
                     day.HighF = p.TempF; day.Short = p.Short;
-                    day.Pop = Double.IsNaN(day.Pop) ? p.Pop : Math.Max(day.Pop, p.Pop);
                 }
                 else
                 {
                     day.LowF = p.TempF;
                     if (day.Short.Length == 0) day.Short = p.Short;
-                    day.Pop = Double.IsNaN(day.Pop) ? p.Pop : Math.Max(day.Pop, p.Pop);
                 }
             }
             return days.ToArray();

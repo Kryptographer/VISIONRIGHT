@@ -27,7 +27,7 @@ namespace Visionright
                     }
                 p.Tile(0, shore, w, h - shore, Hex(0xACD077));
                 p.Tile(0, shore + 2, w, 2, Hex(0xE7E5A1));
-                int ry = Math.Max(8, (h - shore) * 34 / 100), rx = w * 36 / 100, cx = w * 54 / 100, cy = shore + ry + 7;
+                int ry = Math.Max(8, (h - shore) * 34 / 100), rx = w * 36 / 100, cx = w * 54 / 100, cy = shore + ry + 4;
                 p.Disc(cx, cy, rx + 3, ry + 3, Hex(0x73975E)); p.Disc(cx, cy, rx, ry, Hex(0x6DC3B2));
                 p.Disc(cx + 1, cy + 1, rx * 84 / 100, Math.Max(2, ry - 3), Hex(0x4EAEAA));
                 for (int j = 0; j < 18; j++)
@@ -42,11 +42,14 @@ namespace Visionright
                 float flight = Math.Min(1, hop * 1.6f);
                 float side = Loop(sc.Phase, 1, 0) < .5f ? flight : 1 - flight;
                 int frogX = cx - rx / 2 - 8 + (int)(side * rx);
-                p.Stamp(Sprite.Frog, frogX, cy - 18 - (int)(Math.Sin(flight * Math.PI) * 13), 1);
+                int jump = sc.M[0].Ready ? PixelLerp(6, 24, sc.M[0].Level) : 6;
+                p.Stamp(Sprite.Frog, frogX, cy - 18 - (int)(Math.Sin(flight * Math.PI) * jump), 1);
                 p.Stamp(Sprite.Oak, -6, shore - 41, 3); p.Stamp(Sprite.Juniper, w - 30, shore - 26, 2);
                 p.Stamp(Sprite.Bluebird, 21, shore - 32 - (int)(2 * Pulse(sc.Phase, 2, 0)), 1);
                 p.Stamp(Sprite.Bee, (int)(w * .19f) + (int)(8 * Pulse(sc.Phase, 2, 0)), shore + (int)(3 * Pulse(sc.Phase, 3, .2f)), 1);
-                for (int j = 0; j < w / 18; j++) p.Stamp(Sprite.Grass, 19 * j + (int)(4 * Hash(j, 0, 11)), h - 13 + j % 3, 1);
+                for (int j = 0; j < w / 18; j++)
+                    if (Math.Abs(19 * j - cx) > rx * .68f)
+                        p.Stamp(Sprite.Grass, 19 * j + (int)(4 * Hash(j, 0, 11)), h - 13 + j % 3, 1);
             }
         }
         private static void FrogwaterFarm(Scene sc)
@@ -63,10 +66,12 @@ namespace Visionright
             {
                 RectangleF r = beds[i]; Meter m = sc.M[i];
                 Fill(g, r, s.Panel);
-                FittedLabel(g, m.Tag + "  " + m.Short, new RectangleF(r.X + 7, r.Y + 1, r.Width - 14, r.Height * .21f), 17, s.Secondary, "Consolas", FontStyle.Bold);
-                FittedLabel(g, ReadingLabel(m), new RectangleF(r.X + 4, r.Y + r.Height * .21f, r.Width - 8, r.Height * .31f),
-                    39, s.Ink, "Georgia", FontStyle.Bold);
-                var bed = RectangleF.FromLTRB(r.X + 4, r.Y + r.Height * .54f, r.Right - 4, r.Bottom - 3);
+                var sign = new RectangleF(r.X, r.Y, r.Width, Math.Min(42, r.Height * .22f));
+                Fill(g, sign, m.High ? Hex(0x963E23) : s.Ink);
+                FittedLabel(g, m.Tag + "  " + m.Short, RectangleF.Inflate(sign, -7, 0), 22, s.Panel, "Consolas", FontStyle.Bold);
+                var bed = RectangleF.FromLTRB(r.X + 4, r.Y + r.Height * .65f, r.Right - 4, r.Bottom - 3);
+                Readout(g, m, RectangleF.FromLTRB(r.X + 8, sign.Bottom + 3, r.Right - 8, bed.Top - 4),
+                    72, s.Ink, s.Secondary, "Georgia", StringAlignment.Center);
                 int pitch = bed.Height >= 37 ? 2 : 1;
                 using (var p = new PixelStage(g, bed, pitch))
                 {

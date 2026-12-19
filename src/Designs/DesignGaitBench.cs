@@ -71,7 +71,10 @@ namespace Visionright
                 if(sc.M[0].Ready)
                 {
                     float mark=lo-(lo-hi)*sc.M[0].Level;
-                    Shape(g,s.Primary,new PointF(x-13,mark),new PointF(x-22,mark-5),new PointF(x-22,mark+5));
+                    Line(g,s.Primary,4,x,mark,x,lo);
+                    Shape(g,s.Primary,new PointF(x-13,mark),new PointF(x-26,mark-7),new PointF(x-26,mark+7));
+                    float peak = lo-(lo-hi)*sc.M[0].Peak;
+                    Line(g,s.Ink,3,x-8,peak,x+7,peak);
                 }
             }
             finally { g.Restore(state); }
@@ -85,7 +88,7 @@ namespace Visionright
             GaitModel(sc,RectangleF.FromLTRB(8,99,left-9,deck-65));
             Fill(g,new RectangleF(9,deck-56,left-18,42),s.Primary);
             FittedLabel(g,"DECK STROKE  /  "+sc.M[0].Short,new RectangleF(18,deck-56,left*.61f,42),20,s.Background,Condensed,FontStyle.Bold);
-            FittedLabel(g,ReadingLabel(sc.M[0]),new RectangleF(left*.63f,deck-56,left*.37f-21,42),29,s.Background,Numeral,FontStyle.Bold,StringAlignment.Far);
+            Readout(g,sc.M[0],new RectangleF(left*.63f,deck-53,left*.37f-21,36),39,s.Background,s.Background,Numeral,StringAlignment.Far);
             float x=sc.Tall?16:left+13,y=sc.Tall?deck+12:12,width=w-x-16;
             FittedLabel(g,"CHANNEL MANIFEST",new RectangleF(x,y,width*.67f,33),22,s.Ink,Condensed,FontStyle.Bold);
             FittedLabel(g,sc.Clock,new RectangleF(x+width*.67f,y,width*.33f,33),16,s.Label,"Consolas",FontStyle.Bold,StringAlignment.Far);
@@ -93,11 +96,14 @@ namespace Visionright
             for(int i=0;i<rows.Length;i++)
             {
                 Meter m=sc.M[i]; RectangleF b=rows[i]; Fill(g,b,s.Panel);
-                FittedLabel(g,m.Tag,new RectangleF(x+5,b.Y,width*.08f,b.Height),15,s.Primary,"Consolas",FontStyle.Bold);
-                FittedLabel(g,m.Short,new RectangleF(x+width*.11f,b.Y,width*.29f,b.Height),21,s.Ink,Condensed,FontStyle.Bold);
-                var trace=new RectangleF(x+width*.42f,b.Y+b.Height*.2f,width*.23f,b.Height*.59f); PointF tip;
-                Spark(g,m,trace,m.Ready?s.Secondary:s.Rule,2,Color.Transparent,out tip);
-                FittedLabel(g,ReadingLabel(m),new RectangleF(x+width*.66f,b.Y,width*.34f-7,b.Height),25,s.Ink,Numeral,FontStyle.Regular,StringAlignment.Far);
+                Color tone=m.High?s.Primary:s.Secondary;
+                var tag=new RectangleF(x+5,b.Y+6,width*.08f,b.Height-12);
+                Fill(g,tag,m.Ready?tone:s.Rule);
+                FittedLabel(g,m.Tag,tag,19,m.Ready?s.Background:s.Ink,"Consolas",FontStyle.Bold,StringAlignment.Center);
+                FittedLabel(g,m.Short,new RectangleF(x+width*.11f,b.Y,width*.22f,b.Height),25,s.Ink,Condensed,FontStyle.Bold);
+                var trace=new RectangleF(x+width*.34f,b.Y+b.Height*.2f,width*.22f,b.Height*.59f); PointF tip;
+                if(Spark(g,m,trace,m.Ready?tone:s.Rule,2.6f,Fade(tone,35),out tip) && m.Ready) Dot(g,tone,tip.X,tip.Y,4);
+                Readout(g,m,new RectangleF(x+width*.58f,b.Y+5,width*.42f-9,b.Height-10),46,s.Ink,tone,Numeral,StringAlignment.Far);
             }
         }
     }

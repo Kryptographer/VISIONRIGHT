@@ -121,7 +121,7 @@ namespace Visionright
             if (r.Width < 80 || r.Height < 120) return;
             CamoPlate(g, r, s, 16);
             string name = m.Short;
-            float tagSize = Fit(g, ref name, "Consolas", FontStyle.Bold, 12, 9, r.Width - 70);
+            float tagSize = Fit(g, ref name, "Consolas", FontStyle.Bold, 16, 9, r.Width - 72);
             float tagW = Measure(g, name, "Consolas", FontStyle.Bold, tagSize) + 18;
             using (var path = Chamfer(new RectangleF(r.X + 10, r.Y + 10, tagW, 22), 6))
             using (var brush = new SolidBrush(s.Ink)) g.FillPath(brush, path);
@@ -143,9 +143,9 @@ namespace Visionright
                 trace = RectangleF.FromLTRB(r.X + 14, cy + d / 2 + 34, r.Right - 14, r.Bottom - 26);
             }
             if (d > 40) CamoDial(sc, m, cx, cy, d / 2);
-            string detail = m.Ready ? "MAX " + m.Scale : m.Detail.ToUpperInvariant();
-            Write(g, detail, trace.X, trace.Y - 20, 11, s.Label, "Consolas", FontStyle.Bold, StringAlignment.Near);
-            Write(g, "60 S", trace.Right, trace.Y - 20, 11, s.Label, "Consolas", FontStyle.Bold, StringAlignment.Far);
+            FittedLabel(g, MeterNote(sc, m.Ordinal - 1), new RectangleF(trace.X, trace.Y - 24, trace.Width - 44, 23),
+                15, s.Ink, "Consolas", FontStyle.Bold);
+            Write(g, IsLive(sc.Codes[m.Ordinal - 1]) ? "FEED" : "60 S", trace.Right, trace.Y - 20, 13, s.Label, "Consolas", FontStyle.Bold, StringAlignment.Far);
             if (trace.Height < 14 || trace.Width < 30) return;
             using (var pen = new Pen(s.Rule) { DashStyle = DashStyle.Dot })
             {
@@ -170,7 +170,7 @@ namespace Visionright
                     g.FillPolygon(hatch, steps.ToArray());
                     g.DrawLines(pen, line);
                 }
-            Write(g, m.Name, trace.X, trace.Bottom + 4, 11, s.Ink, Semibold, FontStyle.Regular, StringAlignment.Near);
+            FittedLabel(g, m.Name, new RectangleF(trace.X, trace.Bottom + 1, trace.Width, 22), 15, s.Ink, Semibold, FontStyle.Bold);
         }
 
         private static void CamoDial(Scene sc, Meter m, float cx, float cy, float radius)
@@ -199,17 +199,21 @@ namespace Visionright
                     float a = -spin * 2 + i * 90;
                     g.DrawLine(pen, Polar(cx, cy, ring * .78f, a), Polar(cx, cy, ring * .94f, a));
                 }
-            float angle = 135 + 270 * (m.Ready ? m.Level : 0);
-            using (var pen = new Pen(s.Ink, 2.6f) { EndCap = LineCap.Triangle })
-                g.DrawLine(pen, Polar(cx, cy, radius * .1f, angle + 180), Polar(cx, cy, radius * .66f, angle));
+            if (m.Ready)
+            {
+                float angle = 135 + 270 * m.Level;
+                using (var pen = new Pen(s.Ink, 3.5f) { EndCap = LineCap.Triangle })
+                    g.DrawLine(pen, Polar(cx, cy, radius * .1f, angle + 180), Polar(cx, cy, radius * .66f, angle));
+                PointF peak = Polar(cx, cy, radius * .94f, 135 + 270 * m.Peak);
+                Dot(g, s.Secondary, peak.X, peak.Y, 4);
+            }
             Dot(g, s.Ink, cx, cy, 5);
             Dot(g, s.Primary, cx, cy, 2);
-            float size = Math.Min(46, radius * .4f);
-            Center(g, m.Value, new RectangleF(cx - radius, cy + radius * .16f, radius * 2, size * 1.3f), size,
-                m.High ? s.Primary : m.Ready ? s.Ink : s.Label, Stencil, FontStyle.Bold);
-            if (m.Unit.Length > 0)
-                Center(g, m.Unit, new RectangleF(cx - radius, cy + radius * .16f + size * 1.15f, radius * 2, 18), Math.Min(14, size * .45f),
-                    s.Label, "Consolas", FontStyle.Bold);
+            var lcd = new RectangleF(cx - radius * .79f, cy + radius * .41f, radius * 1.58f, radius * .61f);
+            using (var path = Chamfer(lcd, 6))
+            using (var brush = new SolidBrush(s.Ink)) g.FillPath(brush, path);
+            Readout(g, m, RectangleF.Inflate(lcd, -6, -4), radius * .54f, m.High ? Hex(0xFF9150) : Color.White,
+                Hex(0xBEDBFF), Condensed, StringAlignment.Center);
         }
     }
 }
