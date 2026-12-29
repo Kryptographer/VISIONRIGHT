@@ -55,7 +55,7 @@ Live weather, radar and market blocks and designs are described below.
 Choosing a Telemetry design
 ---------------------------
 In Telemetry, use the section picker under "Dashboard design", then
-choose a design. The arrows step through all 77 designs. Existing saved
+choose a design. The arrows step through all 80 designs. Existing saved
 selections keep their names and block order. For large type, choose
 "Bold and clear":
 
@@ -74,6 +74,11 @@ Under "Paper and ink", Current bends a tessellated field and Stairloop
 moves a bead around impossible stairs. "Paper" uses black on white and
 "Ink" reverses it. Turn off Animate dashboard for still artwork and
 live readings. Both orientations and both USB panels are supported.
+
+Under "Mission intelligence", Orbital Relay gives each reading a ring,
+Black Archive renders a debrief sheet of readings and history, and
+Deep Signal sends readings down a perspective signal array. All work
+in landscape or portrait, with or without decorative animation.
 
 Use "Panel blocks" to choose one to six readings. Select a block and
 press Earlier or Later to reorder it. The first is the large reading

@@ -134,6 +134,9 @@ namespace Visionright
                 case 74: MonochromePrint(scene, false); break;
                 case 75:
                 case 76: MonochromePrint(scene, true); break;
+                case 77: OrbitalRelay(scene); break;
+                case 78: BlackArchive(scene); break;
+                case 79: DeepSignal(scene); break;
                 default: throw new ArgumentOutOfRangeException("skin");
             }
         }

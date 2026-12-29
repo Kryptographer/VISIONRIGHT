@@ -1,5 +1,7 @@
 # About these previews
 
+The rc.15 [Mission intelligence sheet](mission-intelligence.png) shows the three dashboards using the same offline sensor fixtures. Orbits and waveforms are drawn by Visionright and represent example readings, not real mission data.
+
 The rc.14 [Paper and ink sheet](paper-and-ink.png) shows one frame of each animated design at half scale. The artwork is drawn procedurally and the readings are offline fixture data.
 
 The rc.13 [Editorial instruments sheet](editorial-instruments.png) and [portrait sheet](editorial-instruments-portrait.png) are half-scale captures of the four new dashboards in picker order. Both use the same six offline sensor fixtures, including one unavailable GPU and a warming VRAM counter.
