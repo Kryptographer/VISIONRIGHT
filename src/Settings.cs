@@ -15,6 +15,7 @@ namespace Visionright
         internal static readonly string Folder = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Visionright");
         internal static readonly string FilePath = Path.Combine(Folder, "settings.ini");
+        private static readonly string PrimaryPanelPath = Path.Combine(Folder, "primary-panel.txt");
         private static readonly string LegacyPath = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ThermalrightDesktop", "settings.ini");
 
@@ -36,10 +37,31 @@ namespace Visionright
             return options;
         }
 
-        internal static CaptureOptions Load()
+        internal static string PanelFolder(PanelDevice panel)
+        {
+            return panel == null ? Folder : Path.Combine(Folder, "Panels", panel.Id);
+        }
+
+        internal static string LoadPrimaryPanel()
+        {
+            if (!File.Exists(PrimaryPanelPath)) return null;
+            string id = File.ReadAllText(PrimaryPanelPath).Trim();
+            if (id.Length != 64 || !Array.TrueForAll(id.ToCharArray(), c => c >= 'a' && c <= 'f' || c >= '0' && c <= '9'))
+                throw new IOException("The saved primary panel identity is invalid.");
+            return id;
+        }
+
+        internal static void SavePrimaryPanel(PanelDevice panel)
+        {
+            Write(PrimaryPanelPath, new[] { panel.Id });
+        }
+
+        internal static CaptureOptions Load(PanelDevice panel = null)
         {
             CaptureOptions defaults = Defaults();
-            string path = File.Exists(FilePath) ? FilePath : LegacyPath;
+            if (panel != null) defaults.Mode = CaptureMode.Telemetry;
+            string local = Path.Combine(PanelFolder(panel), "settings.ini");
+            string path = panel == null && !File.Exists(local) ? LegacyPath : local;
             if (!File.Exists(path)) return defaults;
             using (var input = File.OpenRead(path))
             {
@@ -49,15 +71,21 @@ namespace Visionright
             }
         }
 
-        internal static void Save(CaptureOptions options)
+        internal static void Save(CaptureOptions options, PanelDevice panel = null)
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(FilePath));
-            string temp = Path.Combine(Folder, "settings." + Guid.NewGuid().ToString("N") + ".tmp");
+            Write(Path.Combine(PanelFolder(panel), "settings.ini"), Format(options));
+        }
+
+        private static void Write(string path, string[] lines)
+        {
+            string folder = Path.GetDirectoryName(path);
+            Directory.CreateDirectory(folder);
+            string temp = Path.Combine(folder, Guid.NewGuid().ToString("N") + ".tmp");
             try
             {
-                File.WriteAllLines(temp, Format(options));
-                if (File.Exists(FilePath)) File.Replace(temp, FilePath, null);
-                else File.Move(temp, FilePath);
+                File.WriteAllLines(temp, lines);
+                if (File.Exists(path)) File.Replace(temp, path, null);
+                else File.Move(temp, path);
             }
             finally { if (File.Exists(temp)) File.Delete(temp); }
         }

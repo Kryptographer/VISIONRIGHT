@@ -14,8 +14,9 @@ namespace Visionright
     {
         internal const string Display = "Bahnschrift SemiBold", Light = "Bahnschrift Light", Condensed = "Bahnschrift SemiBold Condensed",
             Body = "Segoe UI Variable Text", Mono = "Cascadia Mono";
-        internal static float Scale = 1f;
-        private static readonly Dictionary<string, Font> fonts = new Dictionary<string, Font>();
+        [ThreadStatic] private static float scale;
+        internal static float Scale { get { return scale == 0 ? 1f : scale; } set { scale = value; } }
+        [ThreadStatic] private static Dictionary<string, Font> fonts;
         [ThreadStatic] private static StringFormat typographic;
 
         internal static bool HighContrast { get { return SystemInformation.HighContrast; } }
@@ -37,11 +38,12 @@ namespace Visionright
 
         internal static int Px(float value) { return (int)Math.Round(value * Scale); }
 
-        // UI fonts (UI thread only) are DPI-scaled and cached per pixel size.
+        // Each studio caches fonts for its own UI thread.
         internal static Font Font(string family, float pixels)
         {
             float size = (float)Math.Round(Math.Max(6, pixels * Scale), 1);
             string key = family + "|" + size.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            if (fonts == null) fonts = new Dictionary<string, Font>();
             Font font;
             if (fonts.TryGetValue(key, out font)) return font;
             font = Create(family, size);

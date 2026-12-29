@@ -46,7 +46,8 @@ namespace Visionright
 
         private static readonly CaptureMode[] Modes = { CaptureMode.Zone, CaptureMode.FollowPointer, CaptureMode.Fill, CaptureMode.Fit,
             CaptureMode.Standalone, CaptureMode.Telemetry, CaptureMode.Video, CaptureMode.Deck };
-        private readonly ModeNav nav = new ModeNav("Panel area", "Follow", "Fill", "Fit", "Standalone", "Telemetry", "Video", "Deck");
+        private readonly ModeNav nav;
+        private readonly CaptureMode[] availableModes;
         private readonly DeckEditor deckEditor = new DeckEditor();
         private LinkDeck shownDeck;
         private readonly ActionButton deckMonitorButton = new ActionButton("Open deck monitor", ActionKind.Secondary);
@@ -54,7 +55,7 @@ namespace Visionright
         private bool deckMonitorRequested, deckMonitorAttempted;
         private string deckDirections;
         private readonly VideoEditor videoEditor = new VideoEditor();
-        private readonly VideoPlayer video = new VideoPlayer();
+        private readonly VideoPlayer video;
         private VideoSource savedVideo, playingVideo;
         private int videoFps;
         private VideoFraming picture = VideoFraming.Default;
@@ -123,6 +124,11 @@ namespace Visionright
         private readonly object frameLock = new object();
         private readonly Stopwatch rateClock = new Stopwatch();
         private readonly bool autoStart, smoke;
+        private readonly PanelDevice secondaryPanel;
+        private readonly string statusPath;
+        private string primaryPanelId;
+        private PanelDevice openPanel;
+        private MainForm secondStudio;
         private readonly Icon brandIcon;
         private readonly IntPtr brandHandle;
 
@@ -149,12 +155,21 @@ namespace Visionright
 
         internal MainForm(bool autoStart, bool smoke) : this(autoStart, smoke, false) { }
 
-        internal MainForm(bool autoStart, bool smoke, bool openTelemetry)
+        internal MainForm(bool autoStart, bool smoke, bool openTelemetry, PanelDevice panel = null)
         {
             this.autoStart = autoStart;
             this.smoke = smoke;
+            secondaryPanel = panel;
+            deckMonitorAttempted = panel != null;
+            if (!smoke && panel == null) primaryPanelId = SettingsStore.LoadPrimaryPanel();
+            CaptureOptions options = smoke ? SettingsStore.Defaults() : SettingsStore.Load(panel);
+            statusPath = panel == null ? StatusPath : Path.Combine(SettingsStore.PanelFolder(panel), "status.txt");
+            video = new VideoPlayer(SettingsStore.PanelFolder(panel), SettingsStore.Folder);
+            availableModes = panel == null ? Modes : Array.FindAll(Modes, mode => mode != CaptureMode.Standalone);
+            nav = panel == null ? new ModeNav("Panel area", "Follow", "Fill", "Fit", "Standalone", "Telemetry", "Video", "Deck") :
+                new ModeNav("Panel area", "Follow", "Fill", "Fit", "Telemetry", "Video", "Deck");
             using (Graphics screen = Graphics.FromHwnd(IntPtr.Zero)) ConsoleStyle.Scale = screen.DpiX / 96f;
-            Text = "Visionright";
+            Text = PanelTitle();
             AutoScaleMode = AutoScaleMode.None;
             BackColor = ConsoleStyle.Shell;
             ForeColor = ConsoleStyle.Text;
@@ -264,19 +279,27 @@ namespace Visionright
             trayStart = (ToolStripMenuItem)trayMenu.Items.Add("Start streaming", null, delegate { StartStreaming(); });
             trayStop = (ToolStripMenuItem)trayMenu.Items.Add("Stop", null, delegate { StopClicked(); });
             trayMenu.Items.Add(new ToolStripSeparator());
-            var startup = new ToolStripMenuItem("Start at Windows sign-in");
-            trayMenu.Items.Add(startup);
-            trayMenu.Opening += delegate { RefreshStartup(startup, false); };
-            startup.Click += delegate { RefreshStartup(startup, true); };
-            trayMenu.Items.Add("Exit Visionright", null, delegate { closing = true; resumeOnUnlock = restartPending = startWhenReady = false; Close(); });
+            trayMenu.Items.Add("Open studio", null, delegate { ShowStudio(); });
+            if (panel == null && !smoke)
+            {
+                var panels = new ToolStripMenuItem("USB panels");
+                trayMenu.Items.Add(panels);
+                panels.DropDownOpening += delegate { ListPanels(panels); };
+                // Seed the submenu so Windows shows its arrow before the first refresh.
+                panels.DropDownItems.Add("Find connected panels");
+                var startup = new ToolStripMenuItem("Start at Windows sign-in");
+                trayMenu.Items.Add(startup);
+                trayMenu.Opening += delegate { RefreshStartup(startup, false); };
+                startup.Click += delegate { RefreshStartup(startup, true); };
+            }
+            trayMenu.Items.Add(panel == null ? "Exit Visionright" : "Close second panel", null, delegate { RequestClose(); });
             tray.Icon = brandIcon;
-            tray.Text = "Visionright";
+            tray.Text = Text;
             tray.ContextMenuStrip = trayMenu;
             tray.MouseDoubleClick += delegate(object sender, MouseEventArgs e) { if (e.Button == MouseButtons.Left) ShowStudio(); };
-            tray.Visible = true;
+            tray.Visible = !smoke;
 
             stage.Image = ConsoleStyle.IdleFrame();
-            CaptureOptions options = smoke ? SettingsStore.Defaults() : SettingsStore.Load();
             if (openTelemetry) options.Mode = CaptureMode.Telemetry;
             ready = true;
             ApplyToControls(options);
@@ -286,7 +309,7 @@ namespace Visionright
 
         private static int Px(float value) { return ConsoleStyle.Px(value); }
 
-        private CaptureMode CurrentMode { get { return Modes[Math.Max(0, nav.SelectedIndex)]; } }
+        private CaptureMode CurrentMode { get { return availableModes[Math.Max(0, nav.SelectedIndex)]; } }
         private double AreaScale { get { return area.SelectedIndex < 0 ? customScale : SettingsStore.Scales[area.SelectedIndex]; } }
         private bool PictureForYouTube { get { return playingVideo == null ? videoEditor.IsYouTube : playingVideo.IsYouTube; } }
 
@@ -298,7 +321,7 @@ namespace Visionright
                 baseline = options.Clone();
                 standaloneKey = options.StandaloneKey ?? "";
                 LoadMonitors(options.Monitor, options.MonitorKey, true);
-                nav.SelectedIndex = Math.Max(0, Array.IndexOf(Modes, options.Mode));
+                nav.SelectedIndex = Math.Max(0, Array.IndexOf(availableModes, options.Mode));
                 deckEditor.SetDeck(options.Deck);
                 savedVideo = options.Video;
                 videoEditor.Restore(savedVideo);
@@ -400,7 +423,7 @@ namespace Visionright
                 if (scale > 0 && Math.Abs(scale - ConsoleStyle.Scale) > 0.01f) Rescale(scale, Rectangle.Empty);
             }
             catch (EntryPointNotFoundException) { }
-            hotkeyRegistered = RegisterHotKey(Handle, HotkeyId, 0x1 | 0x2 | 0x4000, (uint)Keys.P);
+            hotkeyRegistered = secondaryPanel == null && RegisterHotKey(Handle, HotkeyId, 0x1 | 0x2 | 0x4000, (uint)Keys.P);
             UpdateHint();
         }
 
@@ -451,7 +474,8 @@ namespace Visionright
         {
             hint.Text = "Drag inside to move. Drag an edge or corner to resize. " + (hotkeyRegistered
                 ? "Ctrl+Alt+P moves the active window onto it."
-                : "Ctrl+Alt+P is taken by another app; use Move a window here.");
+                : secondaryPanel != null ? "Use Move a window here for this panel." :
+                    "Ctrl+Alt+P is taken by another app; use Move a window here.");
             if (ready) LayoutContext(contextBox);
         }
 
@@ -494,9 +518,11 @@ namespace Visionright
             x += ConsoleStyle.Label(g, "/", brand, ConsoleStyle.Dim, x, middle, 0) + Px(16);
             ConsoleStyle.Label(g, "DISPLAY STUDIO", brand, ConsoleStyle.Muted, x, middle, 0.24f);
             Font mono = ConsoleStyle.Font(ConsoleStyle.Mono, 11);
-            const string Spec = "TROFEO VISION 6.86\u2033  \u00B7  1280 \u00D7 480  \u00B7  USB 0416:5302";
-            float spec = ConsoleStyle.TrackedWidth(g, Spec, mono, 0.04f);
-            ConsoleStyle.Label(g, Spec, mono, ConsoleStyle.Dim, width - Px(Gutter) - spec, middle, 0.04f);
+            string label = secondaryPanel != null ? "PANEL 2  /  " + secondaryPanel.Label :
+                primaryPanelId != null ? "PANEL 1  /  " + primaryPanelId.Substring(0, 12) : "USB 0416:5302";
+            string spec = "TROFEO VISION 6.86\u2033  \u00B7  1280 \u00D7 480  \u00B7  " + label.ToUpperInvariant();
+            float specWidth = ConsoleStyle.TrackedWidth(g, spec, mono, 0.04f);
+            ConsoleStyle.Label(g, spec, mono, ConsoleStyle.Dim, width - Px(Gutter) - specWidth, middle, 0.04f);
         }
 
         protected override void OnResize(EventArgs e)
@@ -547,7 +573,7 @@ namespace Visionright
             Activate();
         }
 
-        internal void RunInTray()
+        internal void RunInTray(Action ready = null)
         {
             previewWanted = false;
             // A hidden handle receives session/shutdown messages and lets Exit close the form
@@ -555,7 +581,108 @@ namespace Visionright
             if (!IsHandleCreated) CreateHandle();
             FormClosed += delegate { Application.ExitThread(); };
             if (autoStart) BeginInvoke((Action)StartStreaming);
+            if (ready != null) BeginInvoke(ready);
             Application.Run();
+        }
+
+        private string PanelTitle()
+        {
+            if (secondaryPanel != null) return "Visionright - Panel 2 (" + secondaryPanel.Label + ")";
+            return primaryPanelId == null ? "Visionright" : "Visionright - Panel 1 (" + primaryPanelId.Substring(0, 12) + ")";
+        }
+
+        private void AssignPrimary(PanelDevice panel)
+        {
+            SettingsStore.SavePrimaryPanel(panel);
+            primaryPanelId = panel.Id;
+            tray.Text = Text = PanelTitle();
+            Invalidate();
+        }
+
+        private void PanelError(string message)
+        {
+            Notify(message);
+            if (!Visible) tray.ShowBalloonTip(6000, Text, message, ToolTipIcon.Warning);
+        }
+
+        private void ListPanels(ToolStripMenuItem menu)
+        {
+            while (menu.DropDownItems.Count > 0) menu.DropDownItems[0].Dispose();
+            List<PanelDevice> panels;
+            try { panels = PanelDevice.Find(); }
+            catch (IOException error) { menu.DropDownItems.Add(error.Message).Enabled = false; return; }
+            if (panels.Count == 0) menu.DropDownItems.Add("No matching USB panels connected").Enabled = false;
+            bool primaryPresent = panels.Exists(panel => panel.Id == primaryPanelId);
+            foreach (var panel in panels)
+            {
+                if (panel.Id == primaryPanelId)
+                    menu.DropDownItems.Add("Panel 1 (" + panel.Label + ")", null, delegate { ShowStudio(); });
+                else if (openPanel != null && panel.Id == openPanel.Id)
+                    menu.DropDownItems.Add("Panel 2 (" + panel.Label + ")", null, delegate { ShowSecondStudio(); });
+                else
+                {
+                    if (!primaryPresent && !worker.IsBusy && !provisioning)
+                        menu.DropDownItems.Add((primaryPanelId == null ? "Assign Panel 1 (" : "Reassign Panel 1 (") + panel.Label + ")",
+                            null, delegate {
+                                try { AssignPrimary(panel); ShowStudio(); }
+                                catch (IOException error) { PanelError(error.Message); }
+                                catch (UnauthorizedAccessException error) { PanelError(error.Message); }
+                            });
+                    if (primaryPanelId != null && openPanel == null)
+                        menu.DropDownItems.Add("Open as Panel 2 (" + panel.Label + ")", null, delegate { OpenSecondStudio(panel); });
+                }
+            }
+            if (primaryPanelId != null && !primaryPresent)
+                menu.DropDownItems.Add("Panel 1 (" + primaryPanelId.Substring(0, 12) + ") disconnected").Enabled = false;
+            if (openPanel != null && !panels.Exists(panel => panel.Id == openPanel.Id))
+                menu.DropDownItems.Add("Panel 2 (" + openPanel.Label + ") disconnected", null, delegate { ShowSecondStudio(); });
+        }
+
+        private void OpenSecondStudio(PanelDevice panel)
+        {
+            if (closing || openPanel != null || panel.Id == primaryPanelId || primaryPanelId == null) return;
+            openPanel = panel;
+            // WinForms and WebView2 keep their own STA and DPI state for each studio.
+            var thread = new Thread(delegate()
+            {
+                string failure = null;
+                try
+                {
+                    using (var studio = new MainForm(false, false, false, panel))
+                        studio.RunInTray(delegate {
+                            Post(delegate {
+                                secondStudio = studio;
+                                if (closing) studio.Post(studio.RequestClose);
+                                else ShowSecondStudio();
+                            });
+                        });
+                }
+                catch (IOException error) { failure = error.Message; }
+                catch (UnauthorizedAccessException error) { failure = error.Message; }
+                finally
+                {
+                    Post(delegate {
+                        secondStudio = null;
+                        openPanel = null;
+                        if (closing) Close();
+                        else if (failure != null) PanelError("Could not open Panel 2: " + failure);
+                    });
+                }
+            }) { IsBackground = true, Name = "Visionright second studio" };
+            thread.SetApartmentState(ApartmentState.STA);
+            thread.Start();
+        }
+
+        private void ShowSecondStudio()
+        {
+            if (secondStudio != null && !closing) secondStudio.Post(secondStudio.ShowStudio);
+        }
+
+        private void RequestClose()
+        {
+            closing = true;
+            resumeOnUnlock = restartPending = startWhenReady = false;
+            Close();
         }
 
         private void RefreshStartup(ToolStripMenuItem item, bool toggle)
@@ -626,8 +753,8 @@ namespace Visionright
             video.LayoutPreview();
             y += stageHeight + Px(20);
             outlineButton.Visible = CurrentMode == CaptureMode.Zone;
-            deckMonitorButton.Visible = CurrentMode == CaptureMode.Deck;
-            Control contextAction = CurrentMode == CaptureMode.Deck ? deckMonitorButton : CurrentMode == CaptureMode.Zone ? outlineButton : null;
+            deckMonitorButton.Visible = CurrentMode == CaptureMode.Deck && secondaryPanel == null;
+            Control contextAction = CurrentMode == CaptureMode.Deck && secondaryPanel == null ? deckMonitorButton : CurrentMode == CaptureMode.Zone ? outlineButton : null;
             int actionWidth = contextAction == null ? 0 : Px(180);
             contextHeading.SetBounds(left, y, column - (actionWidth == 0 ? 0 : actionWidth + gap), Px(28));
             if (contextAction != null) contextAction.SetBounds(left + column - actionWidth, y, actionWidth, Px(28));
@@ -799,7 +926,7 @@ namespace Visionright
             lastMode = mode;
             if (mode == CaptureMode.Deck)
             {
-                deckMonitorAttempted = false;
+                deckMonitorAttempted = secondaryPanel != null;
                 RequestDeckMonitor(false);
             }
             OptionsChanged();
@@ -940,6 +1067,7 @@ namespace Visionright
                     modeNote.Text = setupError != null ? "Board only: the mouse cannot enter the USB panel. " + setupError : (feed.DeckOnMonitor
                         ? deckDirections + (worker.IsBusy ? "" : " Start streaming to show its pointer on the USB panel.")
                         : deckMonitorRequested ? "Preparing the Windows Deck display..."
+                        : secondaryPanel != null ? "Board only: click tiles in the studio. The Windows Deck monitor is available on Panel 1."
                         : "Board only: click tiles in the studio. Open deck monitor to use your mouse on a prepared 1280 x 480 MttVDD display.");
                 }
                 if (clip || deck)
@@ -1176,7 +1304,7 @@ namespace Visionright
         // A manual close or failed attempt lasts for this Deck visit, not just until the next preview refresh.
         private void RequestDeckMonitor(bool retry)
         {
-            if (smoke || closing || resourcesDisposed || CurrentMode != CaptureMode.Deck || deckMonitorRequested ||
+            if (secondaryPanel != null || smoke || closing || resourcesDisposed || CurrentMode != CaptureMode.Deck || deckMonitorRequested ||
                 (deckMonitorAttempted && !retry)) return;
             deckMonitorAttempted = deckMonitorRequested = true;
             EnsureStandalone(false);
@@ -1436,6 +1564,20 @@ namespace Visionright
                 if (!smoke) EnsureStandalone(true);
                 return;
             }
+            PanelDevice panel;
+            try
+            {
+                panel = PanelDevice.Select(PanelDevice.Find(), secondaryPanel == null ? primaryPanelId : secondaryPanel.Id);
+                if (!smoke && primaryPanelId == null && secondaryPanel == null) AssignPrimary(panel);
+            }
+            catch (IOException error)
+            {
+                PanelError(error.Message + (primaryPanelId == null && secondaryPanel == null && !smoke ?
+                    " Use USB panels in the tray menu to assign Panel 1." : ""));
+                if (smoke) { Console.Error.WriteLine(error.Message); ExitCode = 1; failed = true; Close(); }
+                return;
+            }
+            catch (UnauthorizedAccessException error) { PanelError(error.Message); return; }
             if (CurrentMode == CaptureMode.Video && !OpenVideo(false)) return;
             if (Volatile.Read(ref active) == null) return;
             captured = frames = bytes = ratedCaptured = ratedFrames = ratedBytes = 0;
@@ -1448,7 +1590,7 @@ namespace Visionright
             telemetry = "";
             notice = null;
             status.Message = rates;
-            worker.RunWorkerAsync();
+            worker.RunWorkerAsync(panel);
             ConfigureDashboard();
             UpdateControls();
         }
@@ -1480,7 +1622,7 @@ namespace Visionright
             timeBeginPeriod(1);
             try
             {
-                using (var device = new HidDevice())
+                using (var device = new HidDevice((PanelDevice)e.Argument))
                 using (var renderer = new FrameRenderer())
                 {
                     device.Identify();
@@ -1664,7 +1806,7 @@ namespace Visionright
         {
             settingsDirty = false;
             if (persisted == null || smoke) return;
-            try { SettingsStore.Save(persisted); }
+            try { SettingsStore.Save(persisted, secondaryPanel); }
             catch (IOException error) { Notify("Settings not saved: " + error.Message); }
             catch (UnauthorizedAccessException error) { Notify("Settings not saved: " + error.Message); }
         }
@@ -1742,6 +1884,13 @@ namespace Visionright
                 HideToTray();
                 return;
             }
+            if (openPanel != null)
+            {
+                closing = true;
+                if (secondStudio != null) secondStudio.Post(secondStudio.RequestClose);
+                e.Cancel = true;
+                return;
+            }
             if (provisioning) { closing = true; startWhenReady = false; e.Cancel = true; return; }
             if (worker.IsBusy)
             {
@@ -1767,8 +1916,8 @@ namespace Visionright
 
         private void WriteStatus(string state)
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(StatusPath));
-            File.WriteAllText(StatusPath, "UTC=" + DateTime.UtcNow.ToString("O") + Environment.NewLine +
+            Directory.CreateDirectory(Path.GetDirectoryName(statusPath));
+            File.WriteAllText(statusPath, "UTC=" + DateTime.UtcNow.ToString("O") + Environment.NewLine +
                 "BuildId=" + typeof(MainForm).Module.ModuleVersionId + Environment.NewLine +
                 "State=" + state + Environment.NewLine + "Mode=" + CurrentMode + Environment.NewLine +
                 (CurrentMode == CaptureMode.Deck ? "DeckMonitor=" + (deckMonitor != null ? "Interactive" : deckMonitorRequested ? "Opening" :

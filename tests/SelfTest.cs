@@ -100,6 +100,7 @@ namespace Visionright
             DashboardArrows();
             ChangeDetection();
             Sender();
+            DualPanels();
             IndependentScreen();
             DeckDisplayLayout();
             VirtualScreenPolicy();
@@ -532,6 +533,53 @@ namespace Visionright
                     catch (IOException error) { failed = error.Message == "unplugged"; }
                 }
                 Check(failed, "USB failure reaches the capture loop");
+            }
+        }
+
+        private static void DualPanels()
+        {
+            const string first = @"\\?\hid#vid_0416&pid_5302&mi_00#7&abc&0&0000#{hid}";
+            const string second = @"\\?\hid#vid_0416&pid_5302&mi_00#7&def&0&0000#{hid}";
+            var panels = PanelDevice.FromPaths(new[] { second, first, first.ToUpperInvariant(),
+                @"\\?\hid#vid_0416&pid_5302&mi_01#7&abc&0&0000#{hid}" });
+            PanelDevice a = PanelDevice.Select(PanelDevice.FromPaths(new[] { first }), null);
+            PanelDevice b = PanelDevice.Select(PanelDevice.FromPaths(new[] { second }), null);
+            Check(panels.Count == 2 && a.Id != b.Id, "Identical model units have distinct identities; other interfaces and duplicates are filtered");
+            Check(PanelDevice.Select(panels, a.Id).Path == first && PanelDevice.Select(panels, b.Label).Path == second &&
+                PanelDevice.Select(PanelDevice.FromPaths(new[] { first.ToUpperInvariant(), second }), a.Id).Id == a.Id,
+                "Primary and secondary resolve their exact paths regardless of enumeration order or casing");
+            bool refused = false;
+            try { PanelDevice.Select(panels, null); }
+            catch (IOException) { refused = true; }
+            Check(refused, "More than one panel requires explicit selection");
+            refused = false;
+            try { PanelDevice.Select(PanelDevice.FromPaths(new[] { second }), a.Id); }
+            catch (IOException) { refused = true; }
+            Check(refused, "A disconnected panel never falls back to the remaining one");
+            Check(SettingsStore.PanelFolder(null) == SettingsStore.Folder &&
+                SettingsStore.PanelFolder(a) != SettingsStore.PanelFolder(b) &&
+                SettingsStore.PanelFolder(b) == SettingsStore.PanelFolder(PanelDevice.Select(panels, b.Id)),
+                "The legacy profile remains in place and second-panel settings are keyed to identity");
+            using (var studio = new MainForm(false, true, false, b))
+                Check(studio.Text.Contains(b.Label), "The second studio identifies its own target");
+
+            byte[] frameA = { 1 }, frameB = { 2 }, newB = { 3 };
+            var writesA = new List<byte[]>();
+            var writesB = new List<byte[]>();
+            using (var aWritten = new AutoResetEvent(false))
+            using (var bWritten = new AutoResetEvent(false))
+            using (var senderB = new FrameSender(packet => { writesB.Add(packet); bWritten.Set(); }, 30000))
+            {
+                using (var senderA = new FrameSender(packet => { writesA.Add(packet); aWritten.Set(); }, 30000))
+                {
+                    senderA.Post(frameA);
+                    senderB.Post(frameB);
+                    Check(aWritten.WaitOne(2000) && bWritten.WaitOne(2000), "Both independent senders write while active");
+                }
+                senderB.Post(newB);
+                Check(bWritten.WaitOne(2000) && writesA.Count == 1 && writesA[0] == frameA &&
+                    writesB.Count == 2 && writesB[0] == frameB && writesB[1] == newB,
+                    "Closing the first sender leaves the second running without sharing packets");
             }
         }
 

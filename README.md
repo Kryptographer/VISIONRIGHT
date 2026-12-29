@@ -2,11 +2,11 @@
 
 Put a music player, a clock, live weather and radar, market quotes, or a muted video on the little screen in your PC. Visionright works with the **Thermalright Trofeo Vision 6.86-inch USB LCD (1280 × 480)**. You don't need to change the screen's built-in software.
 
-[![Download standalone Visionright.exe for Windows x64](docs/media/download-windows.svg)](https://github.com/Kryptographer/VISIONRIGHT/releases/download/v1.0.0-rc.11/Visionright.exe)
+[![Download standalone Visionright.exe for Windows x64](docs/media/download-windows.svg)](https://github.com/Kryptographer/VISIONRIGHT/releases/download/v1.0.0-rc.12/Visionright.exe)
 
-**The EXE runs on its own.** No ZIP or adjacent DLLs are needed. If an older copy is running, right-click its tray icon and choose **Exit Visionright** first. After launching the new EXE, double-click the red tray icon to open the studio. The [portable Windows ZIP](https://github.com/Kryptographer/VISIONRIGHT/releases/download/v1.0.0-rc.11/Visionright-1.0.0-rc.11-win-x64.zip) contains the same EXE plus the guide and notices.
+**The EXE runs on its own.** No ZIP or adjacent DLLs are needed. If an older copy is running, right-click its tray icon and choose **Exit Visionright** first. After launching the new EXE, double-click the red tray icon to open the studio. The [portable Windows ZIP](https://github.com/Kryptographer/VISIONRIGHT/releases/download/v1.0.0-rc.12/Visionright-1.0.0-rc.12-win-x64.zip) contains the same EXE plus the guide and notices.
 
-[Release notes](https://github.com/Kryptographer/VISIONRIGHT/releases/tag/v1.0.0-rc.11) · [SHA-256 checksums](https://github.com/Kryptographer/VISIONRIGHT/releases/download/v1.0.0-rc.11/SHA256SUMS.txt) · [See the app](#inside-the-windows-app) · [Live weather and markets](#live-weather-radar-and-markets) · [Check your screen](#is-this-my-screen)
+[Release notes](https://github.com/Kryptographer/VISIONRIGHT/releases/tag/v1.0.0-rc.12) · [SHA-256 checksums](https://github.com/Kryptographer/VISIONRIGHT/releases/download/v1.0.0-rc.12/SHA256SUMS.txt) · [Use two USB panels](#use-two-usb-panels) · [See the app](#inside-the-windows-app) · [Live weather and markets](#live-weather-radar-and-markets) · [Check your screen](#is-this-my-screen)
 
 ## Bold and clear
 
@@ -132,7 +132,7 @@ This is the actual **Display Studio**, shown with a sample music player. The upp
 | USB hardware ID | `VID_0416&PID_5302`, interface `MI_00` (`0416:5302`) |
 | Protocol identity | `PM=128`, `SUB=1`; 37-byte input and 513-byte output HID reports |
 
-In **Device Manager → device Properties → Details → Hardware Ids**, look for `HID\VID_0416&PID_5302&MI_00`. The ID alone is **not** enough: other panels can share it. Visionright checks the report sizes and the panel's identity before sending an image. With the studio and TRCC closed, `Visionright.exe --probe` runs that identity exchange without sending an image.
+In **Device Manager → device Properties → Details → Hardware Ids**, look for `HID\VID_0416&PID_5302&MI_00`. The ID alone is **not** enough: other panels can share it. Visionright checks the report sizes and the panel's identity before sending an image. With the studio and TRCC closed, `Visionright.exe --probe` runs that identity exchange without sending an image. If multiple interfaces match, run `Visionright.exe --panels` and pass the shown ID to `--probe`.
 
 If you found this while looking for a **TRCC alternative**, **Thermalright Control Center**, **Trofeo Vision LCD Black**, **6.86 inch AIO LCD**, **USB PC case display**, **1280x480 sensor panel**, or **Windows USB LCD screen mirroring**, check the table above. The supported brand is **Thermalright**, not *Thermaltake* (sometimes typed “Thermalmake”). This is not a universal AIO display driver; no Thermaltake, other Thermalright model, or HDMI display support is implied.
 
@@ -146,6 +146,14 @@ If you found this while looking for a **TRCC alternative**, **Thermalright Contr
 
 **X** hides the studio without stopping a stream. Right-click the tray icon for **Start at Windows sign-in** (off by default) or **Exit Visionright**.
 
+### Use two USB panels
+
+With two supported Trofeo Vision panels plugged in, right-click the Visionright tray icon and open **USB panels**. Choose **Assign Panel 1** if there isn't one already, then open the other device with **Open as Panel 2**. The studios and their tray icons show the panel number and a Windows device ID so you can tell identical models apart. Start one stream first to see which physical panel it drives.
+
+Choose the source and press **Start streaming** in each studio independently. For example, put a dashboard on one and a video on the other. Panel 1 keeps your existing settings; a new Panel 2 starts in Telemetry and doesn't start a stream until you tell it to. Closing the second studio with **X** hides it; **Close second panel** in its tray menu stops it without stopping Panel 1. **Exit Visionright** in Panel 1's menu closes both. Sign-in startup opens the primary tray icon without starting either stream.
+
+Use the same USB ports to keep device IDs stable on units without USB serial numbers. An unplugged panel is never replaced silently by the other one. If moving a panel changes its ID, reassign Panel 1 from **USB panels**, or open the new ID as Panel 2. The optional MttVDD-backed **Standalone** mode and interactive Windows Deck monitor stay on Panel 1; Panel 2 supports Deck in board-only mode.
+
 In **Deck**, select any tile and choose **Web link** or **Live stat**. For a stat, pick a metric such as **GPU load**, **Dedicated GPU memory**, or **CPU load**, choose a color and select **Save tile**. Stats update about once a second on the preview and streamed panel; missing counters say **Unavailable**, not 0%. Pressing a stat selects it for editing. Web links keep their normal click-to-open behavior.
 
 **Use Deck as a monitor.** Select **Deck** and click **Start streaming**. The studio opens the Windows Deck monitor automatically, including when you open the studio with Deck already selected. Under **Using the deck**, follow the named monitor and edge, then left-click a saved link. This requires a separately prepared, signed **MttVDD** output supporting 1280×480, not a touchscreen. If the studio says **Board only**, there is no mouse-accessible Deck monitor: use the studio buttons, or correct the Windows display setup and click **Retry deck monitor**.
@@ -154,7 +162,7 @@ Visionright uses an already extended Deck where Windows placed it. When attachin
 
 ## Build it yourself
 
-Run `build.bat` from this checkout, or extract the [rc.11 source ZIP](https://github.com/Kryptographer/VISIONRIGHT/releases/download/v1.0.0-rc.11/Visionright-1.0.0-rc.11-source.zip) and run it there to build the published release. `build.cmd` compiles the EXE offline using the 64-bit .NET Framework C# compiler and the pinned WebView2 SDK inputs. `build.bat` also copies just the EXE to a temporary directory and runs its self-test, including studio initialization. The self-test uses frozen weather and market responses, so it makes no network calls. No USB panel, administrator session, NuGet restore or cloud credentials are required.
+Run `build.bat` from this checkout, or extract the [rc.12 source ZIP](https://github.com/Kryptographer/VISIONRIGHT/releases/download/v1.0.0-rc.12/Visionright-1.0.0-rc.12-source.zip) and run it there to build the published release. `build.cmd` compiles the EXE offline using the 64-bit .NET Framework C# compiler and the pinned WebView2 SDK inputs. `build.bat` also copies just the EXE to a temporary directory and runs its self-test, including studio initialization. The self-test uses frozen weather and market responses, so it makes no network calls. No USB panel, administrator session, NuGet restore or cloud credentials are required.
 
 To check actual Video playback with an installed, current Microsoft Edge WebView2 Runtime, run `Visionright.exe --video-self-test docs\media\panel-tour.mp4 video-check-data` from the extracted source after building. This checks for changing, muted, decoded panel frames without opening USB; it uses a new disposable data folder. Delete `video-check-data` after the command exits. Neither the browser runtime nor .NET Framework is bundled or installed by Visionright.
 

@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.IO;
 using System.Runtime.InteropServices;
+using System.Security.Cryptography;
+using System.Text;
 using Microsoft.Win32.SafeHandles;
 
 namespace Visionright
@@ -119,24 +121,69 @@ namespace Visionright
         }
     }
 
+    internal sealed class PanelDevice
+    {
+        private const string InterfacePrefix = @"\\?\hid#vid_0416&pid_5302&mi_00";
+        internal readonly string Id, Path;
+        internal string Label { get { return Id.Substring(0, 12); } }
+
+        private PanelDevice(string path)
+        {
+            Path = path;
+            using (var hash = SHA256.Create())
+                Id = BitConverter.ToString(hash.ComputeHash(Encoding.UTF8.GetBytes(path.ToUpperInvariant())))
+                    .Replace("-", "").ToLowerInvariant();
+        }
+
+        internal static List<PanelDevice> Find()
+        {
+            Guid guid;
+            Native.HidD_GetHidGuid(out guid);
+            return FromPaths(Native.Interfaces(guid));
+        }
+
+        internal static List<PanelDevice> FromPaths(IEnumerable<string> paths)
+        {
+            var panels = new List<PanelDevice>();
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (string path in paths)
+            {
+                if ((path.StartsWith(InterfacePrefix + "#", StringComparison.OrdinalIgnoreCase) ||
+                    path.StartsWith(InterfacePrefix + "&col", StringComparison.OrdinalIgnoreCase)) && seen.Add(path))
+                    panels.Add(new PanelDevice(path));
+            }
+            panels.Sort((a, b) => String.CompareOrdinal(a.Id, b.Id));
+            return panels;
+        }
+
+        internal static PanelDevice Select(List<PanelDevice> panels, string id)
+        {
+            if (String.IsNullOrEmpty(id))
+            {
+                if (panels.Count == 1) return panels[0];
+                throw new IOException(panels.Count == 0 ? "No Thermalright 0416:5302 HID interface found." :
+                    "Multiple Thermalright interfaces found. Choose a panel explicitly.");
+            }
+            var matches = panels.FindAll(panel => String.Equals(panel.Id, id, StringComparison.OrdinalIgnoreCase) ||
+                String.Equals(panel.Label, id, StringComparison.OrdinalIgnoreCase));
+            if (matches.Count != 1)
+                throw new IOException("Panel " + id.Substring(0, Math.Min(12, id.Length)) + " is missing or ambiguous. No other panel was used.");
+            return matches[0];
+        }
+    }
+
     internal sealed class HidDevice : IDisposable
     {
         private readonly SafeFileHandle handle;
         internal readonly Native.HidCaps Caps;
         internal readonly ushort Version;
 
-        internal HidDevice()
+        internal HidDevice(PanelDevice panel)
         {
-            Guid guid;
-            Native.HidD_GetHidGuid(out guid);
-            var matching = Native.Interfaces(guid).FindAll(path =>
-                path.IndexOf("vid_0416&pid_5302&mi_00", StringComparison.OrdinalIgnoreCase) >= 0);
-            if (matching.Count != 1)
-                throw new IOException("Expected exactly one Thermalright 0416:5302 HID interface; found " + matching.Count + ".");
-            handle = Native.CreateFile(matching[0], 0xC0000000, 3, IntPtr.Zero, 3, 0x40000000, IntPtr.Zero);
-            if (handle.IsInvalid) throw Native.Error("Open Thermalright HID interface");
+            handle = Native.CreateFile(panel.Path, 0xC0000000, 3, IntPtr.Zero, 3, 0x40000000, IntPtr.Zero);
             try
             {
+                if (handle.IsInvalid) throw Native.Error("Open Thermalright panel " + panel.Label);
                 var attributes = new Native.Attributes { Size = Marshal.SizeOf(typeof(Native.Attributes)) };
                 if (!Native.HidD_GetAttributes(handle, ref attributes)) throw Native.Error("Read USB identity");
                 if (attributes.Vendor != 0x0416 || attributes.Product != 0x5302)

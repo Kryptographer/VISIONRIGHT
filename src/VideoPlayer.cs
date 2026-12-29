@@ -20,11 +20,16 @@ namespace Visionright
         // Neither host is resolved on the network or mapped to any directory.
         private const string EmbedPage = "https://visionright.panelstudio/player";
         private const string LocalPage = "https://local.visionright.invalid/player";
+        private static readonly object LoaderGate = new object();
         private static bool loaderConfigured;
-        private readonly string dataRoot;
+        private readonly string dataRoot, loaderRoot;
 
         internal VideoPlayer() : this(SettingsStore.Folder) { }
-        internal VideoPlayer(string dataRoot) { this.dataRoot = dataRoot; }
+        internal VideoPlayer(string dataRoot, string loaderRoot = null)
+        {
+            this.dataRoot = dataRoot;
+            this.loaderRoot = loaderRoot ?? dataRoot;
+        }
 
         internal bool IsMuted { get { return active != null && active.Controller != null && active.Controller.CoreWebView2.IsMuted; } }
 
@@ -108,12 +113,15 @@ namespace Visionright
             {
                 CoreWebView2Environment env;
                 string data = Path.Combine(dataRoot, "VideoWebView2");
-                using (var loader = EmbeddedSdk.OpenLoader(dataRoot))
+                using (var loader = EmbeddedSdk.OpenLoader(loaderRoot))
                 {
-                    if (!loaderConfigured)
+                    lock (LoaderGate)
                     {
-                        CoreWebView2Environment.SetLoaderDllFolderPath(Path.GetDirectoryName(loader.Name));
-                        loaderConfigured = true;
+                        if (!loaderConfigured)
+                        {
+                            CoreWebView2Environment.SetLoaderDllFolderPath(Path.GetDirectoryName(loader.Name));
+                            loaderConfigured = true;
+                        }
                     }
                     env = await CoreWebView2Environment.CreateAsync(null, data);
                 }

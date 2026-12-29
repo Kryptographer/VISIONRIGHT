@@ -65,6 +65,13 @@ namespace Visionright
                 if (status) return VirtualScreen.Status();
                 if (args.Length == 1 && args[0] == "--self-test") return SelfTest.Run();
                 if (args.Length == 1 && args[0] == "--licenses") { EmbeddedSdk.PrintLicenses(); return 0; }
+                if (args.Length == 1 && args[0] == "--panels")
+                {
+                    var panels = PanelDevice.Find();
+                    Console.WriteLine("Matching Thermalright HID interfaces: " + panels.Count);
+                    foreach (PanelDevice panel in panels) Console.WriteLine(panel.Label);
+                    return 0;
+                }
                 if (args.Length == 3 && args[0] == "--video-self-test") return SelfTest.LocalPlayback(args[1], args[2]);
                 if (args.Length == 1 && args[0] == "--displays")
                 {
@@ -92,16 +99,17 @@ namespace Visionright
                         }
                     }
                 }
-                if (args.Length != 1 ||
+                if (args.Length < 1 || args.Length > 2 ||
                     Array.IndexOf(new[] { "--inspect", "--probe", "--test", "--capture-test", "--benchmark" }, args[0]) < 0)
                     throw new ArgumentException(
                         "Options: --telemetry [--start], --start, --displays, --display-status, --league-preview <screenshot> <out.png> [allgamedata.json], " +
-                        "--inspect, --probe, --test, --capture-test, --benchmark, --gui-smoke, --self-test, --video-self-test <moving local clip> <new test-data folder>, --licenses.");
+                        "--panels, --inspect/--probe/--test/--capture-test/--benchmark [panel ID], --gui-smoke, --self-test, " +
+                        "--video-self-test <moving local clip> <new test-data folder>, --licenses.");
                 bool acquired;
                 using (var single = new Mutex(true, Instance, out acquired))
                 {
                     if (!acquired) throw new IOException("Close the running Visionright app before using diagnostics.");
-                    RunDiagnostic(args[0]);
+                    RunDiagnostic(args[0], args.Length == 2 ? args[1] : null);
                 }
                 return 0;
             }
@@ -159,14 +167,15 @@ namespace Visionright
             return 0;
         }
 
-        private static void RunDiagnostic(string command)
+        private static void RunDiagnostic(string command, string id)
         {
             Console.WriteLine("Windows monitors: " + Screen.AllScreens.Length);
             foreach (Screen screen in Screen.AllScreens)
                 Console.WriteLine("Monitor: " + screen.DeviceName + " " + screen.Bounds);
-            using (var device = new HidDevice())
+            PanelDevice panel = PanelDevice.Select(PanelDevice.Find(), id);
+            using (var device = new HidDevice(panel))
             {
-                Console.WriteLine("Device: 0416:5302 firmware " + device.Version.ToString("X4"));
+                Console.WriteLine("Panel " + panel.Label + ": 0416:5302 firmware " + device.Version.ToString("X4"));
                 Console.WriteLine("HID reports: input=" + device.Caps.InputLength +
                     " output=" + device.Caps.OutputLength + " feature=" + device.Caps.FeatureLength);
                 if (command == "--inspect") return;

@@ -16,6 +16,24 @@ Supported: Thermalright Trofeo Vision 6.86-inch USB LCD, 1280x480,
 USB 0416:5302, MI_00, PM=128 SUB=1. A matching USB ID alone does not
 identify this screen. This is not a Thermaltake display utility.
 
+Two USB panels
+--------------
+From the tray, open USB panels. If needed, Assign Panel 1, then choose
+Open as Panel 2 for the other device. Both studios and tray icons show
+a panel number and a short ID. To identify the physical unit, start
+one stream first. Each studio has separate content, rotation, quality
+and frame rate. Panel 1 keeps your existing settings. A new Panel 2
+starts in Telemetry, but does not stream until you press Start.
+
+Use the same USB ports for panels without USB serial numbers. If a
+panel is unplugged, its stream never switches to another device. If
+Windows changes the ID after a port move, use Reassign Panel 1 or
+open the new ID as Panel 2. Close second panel in its tray menu leaves
+Panel 1 alone. Exit Visionright closes both. Sign-in startup only opens
+the primary tray icon; it does not stream. The Ctrl+Alt+P shortcut,
+Standalone and the interactive Windows Deck monitor are for Panel 1;
+Panel 2 supports Deck in board-only mode.
+
 Desktop controls
 ----------------
 Panel area sends a movable region of the chosen monitor. Drag inside
@@ -216,6 +234,8 @@ Local preferences and status live under %LOCALAPPDATA%\Visionright:
                      radar site and market watchlist. Avoid saving
                      secret links.
   status.txt         Mode, state, build ID, counters and timestamp.
+  primary-panel.txt  The saved Panel 1 identity (a hash of its Windows HID path).
+  Panels\            Separate second-panel settings, status and video data, keyed by ID.
   VideoWebView2\     WebView2's local application data.
   SdkCache\          On first Video use, the app extracts its embedded
                      x64 loader here and verifies its SHA-256 before use.
@@ -248,12 +268,15 @@ Useful commands (Command Prompt, from the folder containing the EXE):
   Visionright.exe --self-test       Offline software checks; no panel needed.
   Visionright.exe --licenses        Read all bundled licenses and notices.
   Visionright.exe --display-status  Read-only Windows display diagnostics.
+  Visionright.exe --panels          List matching USB IDs; send no commands.
   Visionright.exe --inspect         Read USB report sizes; send no images.
   Visionright.exe --probe           Query the panel identity; send no images.
   Visionright.exe --start           Start streaming using saved preferences.
 For a diagnostic that must finish before the next Command Prompt command,
 use start "" /wait Visionright.exe --self-test (or the desired switch).
-Exit the studio before --inspect or --probe. For problems with an optional
+Exit the studio before --inspect or --probe. With two panels, append the
+ID shown by --panels (for example, Visionright.exe --probe 0123456789ab).
+For problems with an optional
 driver, use its publisher's tools; do not disable Windows trust settings.
 
 Video uses the installed Microsoft Edge WebView2 Runtime; Visionright
