@@ -1,5 +1,7 @@
 # About these previews
 
+The rc.14 [Paper and ink sheet](paper-and-ink.png) shows one frame of each animated design at half scale. The artwork is drawn procedurally and the readings are offline fixture data.
+
 The rc.13 [Editorial instruments sheet](editorial-instruments.png) and [portrait sheet](editorial-instruments-portrait.png) are half-scale captures of the four new dashboards in picker order. Both use the same six offline sensor fixtures, including one unavailable GPU and a warming VRAM counter.
 
 The rc.11 [Color Press](color-press.png), [Front Row](front-row.png) and [Beacon](beacon.png) frames are native 1280 × 480 output. The [portrait sheet](bold-portrait.png) uses the same readings at 480 × 1280, reduced to fit side by side. The [gallery](telemetry-gallery.png) shows six of the refreshed designs. These are offline renderer captures with fixed example sensor readings, a sample title and clock, and the weather responses in [`LiveFixtures.cs`](../../tests/LiveFixtures.cs). The forecast and alerts are test data, not a current weather report.

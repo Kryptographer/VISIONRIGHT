@@ -2,11 +2,17 @@
 
 Put a music player, a clock, live weather and radar, market quotes, or a muted video on the little screen in your PC. Visionright works with the **Thermalright Trofeo Vision 6.86-inch USB LCD (1280 × 480)**. You don't need to change the screen's built-in software.
 
-[![Download standalone Visionright.exe for Windows x64](docs/media/download-windows.svg)](https://github.com/Kryptographer/VISIONRIGHT/releases/download/v1.0.0-rc.13/Visionright.exe)
+[![Download standalone Visionright.exe for Windows x64](docs/media/download-windows.svg)](https://github.com/Kryptographer/VISIONRIGHT/releases/download/v1.0.0-rc.14/Visionright.exe)
 
-**The EXE runs on its own.** No ZIP or adjacent DLLs are needed. If an older copy is running, right-click its tray icon and choose **Exit Visionright** first. After launching the new EXE, double-click the red tray icon to open the studio. The [portable Windows ZIP](https://github.com/Kryptographer/VISIONRIGHT/releases/download/v1.0.0-rc.13/Visionright-1.0.0-rc.13-win-x64.zip) contains the same EXE plus the guide and notices.
+**The EXE runs on its own.** No ZIP or adjacent DLLs are needed. If an older copy is running, right-click its tray icon and choose **Exit Visionright** first. After launching the new EXE, double-click the red tray icon to open the studio. The [portable Windows ZIP](https://github.com/Kryptographer/VISIONRIGHT/releases/download/v1.0.0-rc.14/Visionright-1.0.0-rc.14-win-x64.zip) contains the same EXE plus the guide and notices.
 
-[Release notes](https://github.com/Kryptographer/VISIONRIGHT/releases/tag/v1.0.0-rc.13) · [SHA-256 checksums](https://github.com/Kryptographer/VISIONRIGHT/releases/download/v1.0.0-rc.13/SHA256SUMS.txt) · [Use two USB panels](#use-two-usb-panels) · [See the app](#inside-the-windows-app) · [Live weather and markets](#live-weather-radar-and-markets) · [Check your screen](#is-this-my-screen)
+[Release notes](https://github.com/Kryptographer/VISIONRIGHT/releases/tag/v1.0.0-rc.14) · [SHA-256 checksums](https://github.com/Kryptographer/VISIONRIGHT/releases/download/v1.0.0-rc.14/SHA256SUMS.txt) · [Use two USB panels](#use-two-usb-panels) · [See the app](#inside-the-windows-app) · [Live weather and markets](#live-weather-radar-and-markets) · [Check your screen](#is-this-my-screen)
+
+## Paper and ink
+
+Under **Telemetry → Dashboard design → Paper and ink**, **Paper Current** and **Ink Current** animate an interlocking tessellation. **Paper Stairloop** and **Ink Stairloop** follow a bead around four impossible flights of stairs. Paper designs use black ink on white; Ink designs reverse the contrast. Turn off **Animate dashboard** to freeze the artwork without stopping live readings.
+
+[![The flowing tessellation and looping stairs, each in black on white and white on black.](docs/media/paper-and-ink.png)](docs/media/paper-and-ink.png)
 
 ## Editorial instruments
 
@@ -170,7 +176,7 @@ Visionright uses an already extended Deck where Windows placed it. When attachin
 
 ## Build it yourself
 
-Run `build.bat` from this checkout, or extract the [rc.13 source ZIP](https://github.com/Kryptographer/VISIONRIGHT/releases/download/v1.0.0-rc.13/Visionright-1.0.0-rc.13-source.zip) and run it there to build the published release. `build.cmd` compiles the EXE offline using the 64-bit .NET Framework C# compiler and the pinned WebView2 SDK inputs. `build.bat` also copies just the EXE to a temporary directory and runs its self-test, including studio initialization. The self-test uses frozen weather and market responses, so it makes no network calls. No USB panel, administrator session, NuGet restore or cloud credentials are required.
+Run `build.bat` from this checkout, or extract the [rc.14 source ZIP](https://github.com/Kryptographer/VISIONRIGHT/releases/download/v1.0.0-rc.14/Visionright-1.0.0-rc.14-source.zip) and run it there to build the published release. `build.cmd` compiles the EXE offline using the 64-bit .NET Framework C# compiler and the pinned WebView2 SDK inputs. `build.bat` also copies just the EXE to a temporary directory and runs its self-test, including studio initialization. The self-test uses frozen weather and market responses, so it makes no network calls. No USB panel, administrator session, NuGet restore or cloud credentials are required.
 
 To check actual Video playback with an installed, current Microsoft Edge WebView2 Runtime, run `Visionright.exe --video-self-test docs\media\panel-tour.mp4 video-check-data` from the extracted source after building. This checks for changing, muted, decoded panel frames without opening USB; it uses a new disposable data folder. Delete `video-check-data` after the command exits. Neither the browser runtime nor .NET Framework is bundled or installed by Visionright.
 

@@ -130,6 +130,10 @@ namespace Visionright
                 case 70: CutSlate(scene); break;
                 case 71: NightEtching(scene); break;
                 case 72: SignalRegister(scene); break;
+                case 73:
+                case 74: MonochromePrint(scene, false); break;
+                case 75:
+                case 76: MonochromePrint(scene, true); break;
                 default: throw new ArgumentOutOfRangeException("skin");
             }
         }

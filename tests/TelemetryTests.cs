@@ -277,6 +277,14 @@ namespace Visionright
                     if (Fingerprint(frame) == paused) throw new Exception("Title not drawn in " + ThemeNames[skin.Id]);
                     if (UsesWallClock(skin.Id)) CheckCivilClock(g, frame, channels, frames, skin, last);
                     if (skin.Id >= 50 && skin.Id <= 53) CheckFieldInstrument(g, frame, frames, skin, last);
+                    if (skin.Id >= 73 && skin.Id <= 76)
+                    {
+                        var plate = new Rectangle(28, 111, size.Width > size.Height ? 670 : 420, 335);
+                        int print = Fingerprint(frame, plate);
+                        PaintFixture(g, size, channels, frames, skin, last, .70f, "OTHER-RIG", last.Clock);
+                        if (Fingerprint(frame, plate) == print)
+                            throw new Exception("The etched plate itself did not animate: " + ThemeNames[skin.Id]);
+                    }
                 }
                 // Every layout must cope with one to twelve blocks, a maximum-length title and a stale feed.
                 string longest = new string('W', TitleLimit);

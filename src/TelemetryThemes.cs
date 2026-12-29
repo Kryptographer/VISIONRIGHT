@@ -19,12 +19,13 @@ namespace Visionright
             "Index Drum", "Diode Rail", "Shutter Code", "Epoch Tile",
             "Locomotive Sky", "Radar Room", "Forecast Ledger", "Locomotive Tape", "Ledger Board",
             "Locomotive Index", "Locomotive Noir", "Locomotive Scroll",
-            "Color Press", "Front Row", "Beacon", "Lime Sector", "Cut Slate", "Night Etching", "Signal Register" };
+            "Color Press", "Front Row", "Beacon", "Lime Sector", "Cut Slate", "Night Etching", "Signal Register",
+            "Paper Current", "Ink Current", "Paper Stairloop", "Ink Stairloop" };
         // The studio groups designs into sections so one is quick to find; every design is in exactly one section.
         internal static readonly string[] SectionNames = { "Gaming and racing", "Sci-fi and space", "Retro and terminal",
             "Modern and light", "Tactical and organic", "Clocks", "After hours", "Kinetic gallery", "Pixel cartridges",
             "Animated dioramas", "Field instruments", "Weather and radar (NWS)", "Markets (Yahoo)", "Mix and match (live)",
-            "Bold and clear", "Editorial instruments" };
+            "Bold and clear", "Editorial instruments", "Paper and ink" };
         internal static readonly int[][] SectionDesigns = {
             new[] { 10, 5, 15, 21, 1, 9 },
             new[] { 2, 4, 8, 11, 13, 19, 22 },
@@ -41,7 +42,8 @@ namespace Visionright
             new[] { 61, 62 },
             new[] { 63, 64, 65 },
             new[] { 66, 67, 68 },
-            new[] { 69, 70, 71, 72 } };
+            new[] { 69, 70, 71, 72 },
+            new[] { 73, 74, 75, 76 } };
         internal static int SectionOf(int design)
         {
             for (int i = 0; i < SectionDesigns.Length; i++)
@@ -142,7 +144,11 @@ namespace Visionright
             new Skin(69, 0x22261B, 0x303527, 0xF4F4ED, 0xC4C8B6, 0x68705B, 0xD2FF00, 0xFF9656),
             new Skin(70, 0x27201D, 0x3D2D25, 0xFCF2BD, 0xD5C599, 0x70604B, 0xFF693D, 0xFF9979),
             new Skin(71, 0x1D1D1D, 0xF5EEE6, 0x211B19, 0x625047, 0xA69080, 0xA62620, 0xFF7568),
-            new Skin(72, 0x050505, 0x151515, 0xDDDDDD, 0xB0B0B0, 0x424242, 0xFF601B, 0xFF9867)
+            new Skin(72, 0x050505, 0x151515, 0xDDDDDD, 0xB0B0B0, 0x424242, 0xFF601B, 0xFF9867),
+            new Skin(73, 0xFFFFFF, 0xFFFFFF, 0x000000, 0x3C3C3C, 0xB8B8B8, 0x000000, 0x000000),
+            new Skin(74, 0x000000, 0x000000, 0xFFFFFF, 0xC4C4C4, 0x474747, 0xFFFFFF, 0xFFFFFF),
+            new Skin(75, 0xFFFFFF, 0xFFFFFF, 0x000000, 0x3C3C3C, 0xB8B8B8, 0x000000, 0x000000),
+            new Skin(76, 0x000000, 0x000000, 0xFFFFFF, 0xC4C4C4, 0x474747, 0xFFFFFF, 0xFFFFFF)
         };
         private static float Wave(float phase) { return (float)(.5 - .5 * Math.Cos(phase * Math.PI * 2)); }
         private static PointF Polar(float cx, float cy, float radius, float angle)

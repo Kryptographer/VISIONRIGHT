@@ -55,7 +55,7 @@ Live weather, radar and market blocks and designs are described below.
 Choosing a Telemetry design
 ---------------------------
 In Telemetry, use the section picker under "Dashboard design", then
-choose a design. The arrows step through all 73 designs. Existing saved
+choose a design. The arrows step through all 77 designs. Existing saved
 selections keep their names and block order. For large type, choose
 "Bold and clear":
 
@@ -69,6 +69,11 @@ board; Cut Slate frames the trace in espresso and orange; Night Etching
 uses paper, serif numerals and engraved lines; Signal Register shows a
 large orange reading above a segmented scale. Each features the first
 block in the order and works in landscape or portrait on either panel.
+
+Under "Paper and ink", Current bends a tessellated field and Stairloop
+moves a bead around impossible stairs. "Paper" uses black on white and
+"Ink" reverses it. Turn off Animate dashboard for still artwork and
+live readings. Both orientations and both USB panels are supported.
 
 Use "Panel blocks" to choose one to six readings. Select a block and
 press Earlier or Later to reorder it. The first is the large reading
