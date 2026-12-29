@@ -113,8 +113,10 @@ namespace Visionright
         private readonly ActionButton hide = new ActionButton("Hide to tray", ActionKind.Ghost);
         private readonly ActionButton stop = new ActionButton("Stop", ActionKind.Secondary);
         private readonly ActionButton start = new ActionButton("Start streaming", ActionKind.Primary);
+        private readonly ActionButton usbScreen = new ActionButton("Choose USB screen", ActionKind.Secondary) { HasChevron = true };
         private readonly ZoneOutline outlineWindow = new ZoneOutline();
         private readonly ContextMenuStrip snapMenu = new ContextMenuStrip();
+        private readonly ContextMenuStrip screenMenu = new ContextMenuStrip();
         private readonly ContextMenuStrip trayMenu = new ContextMenuStrip();
         private readonly ToolStripMenuItem trayStart, trayStop;
         private readonly BackgroundWorker worker = new BackgroundWorker { WorkerSupportsCancellation = true };
@@ -125,6 +127,7 @@ namespace Visionright
         private readonly Stopwatch rateClock = new Stopwatch();
         private readonly bool autoStart, smoke;
         private readonly PanelDevice secondaryPanel;
+        private readonly Action openPrimary;
         private readonly string statusPath;
         private string primaryPanelId;
         private PanelDevice openPanel;
@@ -155,10 +158,11 @@ namespace Visionright
 
         internal MainForm(bool autoStart, bool smoke) : this(autoStart, smoke, false) { }
 
-        internal MainForm(bool autoStart, bool smoke, bool openTelemetry, PanelDevice panel = null)
+        internal MainForm(bool autoStart, bool smoke, bool openTelemetry, PanelDevice panel = null, Action openPrimary = null)
         {
             this.autoStart = autoStart;
             this.smoke = smoke;
+            this.openPrimary = openPrimary;
             secondaryPanel = panel;
             deckMonitorAttempted = panel != null;
             if (!smoke && panel == null) primaryPanelId = SettingsStore.LoadPrimaryPanel();
@@ -197,7 +201,7 @@ namespace Visionright
             pane.Controls.AddRange(new Control[] { sourceHeading, monitorCaption, monitor, areaCaption, area, signalHeading,
                 fpsCaption, fps, rotationCaption, rotation, qualityCaption, quality, overlayHeading, cursor, outline,
                 fitCaption, fitMode, sizeCaption, clipZoom, embedSize, resetFrame, frameHelp, deckEditor });
-            Controls.AddRange(new Control[] { nav, outputHeading, stage, contextHeading, outlineButton, deckMonitorButton, map, dashboardEditor, videoEditor, positionCaption, zoneX, zoneY, placeCaption });
+            Controls.AddRange(new Control[] { usbScreen, nav, outputHeading, stage, contextHeading, outlineButton, deckMonitorButton, map, dashboardEditor, videoEditor, positionCaption, zoneX, zoneY, placeCaption });
             Controls.AddRange(places);
             Controls.AddRange(new Control[] { snap, hint, modeNote, checklist, setupNote, setupInfo, pane, status, hide, stop, start });
             outputHeading.Note = "1280 \u00D7 480 \u00B7 8:3";
@@ -272,8 +276,16 @@ namespace Visionright
             SystemEvents.DisplaySettingsChanged += DisplaysChanged;
 
             DarkMenuRenderer.Apply(snapMenu);
+            DarkMenuRenderer.Apply(screenMenu);
             DarkMenuRenderer.Apply(trayMenu);
             snapMenu.ShowImageMargin = false;
+            screenMenu.ShowImageMargin = false;
+            screenMenu.ShowCheckMargin = true;
+            UpdateScreenLabel();
+            usbScreen.Click += delegate {
+                ListPanels(screenMenu.Items);
+                screenMenu.Show(usbScreen, new Point(0, usbScreen.Height));
+            };
             trayMenu.ShowImageMargin = false;
             trayMenu.ShowCheckMargin = true;
             trayStart = (ToolStripMenuItem)trayMenu.Items.Add("Start streaming", null, delegate { StartStreaming(); });
@@ -284,7 +296,7 @@ namespace Visionright
             {
                 var panels = new ToolStripMenuItem("USB panels");
                 trayMenu.Items.Add(panels);
-                panels.DropDownOpening += delegate { ListPanels(panels); };
+                panels.DropDownOpening += delegate { ListPanels(panels.DropDownItems); };
                 // Seed the submenu so Windows shows its arrow before the first refresh.
                 panels.DropDownItems.Add("Find connected panels");
                 var startup = new ToolStripMenuItem("Start at Windows sign-in");
@@ -517,12 +529,11 @@ namespace Visionright
             x += ConsoleStyle.Label(g, "VISIONRIGHT", brand, ConsoleStyle.Text, x, middle, 0.24f) + Px(16);
             x += ConsoleStyle.Label(g, "/", brand, ConsoleStyle.Dim, x, middle, 0) + Px(16);
             ConsoleStyle.Label(g, "DISPLAY STUDIO", brand, ConsoleStyle.Muted, x, middle, 0.24f);
+            const string Spec = "TROFEO VISION  \u00B7  1280 \u00D7 480";
             Font mono = ConsoleStyle.Font(ConsoleStyle.Mono, 11);
-            string label = secondaryPanel != null ? "PANEL 2  /  " + secondaryPanel.Label :
-                primaryPanelId != null ? "PANEL 1  /  " + primaryPanelId.Substring(0, 12) : "USB 0416:5302";
-            string spec = "TROFEO VISION 6.86\u2033  \u00B7  1280 \u00D7 480  \u00B7  " + label.ToUpperInvariant();
-            float specWidth = ConsoleStyle.TrackedWidth(g, spec, mono, 0.04f);
-            ConsoleStyle.Label(g, spec, mono, ConsoleStyle.Dim, width - Px(Gutter) - specWidth, middle, 0.04f);
+            float specWidth = ConsoleStyle.TrackedWidth(g, Spec, mono, 0.04f);
+            if (usbScreen.Left - Px(16) - specWidth > x + Px(185))
+                ConsoleStyle.Label(g, Spec, mono, ConsoleStyle.Dim, usbScreen.Left - Px(16) - specWidth, middle, 0.04f);
         }
 
         protected override void OnResize(EventArgs e)
@@ -596,7 +607,15 @@ namespace Visionright
             SettingsStore.SavePrimaryPanel(panel);
             primaryPanelId = panel.Id;
             tray.Text = Text = PanelTitle();
-            Invalidate();
+            UpdateScreenLabel();
+        }
+
+        private void UpdateScreenLabel()
+        {
+            usbScreen.Text = secondaryPanel != null ? "USB screen: Panel 2" :
+                primaryPanelId != null ? "USB screen: Panel 1" : "Choose USB screen";
+            usbScreen.AccessibleName = usbScreen.Text;
+            usbScreen.AccessibleDescription = "Select which Thermalright panel's content and settings to edit.";
         }
 
         private void PanelError(string message)
@@ -605,37 +624,54 @@ namespace Visionright
             if (!Visible) tray.ShowBalloonTip(6000, Text, message, ToolTipIcon.Warning);
         }
 
-        private void ListPanels(ToolStripMenuItem menu)
+        private void ListPanels(ToolStripItemCollection items)
         {
-            while (menu.DropDownItems.Count > 0) menu.DropDownItems[0].Dispose();
+            while (items.Count > 0) items[0].Dispose();
+            if (secondaryPanel != null)
+            {
+                AddPanelTargets(items, null);
+                return;
+            }
             List<PanelDevice> panels;
             try { panels = PanelDevice.Find(); }
-            catch (IOException error) { menu.DropDownItems.Add(error.Message).Enabled = false; return; }
-            if (panels.Count == 0) menu.DropDownItems.Add("No matching USB panels connected").Enabled = false;
+            catch (IOException error) { items.Add(error.Message).Enabled = false; return; }
+            AddPanelTargets(items, panels);
+        }
+
+        internal void AddPanelTargets(ToolStripItemCollection items, List<PanelDevice> panels)
+        {
+            if (secondaryPanel != null)
+            {
+                items.Add("Panel 1", null, delegate { if (openPrimary != null) openPrimary(); }).Enabled = openPrimary != null;
+                ((ToolStripMenuItem)items.Add("Panel 2 (" + secondaryPanel.Label + ")", null, delegate { ShowStudio(); })).Checked = true;
+                return;
+            }
+            if (panels.Count == 0) items.Add("No matching USB panels connected").Enabled = false;
             bool primaryPresent = panels.Exists(panel => panel.Id == primaryPanelId);
             foreach (var panel in panels)
             {
                 if (panel.Id == primaryPanelId)
-                    menu.DropDownItems.Add("Panel 1 (" + panel.Label + ")", null, delegate { ShowStudio(); });
+                    ((ToolStripMenuItem)items.Add("Panel 1 (" + panel.Label + ")", null, delegate { ShowStudio(); })).Checked = true;
                 else if (openPanel != null && panel.Id == openPanel.Id)
-                    menu.DropDownItems.Add("Panel 2 (" + panel.Label + ")", null, delegate { ShowSecondStudio(); });
+                    items.Add("Panel 2 (" + panel.Label + ")", null, delegate { ShowSecondStudio(); });
                 else
                 {
                     if (!primaryPresent && !worker.IsBusy && !provisioning)
-                        menu.DropDownItems.Add((primaryPanelId == null ? "Assign Panel 1 (" : "Reassign Panel 1 (") + panel.Label + ")",
+                        items.Add((primaryPanelId == null ? "Use as Panel 1 (" : "Reassign Panel 1 (") + panel.Label + ")",
                             null, delegate {
                                 try { AssignPrimary(panel); ShowStudio(); }
                                 catch (IOException error) { PanelError(error.Message); }
                                 catch (UnauthorizedAccessException error) { PanelError(error.Message); }
                             });
                     if (primaryPanelId != null && openPanel == null)
-                        menu.DropDownItems.Add("Open as Panel 2 (" + panel.Label + ")", null, delegate { OpenSecondStudio(panel); });
+                        items.Add("Open as Panel 2 (" + panel.Label + ")", null, delegate { OpenSecondStudio(panel); });
                 }
             }
             if (primaryPanelId != null && !primaryPresent)
-                menu.DropDownItems.Add("Panel 1 (" + primaryPanelId.Substring(0, 12) + ") disconnected").Enabled = false;
+                ((ToolStripMenuItem)items.Add("Panel 1 (" + primaryPanelId.Substring(0, 12) + ") disconnected",
+                    null, delegate { ShowStudio(); })).Checked = true;
             if (openPanel != null && !panels.Exists(panel => panel.Id == openPanel.Id))
-                menu.DropDownItems.Add("Panel 2 (" + openPanel.Label + ") disconnected", null, delegate { ShowSecondStudio(); });
+                items.Add("Panel 2 (" + openPanel.Label + ") disconnected", null, delegate { ShowSecondStudio(); });
         }
 
         private void OpenSecondStudio(PanelDevice panel)
@@ -648,7 +684,7 @@ namespace Visionright
                 string failure = null;
                 try
                 {
-                    using (var studio = new MainForm(false, false, false, panel))
+                    using (var studio = new MainForm(false, false, false, panel, delegate { Post(ShowStudio); }))
                         studio.RunInTray(delegate {
                             Post(delegate {
                                 secondStudio = studio;
@@ -725,6 +761,7 @@ namespace Visionright
             SuspendLayout();
             int width = ClientSize.Width, height = ClientSize.Height;
             int rail = Px(RailWidth), top = Px(TopBar), footerTop = height - Px(Footer), gutter = Px(Gutter), paneWidth = Px(PaneWidth);
+            usbScreen.SetBounds(width - gutter - Px(211), (top - Px(38)) / 2, Px(211), Px(38));
 
             int buttonHeight = Px(44), buttonTop = footerTop + (Px(Footer) - buttonHeight) / 2, gap = Px(12);
             start.SetBounds(width - gutter - Px(196), buttonTop, Px(196), buttonHeight);
@@ -1573,7 +1610,7 @@ namespace Visionright
             catch (IOException error)
             {
                 PanelError(error.Message + (primaryPanelId == null && secondaryPanel == null && !smoke ?
-                    " Use USB panels in the tray menu to assign Panel 1." : ""));
+                    " Choose a USB screen in Display Studio or use USB panels in the tray menu." : ""));
                 if (smoke) { Console.Error.WriteLine(error.Message); ExitCode = 1; failed = true; Close(); }
                 return;
             }
@@ -1943,6 +1980,7 @@ namespace Visionright
                 tray.Dispose();
                 trayMenu.Dispose();
                 snapMenu.Dispose();
+                screenMenu.Dispose();
                 outlineWindow.Dispose();
                 video.Dispose();
                 dashboard.Dispose();

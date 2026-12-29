@@ -560,8 +560,24 @@ namespace Visionright
                 SettingsStore.PanelFolder(a) != SettingsStore.PanelFolder(b) &&
                 SettingsStore.PanelFolder(b) == SettingsStore.PanelFolder(PanelDevice.Select(panels, b.Id)),
                 "The legacy profile remains in place and second-panel settings are keyed to identity");
-            using (var studio = new MainForm(false, true, false, b))
-                Check(studio.Text.Contains(b.Label), "The second studio identifies its own target");
+            bool openedPrimary = false;
+            using (var studio = new MainForm(false, true, false, b, () => openedPrimary = true))
+            using (var menu = new ContextMenuStrip())
+            {
+                studio.AddPanelTargets(menu.Items, panels);
+                Check(studio.Text.Contains(b.Label) && ((ToolStripMenuItem)menu.Items[1]).Checked &&
+                    menu.Items[1].Text.Contains(b.Label), "The second studio's USB screen menu marks its own target");
+                menu.Items[0].PerformClick();
+                Check(openedPrimary, "The second studio's USB screen menu opens Panel 1's controls");
+            }
+            using (var studio = new MainForm(false, true))
+            using (var menu = new ContextMenuStrip())
+            {
+                studio.AddPanelTargets(menu.Items, panels);
+                Check(menu.Items.Count == 2 && menu.Items[0].Text.StartsWith("Use as Panel 1 (") &&
+                    menu.Items[0].Text.Contains(panels[0].Label) && menu.Items[1].Text.Contains(panels[1].Label),
+                    "An unbound first studio offers both physical target identities");
+            }
 
             byte[] frameA = { 1 }, frameB = { 2 }, newB = { 3 };
             var writesA = new List<byte[]>();

@@ -2,11 +2,19 @@
 
 Put a music player, a clock, live weather and radar, market quotes, or a muted video on the little screen in your PC. Visionright works with the **Thermalright Trofeo Vision 6.86-inch USB LCD (1280 × 480)**. You don't need to change the screen's built-in software.
 
-[![Download standalone Visionright.exe for Windows x64](docs/media/download-windows.svg)](https://github.com/Kryptographer/VISIONRIGHT/releases/download/v1.0.0-rc.12/Visionright.exe)
+[![Download standalone Visionright.exe for Windows x64](docs/media/download-windows.svg)](https://github.com/Kryptographer/VISIONRIGHT/releases/download/v1.0.0-rc.13/Visionright.exe)
 
-**The EXE runs on its own.** No ZIP or adjacent DLLs are needed. If an older copy is running, right-click its tray icon and choose **Exit Visionright** first. After launching the new EXE, double-click the red tray icon to open the studio. The [portable Windows ZIP](https://github.com/Kryptographer/VISIONRIGHT/releases/download/v1.0.0-rc.12/Visionright-1.0.0-rc.12-win-x64.zip) contains the same EXE plus the guide and notices.
+**The EXE runs on its own.** No ZIP or adjacent DLLs are needed. If an older copy is running, right-click its tray icon and choose **Exit Visionright** first. After launching the new EXE, double-click the red tray icon to open the studio. The [portable Windows ZIP](https://github.com/Kryptographer/VISIONRIGHT/releases/download/v1.0.0-rc.13/Visionright-1.0.0-rc.13-win-x64.zip) contains the same EXE plus the guide and notices.
 
-[Release notes](https://github.com/Kryptographer/VISIONRIGHT/releases/tag/v1.0.0-rc.12) · [SHA-256 checksums](https://github.com/Kryptographer/VISIONRIGHT/releases/download/v1.0.0-rc.12/SHA256SUMS.txt) · [Use two USB panels](#use-two-usb-panels) · [See the app](#inside-the-windows-app) · [Live weather and markets](#live-weather-radar-and-markets) · [Check your screen](#is-this-my-screen)
+[Release notes](https://github.com/Kryptographer/VISIONRIGHT/releases/tag/v1.0.0-rc.13) · [SHA-256 checksums](https://github.com/Kryptographer/VISIONRIGHT/releases/download/v1.0.0-rc.13/SHA256SUMS.txt) · [Use two USB panels](#use-two-usb-panels) · [See the app](#inside-the-windows-app) · [Live weather and markets](#live-weather-radar-and-markets) · [Check your screen](#is-this-my-screen)
+
+## Editorial instruments
+
+In **Telemetry → Dashboard design**, open **Editorial instruments**. **Lime Sector** pairs a chamfered olive pit board with electric lime; **Cut Slate** gives the featured trace a cinematic frame in espresso, cream and orange; **Night Etching** prints it on a warm paper plate with serif numerals and red ink; **Signal Register** uses orange numerals, corner brackets and a segmented scale.
+
+[![Lime Sector, Cut Slate, Night Etching and Signal Register render the same six sample readings in four distinct layouts.](docs/media/editorial-instruments.png)](docs/media/editorial-instruments.png)
+
+All four support [portrait orientation](docs/media/editorial-instruments-portrait.png). The first block is featured, the other blocks stay visible, and each USB panel can use a different design.
 
 ## Bold and clear
 
@@ -148,7 +156,7 @@ If you found this while looking for a **TRCC alternative**, **Thermalright Contr
 
 ### Use two USB panels
 
-With two supported Trofeo Vision panels plugged in, right-click the Visionright tray icon and open **USB panels**. Choose **Assign Panel 1** if there isn't one already, then open the other device with **Open as Panel 2**. The studios and their tray icons show the panel number and a Windows device ID so you can tell identical models apart. Start one stream first to see which physical panel it drives.
+With two supported Trofeo Vision panels plugged in, click **Choose USB screen** at the top right of Display Studio. Pick a USB ID with **Use as Panel 1** if there isn't one already, then select **Open as Panel 2** for the other device. Use the **USB screen** picker to switch between their controls without interrupting either stream. The studios and their tray icons show the panel number and a Windows device ID so you can tell identical models apart. Start one stream first to see which physical panel it drives. The primary tray icon's **USB panels** menu is an alternative way to select a screen.
 
 Choose the source and press **Start streaming** in each studio independently. For example, put a dashboard on one and a video on the other. Panel 1 keeps your existing settings; a new Panel 2 starts in Telemetry and doesn't start a stream until you tell it to. Closing the second studio with **X** hides it; **Close second panel** in its tray menu stops it without stopping Panel 1. **Exit Visionright** in Panel 1's menu closes both. Sign-in startup opens the primary tray icon without starting either stream.
 
@@ -162,7 +170,7 @@ Visionright uses an already extended Deck where Windows placed it. When attachin
 
 ## Build it yourself
 
-Run `build.bat` from this checkout, or extract the [rc.12 source ZIP](https://github.com/Kryptographer/VISIONRIGHT/releases/download/v1.0.0-rc.12/Visionright-1.0.0-rc.12-source.zip) and run it there to build the published release. `build.cmd` compiles the EXE offline using the 64-bit .NET Framework C# compiler and the pinned WebView2 SDK inputs. `build.bat` also copies just the EXE to a temporary directory and runs its self-test, including studio initialization. The self-test uses frozen weather and market responses, so it makes no network calls. No USB panel, administrator session, NuGet restore or cloud credentials are required.
+Run `build.bat` from this checkout, or extract the [rc.13 source ZIP](https://github.com/Kryptographer/VISIONRIGHT/releases/download/v1.0.0-rc.13/Visionright-1.0.0-rc.13-source.zip) and run it there to build the published release. `build.cmd` compiles the EXE offline using the 64-bit .NET Framework C# compiler and the pinned WebView2 SDK inputs. `build.bat` also copies just the EXE to a temporary directory and runs its self-test, including studio initialization. The self-test uses frozen weather and market responses, so it makes no network calls. No USB panel, administrator session, NuGet restore or cloud credentials are required.
 
 To check actual Video playback with an installed, current Microsoft Edge WebView2 Runtime, run `Visionright.exe --video-self-test docs\media\panel-tour.mp4 video-check-data` from the extracted source after building. This checks for changing, muted, decoded panel frames without opening USB; it uses a new disposable data folder. Delete `video-check-data` after the command exits. Neither the browser runtime nor .NET Framework is bundled or installed by Visionright.
 

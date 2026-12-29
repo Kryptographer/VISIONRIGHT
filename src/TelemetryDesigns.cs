@@ -126,6 +126,10 @@ namespace Visionright
                 case 66: ColorPress(scene); break;
                 case 67: FrontRow(scene); break;
                 case 68: Beacon(scene); break;
+                case 69: LimeSector(scene); break;
+                case 70: CutSlate(scene); break;
+                case 71: NightEtching(scene); break;
+                case 72: SignalRegister(scene); break;
                 default: throw new ArgumentOutOfRangeException("skin");
             }
         }

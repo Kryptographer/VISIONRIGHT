@@ -18,12 +18,15 @@ identify this screen. This is not a Thermaltake display utility.
 
 Two USB panels
 --------------
-From the tray, open USB panels. If needed, Assign Panel 1, then choose
-Open as Panel 2 for the other device. Both studios and tray icons show
-a panel number and a short ID. To identify the physical unit, start
-one stream first. Each studio has separate content, rotation, quality
-and frame rate. Panel 1 keeps your existing settings. A new Panel 2
-starts in Telemetry, but does not stream until you press Start.
+Click Choose USB screen at the top right of Display Studio. If needed,
+select Use as Panel 1, then choose Open as Panel 2 for the other device.
+Use the USB screen picker to switch which panel you're editing; this
+doesn't interrupt either stream. Each studio and tray icon shows a
+panel number and short ID. Start one stream first to see which physical
+unit it drives. Each panel has its own content, rotation, quality and
+frame rate. Panel 1 keeps your existing settings. A new Panel 2 starts
+in Telemetry, but does not stream until you press Start. The primary
+tray icon's USB panels menu also lets you select a panel.
 
 Use the same USB ports for panels without USB serial numbers. If a
 panel is unplugged, its stream never switches to another device. If
@@ -52,7 +55,7 @@ Live weather, radar and market blocks and designs are described below.
 Choosing a Telemetry design
 ---------------------------
 In Telemetry, use the section picker under "Dashboard design", then
-choose a design. The arrows step through all 69 designs. Existing saved
+choose a design. The arrows step through all 73 designs. Existing saved
 selections keep their names and block order. For large type, choose
 "Bold and clear":
 
@@ -60,6 +63,12 @@ selections keep their names and block order. For large type, choose
   Front Row    One large reading and trace, plus a list of the rest.
   Beacon       Bright dials with bold figures and a peak marker for
                PC readings. Portrait also shows status and traces.
+
+Under "Editorial instruments", Lime Sector has a lime and olive pit
+board; Cut Slate frames the trace in espresso and orange; Night Etching
+uses paper, serif numerals and engraved lines; Signal Register shows a
+large orange reading above a segmented scale. Each features the first
+block in the order and works in landscape or portrait on either panel.
 
 Use "Panel blocks" to choose one to six readings. Select a block and
 press Earlier or Later to reorder it. The first is the large reading

@@ -495,6 +495,16 @@ namespace Visionright
                     Paint(g, size, Parse("mk-board,wx-wind"), frames, skin, last.At, .4f, "TEST-RIG", awkward, false);
                     Paint(g, size, Parse("mk-board,wx-wind"), frames, skin, last.At, .4f, "TEST-RIG", loaded, false);
                     Paint(g, size, Parse("wx-radar"), frames, skin, last.At, .4f, "TEST-RIG", loaded, true);
+                    if (skin.Id >= 69 && skin.Id <= 72)
+                    {
+                        int[] mixed = Parse("wx-now,cpu,mk-1,wx-alerts,gpu,wx-wind");
+                        Paint(g, size, mixed, frames, skin, last.At, .21f, "TEST-RIG", loaded, false);
+                        int paused = Fingerprint(frame);
+                        Paint(g, size, mixed, frames, skin, last.At, .72f, "TEST-RIG", loaded, false);
+                        Need(Fingerprint(frame) == paused, "editorial decoration stays still with motion off: " + ThemeNames[skin.Id]);
+                        Paint(g, size, mixed, frames, skin, last.At, .72f, "TEST-RIG", offline, false);
+                        Need(Fingerprint(frame) != paused, "editorial readings reflect offline sources: " + ThemeNames[skin.Id]);
+                    }
                     if (!LiveDesign(skin.Id)) continue;
                     int[] layoutBlocks = OwnsLayout(skin.Id) ? Parse(DefaultLayout) : all;
                     Paint(g, size, layoutBlocks, frames, skin, last.At, .25f, "TEST-RIG", loaded, true);
